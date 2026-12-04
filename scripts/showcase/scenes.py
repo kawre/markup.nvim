@@ -26,9 +26,13 @@ CLIPS = {
         _lua(7.3, 'require("demos.git").actions.confirm()'),
         _keys(8.6, "j"), _keys(9.0, "j"), _keys(9.4, "j"),
     ]},
-    "clip_docker": {"cols": 130, "rows": 30, "end": 9.0, "steps": [
+    "clip_docker": {"cols": 130, "rows": 30, "end": 11.2, "steps": [
         _lua(0.2, 'require("demos.docker").open()'),
-        _keys(2.2, "j"), _keys(2.7, "j"), _keys(3.2, "j"), _keys(4.6, "j"), _keys(5.0, "j"), _keys(5.8, "r"),
+        _keys(1.8, "j"), _keys(2.3, "j"), _keys(2.8, "j"),
+        # the actions popup: down to Stop, back to Restart, run it
+        _keys(3.6, "<CR>"), _keys(4.3, "j"), _keys(4.8, "k"), _keys(5.4, "<CR>"),
+        # logs fullscreen, open then closed
+        _keys(7.3, "f"), _keys(9.5, "f"),
     ]},
 }
 

@@ -232,7 +232,7 @@ meta = scenes.META
 SCENES = [
     ("dash", "Welcome dashboard", 6.6),
     ("git", "Git client", 9.9),
-    ("docker", "Docker manager", 8.6),
+    ("docker", "Docker manager", 10.6),
 ]
 NV_START = 0.3
 TITLE = 2.8
