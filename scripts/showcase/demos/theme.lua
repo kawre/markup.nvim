@@ -1,0 +1,122 @@
+-- Shared palette (Catppuccin Mocha-ish) for the showcase TUIs.
+local M = {}
+
+function M.ic(n)
+	return vim.fn.nr2char(n)
+end
+
+M.c = {
+	crust = "#11111b",
+	mantle = "#181825",
+	base = "#1e1e2e",
+	surface0 = "#313244",
+	surface1 = "#45475a",
+	surface2 = "#585b70",
+	overlay = "#7f849c",
+	subtext = "#a6adc8",
+	text = "#cdd6f4",
+	rosewater = "#f5e0dc",
+	pink = "#f5c2e7",
+	mauve = "#cba6f7",
+	red = "#f38ba8",
+	peach = "#fab387",
+	yellow = "#f9e2af",
+	green = "#a6e3a1",
+	teal = "#94e2d5",
+	sky = "#89dceb",
+	sapphire = "#74c7ec",
+	blue = "#89b4fa",
+	lavender = "#b4befe",
+}
+
+function M.setup()
+	local c = M.c
+	local set = function(name, v)
+		vim.api.nvim_set_hl(0, name, v)
+	end
+	set("Normal", { fg = c.text, bg = c.base })
+	set("NormalFloat", { fg = c.text, bg = c.base })
+	set("MarkupNormal", { fg = c.text, bg = c.base })
+	set("FloatBorder", { fg = c.surface1, bg = c.base })
+	set("LineNr", { fg = c.surface1 })
+	for name, col in pairs(c) do
+		set("X" .. name, { fg = col })
+		set("Xb" .. name, { fg = col, bold = true })
+		set("Xbg" .. name, { fg = c.crust, bg = col, bold = true })
+	end
+	set("XCard", { bg = c.mantle })
+	set("XCardBorder", { fg = c.surface0, bg = c.base })
+	set("XCardTitle", { fg = c.lavender, bold = true })
+	set("XSel", { bg = c.surface0 })
+	set("XSelBar", { fg = c.mauve, bg = c.surface0 })
+	set("XHeaderShadow", { fg = c.surface1 })
+	set("XMuted", { fg = c.overlay })
+	set("XDim", { fg = c.surface2 })
+	set("XKey", { fg = c.crust, bg = c.mauve, bold = true })
+	set("XKeyDim", { fg = c.subtext, bg = c.surface0, bold = true })
+	set("XTrack", { fg = c.surface0, bg = c.surface0 })
+	-- heatmap levels
+	local heat = { c.surface0, "#2f5d3a", "#40874f", "#6fbf73", c.green }
+	for i, col in ipairs(heat) do
+		set("XHeat" .. (i - 1), { fg = col })
+	end
+end
+
+--- A card: rounded border, title row, content.
+function M.card(m, title, icon, icon_hl, children, props)
+	props = props or {}
+	local p = {
+		border = "rounded",
+		border_style = "XCardBorder",
+		padding = { 0, 1 },
+		m.flex({
+			justify = "between",
+			m.inline({ m.inline(icon .. " ", icon_hl or "Xmauve"), m.inline(title, "XCardTitle") }),
+			props.badge or m.inline(""),
+		}),
+		m.newl(),
+		children,
+	}
+	for k, v in pairs(props) do
+		if k ~= "badge" then
+			p[k] = v
+		end
+	end
+	return m.block(p)
+end
+
+--- Calls fn every `ms` until the returned stop is called.
+function M.every(ms, fn)
+	local t = vim.uv.new_timer()
+	t:start(ms, ms, vim.schedule_wrap(fn))
+	return function()
+		if not t:is_closing() then
+			t:stop()
+			t:close()
+		end
+	end
+end
+
+function M.after(ms, fn)
+	vim.defer_fn(fn, ms)
+end
+
+--- A full-screen view in the current window.
+function M.screen(opts)
+	local win = Markup.window({
+		position = "float",
+		width = 0,
+		height = 0,
+		border = "none",
+		enter = true,
+		minimal = true,
+		backdrop = false,
+	})
+	return Markup.view(
+		win,
+		vim.tbl_extend("force", { hide_cursor = true, snap = true }, opts or {})
+	),
+		win
+end
+
+return M

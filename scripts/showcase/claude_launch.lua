@@ -1,0 +1,19 @@
+-- Opens the real Claude Code CLI in a terminal, with a clean environment, in
+-- `SHOWCASE_CLAUDE_CWD`: a folder Claude Code trusts, with the skill copied to
+-- `.claude/skills/markup-nvim`. Nothing typed into it is ever sent.
+vim.o.number = false
+vim.o.signcolumn = "no"
+vim.fn.jobstart({
+	"env",
+	"-i",
+	"HOME=" .. vim.env.HOME,
+	"PATH=" .. vim.env.PATH,
+	"LANG=en_US.UTF-8",
+	"TERM=xterm-256color",
+	"COLORTERM=truecolor",
+	"USER=" .. vim.env.USER,
+	"claude",
+	"--permission-mode",
+	"default",
+}, { term = true, cwd = vim.env.SHOWCASE_CLAUDE_CWD })
+vim.cmd("startinsert")
