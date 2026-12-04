@@ -1008,8 +1008,11 @@ end
 --- or blurs and returns `false` if the user moved onto another row in Normal mode.
 ---@return boolean stayed
 function Input:on_cursor_moved()
-	if self._internal_edit or self.disposed or self.view.focused_input ~= self then
+	if self.disposed or self.view.focused_input ~= self then
 		return false
+	end
+	if self._internal_edit then
+		return true
 	end
 	local win = self.view.win
 	if not (win:valid() and self.row ~= nil) then

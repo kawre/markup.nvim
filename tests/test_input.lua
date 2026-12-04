@@ -967,6 +967,8 @@ T["concurrent"]["preserves live input text, cursor, and Visual mode when rows ap
 	run([[show_banner(true); reactive.flush()]])
 	eq(child.fn.mode(), "v")
 	eq(child.lua_get("view.focused_input.row"), 3)
+	eq(child.lua_get("vim.fn.getpos('v')[2]"), 4)
+	eq(child.lua_get("vim.fn.getpos('.')[2]"), 4)
 
 	-- Complete Visual delete: must delete "hello" on the shifted row!
 	type_keys("d")
@@ -979,6 +981,17 @@ T["concurrent"]["preserves live input text, cursor, and Visual mode when rows ap
 	eq(child.lua_get("view.focused_input.row"), 1)
 	type_keys("!")
 	eq(child.lua_get("val()"), "hi! world")
+
+	-- Also verify backward Visual selection survives rows disappearing ABOVE!
+	run([[show_banner(true); reactive.flush()]])
+	type_keys("<Esc>$v4h")
+	eq(child.fn.mode(), "v")
+	run([[show_banner(false); reactive.flush()]])
+	eq(child.fn.mode(), "v")
+	eq(child.lua_get("vim.fn.getpos('v')[2]"), 2)
+	eq(child.lua_get("vim.fn.getpos('.')[2]"), 2)
+	type_keys("d")
+	eq(child.lua_get("val()"), "hi! ")
 end
 
 T["concurrent"]["syncs external controlled value updates while blurred and while focused"] = function()

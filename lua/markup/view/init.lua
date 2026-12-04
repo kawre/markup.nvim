@@ -917,6 +917,19 @@ function M:apply(patches)
 		local live_row = old_row
 		local preserved = true
 		local migrated_text, migrated_col
+		local active_win = self.win:win_valid() and api.nvim_get_current_win() == self.win.win
+		local saved_col = active_win and api.nvim_win_get_cursor(self.win.win)[2] or nil
+		local visual
+		if active_win then
+			local mode = vim.fn.mode()
+			if mode == "v" or mode == "V" or mode == "\22" then
+				local v_pos = vim.fn.getpos("v")
+				local c_pos = vim.fn.getpos(".")
+				if v_pos[2] == old_row + 1 and c_pos[2] == old_row + 1 then
+					visual = { mode = mode, v_col = v_pos[3], c_col = c_pos[3] }
+				end
+			end
+		end
 
 		focused._internal_edit = true
 		for i = #patches, 1, -1 do
@@ -1015,6 +1028,52 @@ function M:apply(patches)
 						self.win.win,
 						{ new_row + 1, math.min(migrated_col or 0, #migrated_text) }
 					)
+				end
+			end
+			if
+				active_win
+				and self.win:win_valid()
+				and api.nvim_get_current_win() == self.win.win
+			then
+				if visual then
+					-- Neovim 0.10/0.11 does not shift the Visual anchor (`v`) when
+					-- `nvim_buf_set_lines` inserts or removes lines above the active row.
+					-- Re-anchor whenever the input row moved so all Neovim versions behave identically.
+					local cur_v = vim.fn.getpos("v")
+					local cur_c = vim.fn.getpos(".")
+					if
+						not preserved
+						or old_row ~= new_row
+						or cur_v[2] ~= new_row + 1
+						or cur_c[2] ~= new_row + 1
+					then
+						local line = api.nvim_buf_get_lines(buf, new_row, new_row + 1, false)[1]
+							or ""
+						local max_col = math.max(#line - 1, 0)
+						api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+						pcall(
+							api.nvim_win_set_cursor,
+							self.win.win,
+							{ new_row + 1, math.min(math.max(visual.v_col - 1, 0), max_col) }
+						)
+						api.nvim_feedkeys(visual.mode, "nx", false)
+						pcall(
+							api.nvim_win_set_cursor,
+							self.win.win,
+							{ new_row + 1, math.min(math.max(visual.c_col - 1, 0), max_col) }
+						)
+					end
+				elseif preserved and saved_col ~= nil then
+					local cur = api.nvim_win_get_cursor(self.win.win)
+					if cur[1] ~= new_row + 1 then
+						local line = api.nvim_buf_get_lines(buf, new_row, new_row + 1, false)[1]
+							or ""
+						pcall(
+							api.nvim_win_set_cursor,
+							self.win.win,
+							{ new_row + 1, math.min(saved_col, #line) }
+						)
+					end
 				end
 			end
 			focused.row = new_row
