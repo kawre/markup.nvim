@@ -39,6 +39,16 @@ grid = [[(" ", 0)] * COLS for _ in range(ROWS)]
 hl = {0: {}}
 defaults = {"fg": 0xE0E2EA, "bg": 0x14161B}
 frames = []  # (t, defaults, grid snapshot)
+
+
+def scrub(grid):
+    """A copy of the grid without Claude Code's account notices, such as the usage
+    warning, which belong to whoever records and are not part of the demo."""
+    out = []
+    for r in grid:
+        text = "".join(c[0] for c in r).strip()
+        out.append([(" ", c[1]) for c in r] if text.startswith("You've used") else list(r))
+    return out
 hl_snapshots = {}
 cursor = [0, 0]
 errors = []
@@ -84,7 +94,7 @@ def handle_redraw(batches):
                 cursor[0], cursor[1] = a[1], a[2]
             elif name == "flush":
                 if t0 is not None:
-                    frames.append((time.monotonic() - t0, dict(defaults), [list(r) for r in grid], tuple(cursor)))
+                    frames.append((time.monotonic() - t0, dict(defaults), scrub(grid), tuple(cursor)))
 
 
 def reader():

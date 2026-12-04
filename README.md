@@ -8,7 +8,7 @@
 
 <sub>That is a short loop. Here is the full video, about a minute, with controls:</sub>
 
-https://github.com/user-attachments/assets/46cb5fc6-6c3a-4560-b85a-41036505d885
+https://github.com/user-attachments/assets/9e8aed3f-4885-46e5-99f8-115a763a5c58
 
 [Install](#-installation) · [Build one with an AI agent](#-build-one-with-an-ai-agent) · [A taste of the API](#-a-taste-of-the-api) · [Docs](#docs)
 
