@@ -12,7 +12,7 @@ local Element = require("markup.element")
 ---@alias markup.align "start"|"end"|"center"|"stretch"
 ---@alias markup.justify "start"|"end"|"center"|"between"|"around"|"evenly"|"stretch"
 ---@alias markup.track integer|"auto"|string cells, as wide as the content, or a share such as `"1fr"`
----@alias markup.border "single"|"rounded"|"double"|"heavy"|"half"|{ chars: string }
+---@alias markup.border "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
 ---@alias markup.overflow "visible"|"hidden"|"clip" `visible` shows what does not fit, `hidden` cuts it off and makes the box a scroll container, `clip` cuts it off along one axis alone
 
 --- Props every element takes. When a prop accepts a value or a function, the
@@ -38,9 +38,9 @@ local Element = require("markup.element")
 ---@field padding_right? integer|fun(): integer
 ---@field padding_bottom? integer|fun(): integer
 ---@field padding_left? integer|fun(): integer
----@field border? markup.border drawn inside the box, around the padding
----@field border_style? string highlight of the border
----@field border_sides? ("top"|"right"|"bottom"|"left")[] the sides to draw, all by default
+---@field border? markup.border|false|fun(): (markup.border|false)? drawn inside the box, around the padding
+---@field border_style? markup.factory.element.style|fun(): markup.factory.element.style? highlight of the border
+---@field border_sides? ("top"|"right"|"bottom"|"left")[]|fun(): ("top"|"right"|"bottom"|"left")[]? the sides to draw, all by default
 ---@field overflow? markup.overflow|fun(): markup.overflow sets `overflow_x` and `overflow_y`, as in CSS
 ---@field overflow_x? markup.overflow|fun(): markup.overflow cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
 ---@field overflow_y? markup.overflow|fun(): markup.overflow cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`

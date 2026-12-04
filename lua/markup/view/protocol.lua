@@ -412,10 +412,18 @@ M.borders = {
 	},
 }
 
----@param preset string|{ chars: string }
+---@param preset? string|false|{ chars: string, sides?: string[], outside_background?: boolean }
 ---@param sides? string[]
 ---@param hl_id integer
 function Commands:set_border(id, preset, sides, hl_id)
+	if not preset or preset == "none" then
+		local ops, n = self.ops, self.len
+		ops[n + 1], ops[n + 2], ops[n + 3], ops[n + 4] = OP.set_border, id, "", 0
+		ops[n + 5], ops[n + 6] = 0, 0
+		self.len = n + 6
+		return
+	end
+
 	local border = type(preset) == "table" and preset or M.borders[preset]
 	if not border then
 		error(("invalid border `%s`"):format(tostring(preset)), 0)
@@ -423,7 +431,10 @@ function Commands:set_border(id, preset, sides, hl_id)
 
 	local mask = 0
 	for _, side in ipairs(sides or border.sides or { "top", "right", "bottom", "left" }) do
-		mask = mask + (SIDES[side] or error(("invalid border side `%s`"):format(tostring(side)), 0))
+		mask = bit.bor(
+			mask,
+			SIDES[side] or error(("invalid border side `%s`"):format(tostring(side)), 0)
+		)
 	end
 
 	local ops, n = self.ops, self.len
