@@ -232,13 +232,25 @@ local win = Markup.window({
 win:close()
 ```
 
-`position` (such as `"current"`, `"bottom"`) and `relative` make splits and
-windows relative to others. See `reference/window.md`.
+`position` (such as `"current"`, `"bottom"`, `"right"`) and `relative` make
+splits and windows relative to others. `Markup.window` also takes Neovim float
+options (`title`, `title_pos`, `footer`, `footer_pos`), `keys`, and
+`win:on(event, cb, opts)` (`{ buf = true }` scopes to the window's buffer;
+`{ win = true }` scopes `WinClosed` to catch `:q`/`:close`; omitting `opts`
+registers a global autocmd). Update options dynamically via `win.opts.*` +
+`win:update()`.
+
+For multi-window layouts, call `Markup.layout({ wins = { ... }, layout = { ... } })`
+and then `layout:show()` (and destroy every view before `layout:close()`).
+`markup.overflow` has no `"scroll"` value: to scroll a long log or list
+natively with `j`/`k`/`G`/`gg`, render it in its own `Markup.window`. See
+`reference/window.md` and `reference/layout.md`.
 
 ## Animation, loaders, canvas, images, picker
 
 - `m.animated(value, opts)` is a number that animates towards each value
-  written to it. `m.frames(list, opts)` cycles through values.
+  written to it. `m.frames(list, opts)` cycles through values. Create both
+  inside `m.component` so they dispose automatically on `view:destroy()`.
 - `m.loader(props)` is a spinner (`name`: `"dots"`, `"bounce"`, `"pulse"`,
   `"orbit"`, `"ripple"`, `"shade"`, `"snake"`, `"hourglass"`, `"moon"`,
   `"moon_alt"`, `"bloom"`, `"fill"`, `"flip"`, `"grow"`, `"poppy"`,
@@ -249,7 +261,9 @@ windows relative to others. See `reference/window.md`.
   `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`
   defaults to `"inline"`**: pass `display = "block"` for a block surface. See
   `reference/misc.md` (`markup.canvas.props` / `markup.canvas.context`).
-- `m.image({ data = png_bytes, width = 20 })` draws an image over its box.
+- `m.image({ data = png_bytes, width = 20, height?, alt? })` draws an image
+  over its box; `alt` (string, function or element) renders when terminal image
+  support is unavailable.
 - `Markup.picker({ title, items = { { label, value } }, on_select })` is a
   fuzzy picker.
 - `Markup.animate.set_fps(n)` changes the frame rate (60 by default).
@@ -287,7 +301,11 @@ In the check script (see the full helper in `recipes.md`, last recipe):
 5. **Drive interactions:** send keys with
    `vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("j<CR>", true, false, true), "tx", false)`,
    flush and dump again. Use `vim.wait(ms, function() return false end)` to
-   check timers, toasts or animations.
+   check timers, toasts or animations. In headless `-c 'luafile ...'` scripts,
+   `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
+   `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
+   (or `view:snap_cursor()` / `view:update_hover()`), and test clicks with
+   `view:click({ winid = win.win, line = row, column = col }, "single" | "double")`.
 6. **Verify cleanup:** send the close key (such as `q`), then check that no
    `Markup.views` remain open, `Markup.animate.count() == 0`, and no `vim.uv`
    timers leaked. If the UI used `m.loader` or `m.animated`, wait one frame
@@ -337,6 +355,16 @@ For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
   than on a parent box around it, or the right edge of every page is clipped.
 - **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
   them in `vim.schedule_wrap` before writing a signal.
+- **`snap = true` starts at `(1, 0)` until the first `CursorMoved`.** Call
+  `view:snap_cursor()` (and `view:update_hover()` if using `on_hover`) inside
+  `view:after_commit(...)` when you want focus on the first button on open.
+- **`m.<unknown>` creates an element constructor.** Reactive helpers not on
+  `m` (such as `scope` and `dispose`) live on `require("markup.reactive")` —
+  calling `m.scope(...)` silently builds a `<scope>` element.
+- **`position = "absolute"` uses the border box as its origin.** Inside a
+  bordered `position = "relative"` parent, `top = 0` sits on the top border row
+  (use `top = 1` for inside the border). `overlay = true` is for
+  `position = "fixed"`; `position = "absolute"` + `z` layers inside the buffer.
 
 ## Reference
 

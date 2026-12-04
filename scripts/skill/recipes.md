@@ -446,23 +446,33 @@ them and `<CR>` presses.
 ## Animated progress bar
 
 `m.animated` is a number that moves to what you write to it, and reads like a
-signal, so it goes straight to a `value`.
+signal, so it goes straight to a `value`. Create it inside `m.component` so the
+animation stops cleanly when the view is destroyed.
 
 ```lua
 local m = require("markup")
 
-local value = m.animated(0, { duration = 800, easing = "out_cubic" })
+local Bar = m.component(function()
+  local value = m.animated(0, { duration = 800, easing = "out_cubic" })
+  value(0.7)
+
+  return m.flex({
+    gap = 1,
+    m.progress({ value = value, width = 30, style = "DiffAdd", track = "CursorLine" }),
+    m.inline(function()
+      return ("%d%%"):format(math.floor(value() * 100 + 0.5))
+    end),
+  })
+end)
 
 local win = Markup.window({ width = 40, height = 3, border = "rounded", enter = true })
-Markup.view(win):render(m.flex({
-  gap = 1,
-  m.progress({ value = value, width = 30, style = "DiffAdd", track = "CursorLine" }),
-  m.inline(function()
-    return ("%d%%"):format(math.floor(value() * 100 + 0.5))
-  end),
-}))
+local view = Markup.view(win)
+view:render(Bar())
 
-value(0.7)
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
 ```
 
 ## Check a UI without looking at it
