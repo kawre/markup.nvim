@@ -30,6 +30,13 @@ local NAV = {
 	{ "c", ic(0xf013), "Config" },
 }
 
+-- How much of its limits each coding agent has used: the window of 5 hours and
+-- the week. Sample data.
+local AGENTS = {
+	{ name = "Claude Code", color = "peach", five = 0.36, week = 0.19 },
+	{ name = "Codex", color = "green", five = 0.43, week = 0.07 },
+}
+
 -- Demo data; `M.projects()` reads real repositories when `real` is set.
 local PROJECTS = {
 	{
@@ -456,6 +463,59 @@ local function PullRequests(heat, reveal, card_props)
 	}, card_props)
 end
 
+--- The usage of the agents in one bordered row, as information only: each bar
+--- fills as its value moves, and turns red at 90% or more, when the limit is
+--- close.
+local function AiUsage(values)
+	local function Meter(label, value, color)
+		local function hot()
+			return value() >= 0.9
+		end
+		return m.inline({
+			m.inline(label .. " ", "XMuted"),
+			m.progress({
+				value = function()
+					return value()
+				end,
+				width = 8,
+				style = function()
+					return hot() and "Xred" or "X" .. color
+				end,
+				track = "XTrack",
+			}),
+			m.inline(function()
+				return (" %3d%%"):format(math.floor(value() * 100 + 0.5))
+			end, function()
+				return hot() and "Xbred" or "Xbtext"
+			end),
+		})
+	end
+	local cells = {}
+	for i, agent in ipairs(AGENTS) do
+		cells[i] = m.inline({
+			m.inline(ic(0xf06a9) .. " ", "X" .. agent.color),
+			m.inline(agent.name .. "  ", "Xb" .. agent.color),
+			Meter("5h", values[i].five, agent.color),
+			m.inline("   "),
+			Meter("week", values[i].week, agent.color),
+		})
+	end
+	return m.block({
+		border = "rounded",
+		border_style = "XCardBorder",
+		padding = { 0, 1 },
+		m.flex({
+			justify = "between",
+			white_space = "nowrap",
+			m.inline({
+				m.inline(ic(0xf0ad0) .. " ", "Xmauve"),
+				m.inline("AI usage", "XCardTitle"),
+			}),
+			cells,
+		}),
+	})
+end
+
 function M.open(opts)
 	opts = opts or {}
 	T.setup()
@@ -470,6 +530,13 @@ function M.open(opts)
 	local reveal = m.animated(0, { duration = 1400, easing = "out_cubic" })
 	local ms = m.animated(0, { duration = 900, easing = "out_cubic" })
 	local sprint = m.animated(0, { duration = 1400, easing = "out_cubic" })
+	local usage = {}
+	for i = 1, #AGENTS do
+		usage[i] = {
+			five = m.animated(0, { duration = 1300, easing = "out_cubic" }),
+			week = m.animated(0, { duration = 1300, easing = "out_cubic" }),
+		}
+	end
 	local issues = m.signal(Jira.sample())
 	local revealed = false
 	-- the sprint bar follows the board, once it has filled in the first time
@@ -528,7 +595,6 @@ function M.open(opts)
 		Header(header),
 		m.flex({
 			justify = "center",
-			margin_top = 1,
 			m.inline({
 				m.inline("Good evening, ", "Xsubtext"),
 				m.inline("kawre", "Xbmauve"),
@@ -536,6 +602,13 @@ function M.open(opts)
 				m.inline(ic(0xf073) .. " " .. os.date("%a %b %d"), "Xsubtext"),
 				m.inline("  ·  ", "XDim"),
 				m.inline(ic(0xe312) .. " 4°C cloudy", "Xsky"),
+				m.inline("  ·  ", "XDim"),
+				m.inline("⚡ ", "Xyellow"),
+				m.inline("47", "Xbyellow"),
+				m.inline(" plugins, ", "XMuted"),
+				m.inline(function()
+					return ("%.1fms"):format(ms() / 10)
+				end, "Xbyellow"),
 			}),
 		}),
 		m.block({
@@ -556,25 +629,9 @@ function M.open(opts)
 				return Today(p, sprint, issues)
 			end),
 		}),
-		m.show(
-			function()
-				return cards() >= 3
-			end,
-			m.flex({
-				justify = "center",
-				margin_top = 1,
-				m.inline({
-					m.inline("⚡ ", "Xyellow"),
-					m.inline("Neovim loaded ", "XMuted"),
-					m.inline("47", "Xbyellow"),
-					m.inline(" plugins in ", "XMuted"),
-					m.inline(function()
-						return ("%.1fms"):format(ms() / 10)
-					end, "Xbyellow"),
-				}),
-			}),
-			m.block({ margin_top = 1, " " })
-		),
+		m.show(function()
+			return cards() >= 4
+		end, AiUsage(usage), m.block({ height = 3 })),
 		m.show(
 			function()
 				return toast() ~= nil
@@ -603,7 +660,7 @@ function M.open(opts)
 	T.after(480, function()
 		nav(true)
 	end)
-	for i = 1, 3 do
+	for i = 1, 4 do
 		T.after(560 + i * 160, function()
 			cards(i)
 		end)
@@ -613,6 +670,12 @@ function M.open(opts)
 		ms(214)
 		revealed = true
 		sprint(Jira.progress(issues()))
+		for i, agent in ipairs(AGENTS) do
+			T.after(i * 140, function()
+				usage[i].five(agent.five)
+				usage[i].week(agent.week)
+			end)
+		end
 	end)
 
 	local A = {}

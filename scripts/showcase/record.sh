@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 media=../../media
 
-for name in clip_dash clip_git clip_docker cc_dash cc_git cc_docker; do
+for name in clip_dash clip_git clip_review clip_docker cc_dash cc_git cc_review cc_docker; do
 	python3 capture.py "$name"
 done
 python3 compose.py "$media/showcase.mp4"

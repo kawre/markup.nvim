@@ -30,6 +30,16 @@ CLIPS = {
         _lua(7.3, 'require("demos.git").actions.confirm()'),
         _keys(8.6, "j"), _keys(9.0, "j"), _keys(9.4, "j"),
     ]},
+    "clip_review": {"cols": 130, "rows": 30, "end": 12.6, "steps": [
+        _lua(0.2, 'require("demos.review").open()'),
+        # accept the two hunks of the limiter, reject the one in the gateway
+        _keys(1.8, "y"), _keys(3.0, "y"), _keys(4.4, "n"),
+        # the tests: accept both, then apply what was accepted
+        _keys(6.0, "y"), _keys(7.2, "y"),
+        # back to the rejected hunk: it is folded, and says where it went
+        _keys(8.3, "k"), _keys(8.8, "k"),
+        _keys(10.2, "<CR>"),
+    ]},
     "clip_docker": {"cols": 130, "rows": 30, "end": 11.2, "steps": [
         _lua(0.2, 'require("demos.docker").open()'),
         _keys(1.8, "j"), _keys(2.3, "j"), _keys(2.8, "j"),
@@ -47,6 +57,7 @@ SLASH = "/markup-nvim:build"
 PROMPTS = {
     "dash": "/markup-nvim:build build me a welcome dashboard with an animated logo that gives me an overview of my day: my recent projects, open pull requests and Jira sprint",
     "git": "/markup-nvim:build build me a git client where I can review my changes, stage files, write commits and browse the history, with a clear view of every diff",
+    "review": "/markup-nvim:build build me a screen to review the changes an AI agent made to my code, where I can accept or reject each one",
     "docker": "/markup-nvim:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs",
 }
 
