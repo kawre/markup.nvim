@@ -1,11 +1,18 @@
 local Element = require("markup.element")
 
----@alias markup.factory.element.style string|vim.api.keyset.highlight
+--- Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--- names `color` and `background` for `fg` and `bg`.
+---@class markup.highlight: vim.api.keyset.highlight
+---@field color? string|integer as `fg`
+---@field background? string|integer as `bg`
 
----@class markup.factory.element.children.dynamic
----@field [number] markup.factory.element.children
+---@alias markup.factory.element.style string|markup.highlight highlight group, or attributes of one
 
----@alias markup.factory.element.children number|string|table|markup.factory.element.children.dynamic
+--- What an element shows: text, a number, an element, a list of them, or a
+--- function giving any of those, read again whenever a signal it reads changes.
+--- Elements and lists are a plain `table` here, so that completion inside the
+--- props of an element offers only props.
+---@alias markup.factory.element.children number|string|table|fun(): any
 
 ---@alias markup.length integer|"auto"|"fit"|"full" cells, or as wide as there is room, the content, or the parent
 ---@alias markup.edges integer|integer[] one value for every side, or CSS order: `{ y, x }`, `{ top, x, bottom }`, `{ top, right, bottom, left }`
@@ -19,7 +26,7 @@ local Element = require("markup.element")
 --- function is read again whenever a signal it reads changes.
 ---@class markup.node.props
 ---@field children? markup.factory.element.children
----@field style? markup.factory.element.style|fun(): markup.factory.element.style? highlight group, or attributes of one
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style? highlight group, or attributes of one, or a function giving either
 --- Box
 ---@field display? "block"|"inline"|"flex"|"grid" overrides the tag's layout mode when the element mounts
 ---@field width? markup.length|fun(): markup.length
@@ -101,10 +108,10 @@ local Element = require("markup.element")
 ---| markup.node.props
 
 ---@alias markup.factory.element.new
----| fun(props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+---| fun(props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 
 ---@class markup.factory.element
----@overload fun(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+---@overload fun(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 local M = Markup.singleton()
 
 local function resolve(props, style)
@@ -154,7 +161,7 @@ end
 
 ---@param type any
 ---@param props? markup.factory.element.props
----@param style? markup.factory.element.style
+---@param style? markup.factory.element.style|fun(): markup.factory.element.style?
 function M.call(type, props, style)
 	return Element.new(type, resolve(props, style))
 end

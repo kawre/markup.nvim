@@ -958,6 +958,17 @@ T["loader"]["every frame of every loader is one cell"] = function()
 	eq(get("wide"), {})
 end
 
+T["loader"]["names in the loader_name type are the loaders there are"] = function()
+	-- The type is what completion offers for `name`, so it lists every loader.
+	local source = table.concat(vim.fn.readfile("lua/markup/view/components.lua"), "\n")
+	local alias = source:match("%-%-%-@alias markup%.view%.loader_name\n(.-)\n\n")
+	local names = {}
+	for name in alias:gmatch("%-%-%-| \"([%w_]+)\"") do
+		names[#names + 1] = name
+	end
+	eq(names, child.lua_get([[require("markup.view.components").loader_names()]]))
+end
+
 T["loader"]["the snake keeps its length all the way round"] = function()
 	run([[
 		frames = require("markup.view.components").loaders.snake.frames

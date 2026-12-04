@@ -539,7 +539,8 @@ end
 --- Like `show`, but the height animates and hidden content unmounts afterwards.
 ---@param when fun(): any
 ---@param content any element, or a function called on each mount
----@param opts? { duration?: number }
+---@param opts? { duration?: number } ms the height takes to change
+---@return markup.element
 function M.collapse(when, content, opts)
 	return element(Collapse, { when = when, children = content, duration = opts and opts.duration })
 end
@@ -629,11 +630,15 @@ function Image.mount(view, parent, before, props)
 	end)
 end
 
+---@class markup.image.props
+---@field data string|markup.image.frame[]|fun(): string|markup.image.frame[]|nil the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
+---@field width? integer|fun(): integer cells
+---@field height? integer|fun(): integer cells, following the proportions of the image when missing
+---@field alt? string shown where images cannot be drawn
+
 --- An image, as a box in the layout that it is drawn over.
----@param props { data: string|markup.image.frame[]|fun(): (string|markup.image.frame[])?, width?: integer|fun(): integer, height?: integer|fun(): integer, alt?: string }
---- `data` is the bytes of a PNG, or a list of frames that play in a loop like a
---- GIF, or a function giving either once they are there. A missing height
---- follows the proportions of the image.
+---@param props markup.image.props
+---@return markup.element
 function M.image(props)
 	return element(Image, props)
 end
@@ -794,6 +799,7 @@ end
 --- is under it. Takes all standard box props (`border`, `padding`, `margin`,
 --- `on_press`, ...).
 ---@param props markup.canvas.props
+---@return markup.element
 function M.canvas(props)
 	return element(Canvas, props)
 end
@@ -958,11 +964,15 @@ end
 --- Shows the page for `key()`, sliding sideways whenever it changes. The page
 --- moving away unmounts once it is gone, and the cursor returns to where it was
 --- when coming back to a page.
+---@class markup.slide.opts
+---@field duration? number ms the slide takes
+---@field forward? fun(from: any, to: any): boolean whether the new page comes in from the right, which it does by default
+
 ---@generic K
 ---@param key fun(): K
 ---@param render fun(key: K): any
----@param opts? { duration?: number, forward?: fun(from: K, to: K): boolean } `forward`
---- says if the new page comes in from the right, which it does by default
+---@param opts? markup.slide.opts
+---@return markup.element
 function M.slide(key, render, opts)
 	opts = opts or {}
 	return element(
@@ -975,6 +985,7 @@ end
 ---@param when fun(): any
 ---@param content any element, or a function called on each mount
 ---@param fallback? any
+---@return markup.element
 function M.show(when, content, fallback)
 	return element(Show, { when = when, children = content, fallback = fallback })
 end
