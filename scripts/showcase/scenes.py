@@ -41,9 +41,9 @@ CLIPS = {
 }
 
 PROMPTS = {
-    "dash": "/markup-nvim build me a welcome dashboard with an animated logo, nav buttons I can focus with a key, tiles for my projects, pull requests and Jira sprint, and a Jira board that opens on enter",
-    "git": "/markup-nvim make a git TUI: staged and unstaged files, a commit graph, a diff preview and a popup to write the commit message",
-    "docker": "/markup-nvim build a docker TUI with live CPU and memory per container, a CPU chart and streaming logs",
+    "dash": "/markup-nvim build me a welcome dashboard with an animated logo that gives me an overview of my day: my recent projects, open pull requests and Jira sprint",
+    "git": "/markup-nvim build me a git client where I can review my changes, stage files, write commits and browse the history, with a clear view of every diff",
+    "docker": "/markup-nvim build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs",
 }
 
 # When each prompt is fully typed, for the compositor.
@@ -57,6 +57,6 @@ for _key, _prompt in PROMPTS.items():
     for _i, _ch in enumerate(_prompt):
         _steps.append(_keys(round(_t, 3), "<lt>" if _ch == "<" else _ch))
         # a pause after the slash command, so its menu entry shows
-        _t += 0.9 if _i == len("/markup-nvim") - 1 else _rng.uniform(0.018, 0.05)
+        _t += 0.9 if _i == len("/markup-nvim") - 1 else _rng.uniform(0.006, 0.016)
     META[_key] = {"start": 6.6, "typed": _t, "end": _t + 1.6}
     CLIPS["cc_" + _key] = {"cols": 96, "rows": 22, "end": _t + 1.8, "steps": _steps}

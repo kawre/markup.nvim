@@ -164,8 +164,8 @@ function M.open(opts)
 		containers[i] = {
 			data = c,
 			state = m.signal(c.state),
-			cpu = m.animated(c.cpu, { duration = 500, easing = "out_cubic" }),
-			mem = m.animated(c.mem, { duration = 500, easing = "out_cubic" }),
+			cpu = m.animated(c.cpu, { duration = 800, easing = "in_out_cubic" }),
+			mem = m.animated(c.mem, { duration = 800, easing = "in_out_cubic" }),
 		}
 	end
 	local sel = m.signal(1)
@@ -173,8 +173,8 @@ function M.open(opts)
 	local logs = m.signal({})
 	local toast = m.signal(nil)
 	local full = m.signal(false)
-	local net_in = m.animated(1.2, { duration = 500 })
-	local net_out = m.animated(340, { duration = 500 })
+	local net_in = m.animated(1.2, { duration = 900, easing = "in_out_cubic" })
+	local net_out = m.animated(340, { duration = 900, easing = "in_out_cubic" })
 	local A = {}
 
 	local function running()
@@ -483,10 +483,25 @@ function M.open(opts)
 	}))
 
 	-- live data
+	-- A minute of history to start with, around the container's load, so the
+	-- chart is full from the first frame.
 	local hist = {}
-	for _ = 1, 54 do
-		hist[#hist + 1] = 0
+	local function seed_history(i)
+		local base = containers[i].data.cpu
+		for k = 1, 54 do
+			hist[k] = base > 0
+					and math.max(
+						0.02,
+						math.min(
+							0.95,
+							base + math.sin(k / 5 + i) * 0.07 + (math.random() - 0.5) * 0.06
+						)
+					)
+				or 0
+		end
+		history(vim.deepcopy(hist))
 	end
+	seed_history(1)
 	local tick, log_id = 0, 0
 	local function push_log()
 		log_id = log_id + 1
@@ -501,7 +516,7 @@ function M.open(opts)
 	for _ = 1, 24 do
 		push_log()
 	end
-	T.every(280, function()
+	T.every(900, function()
 		tick = tick + 1
 		for _, c in ipairs(containers) do
 			if c.state() == "running" then
@@ -511,18 +526,18 @@ function M.open(opts)
 						0.01,
 						math.min(
 							0.97,
-							base + (math.random() - 0.5) * 0.35 + math.sin(tick / 4) * 0.1
+							base + (math.random() - 0.5) * 0.12 + math.sin(tick / 6) * 0.06
 						)
 					)
 				)
-				c.mem(c.data.mem * (0.95 + math.random() * 0.1))
+				c.mem(c.data.mem * (0.98 + math.random() * 0.04))
 			else
 				c.cpu(0)
 				c.mem(0)
 			end
 		end
-		net_in(0.6 + math.random() * 1.4)
-		net_out(180 + math.random() * 320)
+		net_in(0.9 + math.random() * 0.6)
+		net_out(280 + math.random() * 140)
 		table.remove(hist, 1)
 		hist[#hist + 1] = containers[sel()].cpu()
 		history(vim.deepcopy(hist))
@@ -544,6 +559,7 @@ function M.open(opts)
 
 	function A.move(d)
 		sel(math.max(1, math.min(#containers, sel() + d)))
+		seed_history(sel())
 	end
 	function A.restart()
 		local c = containers[sel()]
