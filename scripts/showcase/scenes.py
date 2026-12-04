@@ -40,10 +40,14 @@ CLIPS = {
     ]},
 }
 
+# The command Claude Code gives the skill of the markup-nvim plugin: the plugin, a
+# colon, and the skill's folder.
+SLASH = "/markup-nvim:build"
+
 PROMPTS = {
-    "dash": "/markup-nvim build me a welcome dashboard with an animated logo that gives me an overview of my day: my recent projects, open pull requests and Jira sprint",
-    "git": "/markup-nvim build me a git client where I can review my changes, stage files, write commits and browse the history, with a clear view of every diff",
-    "docker": "/markup-nvim build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs",
+    "dash": "/markup-nvim:build build me a welcome dashboard with an animated logo that gives me an overview of my day: my recent projects, open pull requests and Jira sprint",
+    "git": "/markup-nvim:build build me a git client where I can review my changes, stage files, write commits and browse the history, with a clear view of every diff",
+    "docker": "/markup-nvim:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs",
 }
 
 # When each prompt is fully typed, for the compositor.
@@ -57,6 +61,6 @@ for _key, _prompt in PROMPTS.items():
     for _i, _ch in enumerate(_prompt):
         _steps.append(_keys(round(_t, 3), "<lt>" if _ch == "<" else _ch))
         # a pause after the slash command, so its menu entry shows
-        _t += 0.9 if _i == len("/markup-nvim") - 1 else _rng.uniform(0.006, 0.016)
+        _t += 0.9 if _i == len(SLASH) - 1 else _rng.uniform(0.006, 0.016)
     META[_key] = {"start": 6.6, "typed": _t, "end": _t + 1.6}
     CLIPS["cc_" + _key] = {"cols": 96, "rows": 22, "end": _t + 1.8, "steps": _steps}

@@ -14,6 +14,8 @@ scene = scenes.CLIPS[NAME]
 os.makedirs(os.path.join(HERE, "out"), exist_ok=True)
 env = dict(os.environ, MARKUP_REPO=REPO, SHOWCASE_DIR=HERE)
 env.setdefault("SHOWCASE_CLAUDE_CWD", os.path.expanduser("~/projects/nvim"))
+# The plugin Claude Code loads, with the skill: this repository, as it is installed.
+env.setdefault("SHOWCASE_PLUGIN_DIR", REPO)
 COLS, ROWS = scene["cols"], scene["rows"]
 
 proc = subprocess.Popen(

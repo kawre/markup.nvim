@@ -174,7 +174,7 @@ def title_card(t, dur):
     lay = text_layer(lambda d, l: d.text((W // 2, 590 + (1 - sub_a) * 20), "Any TUI you can imagine. One prompt away.", font=inter(52, "SemiBold"), fill=(205, 214, 244, int(255 * sub_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     tag_a = min(ease((t - 0.8) / 0.6), a_out)
-    lay = text_layer(lambda d, l: d.text((W // 2, 680), "Claude Code  +  the /markup-nvim skill", font=ImageFont.truetype(MONO, 30), fill=(203, 166, 247, int(255 * tag_a)), anchor="mm"))
+    lay = text_layer(lambda d, l: d.text((W // 2, 680), "Claude Code  +  the /markup-nvim:build skill", font=ImageFont.truetype(MONO, 30), fill=(203, 166, 247, int(255 * tag_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     return img
 
@@ -265,7 +265,7 @@ def clip(name):
     return clips[name]
 
 
-CLAUDE_TAG = ("Claude Code · /markup-nvim", (215, 119, 87))
+CLAUDE_TAG = ("Claude Code · /markup-nvim:build", (215, 119, 87))
 NVIM_TAG = ("Neovim · markup.nvim", (166, 227, 161))
 
 

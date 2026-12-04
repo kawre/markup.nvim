@@ -1,6 +1,7 @@
 -- Opens the real Claude Code CLI in a terminal, with a clean environment, in
--- `SHOWCASE_CLAUDE_CWD`: a folder Claude Code trusts, with the skill copied to
--- `.claude/skills/markup-nvim`. Nothing typed into it is ever sent.
+-- `SHOWCASE_CLAUDE_CWD`: a folder Claude Code trusts. It loads this repository as a
+-- plugin, from `SHOWCASE_PLUGIN_DIR`, so the skill is `/markup-nvim:build`. Nothing
+-- typed into it is ever sent.
 vim.o.number = false
 vim.o.signcolumn = "no"
 vim.fn.jobstart({
@@ -13,6 +14,8 @@ vim.fn.jobstart({
 	"COLORTERM=truecolor",
 	"USER=" .. vim.env.USER,
 	"claude",
+	"--plugin-dir",
+	vim.env.SHOWCASE_PLUGIN_DIR,
 	"--permission-mode",
 	"default",
 }, { term = true, cwd = vim.env.SHOWCASE_CLAUDE_CWD })
