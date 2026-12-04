@@ -12,7 +12,7 @@
       "bump-patch-for-minor-pre-major": false,
       "extra-files": [
         "lua/markup/config.lua",
-        "skills/markup-nvim/SKILL.md",
+        "skills/build/SKILL.md",
         "llms.txt",
         {
           "type": "json",

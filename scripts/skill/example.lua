@@ -2,7 +2,7 @@
 -- a panel that follows the selection, live logs from a timer, an actions
 -- popup on <CR> and a toast. Read it top to bottom, or run it with
 --
---   :luafile skills/markup-nvim/example.lua
+--   :luafile skills/build/example.lua
 --
 -- It uses only highlight groups every colorscheme has. The patterns are in
 -- recipes.md, one at a time.
