@@ -207,6 +207,8 @@ local function run(computation)
 	end
 end
 
+local signals = setmetatable({}, { __mode = "k" })
+
 ---@generic T
 ---@param initial T
 ---@return fun(value?: T|fun(previous: T): T): T
@@ -214,7 +216,7 @@ function M.signal(initial)
 	local source = { value = initial, subs = {}, order = {}, stale_subs = 0 }
 	counts.signals = counts.signals + 1
 
-	return function(...)
+	local fn = function(...)
 		if select("#", ...) == 0 then
 			track(source)
 			return source.value
@@ -230,6 +232,15 @@ function M.signal(initial)
 		end
 		return value
 	end
+	signals[fn] = true
+	return fn
+end
+
+--- Whether `value` is a signal created by `signal()`.
+---@param value any
+---@return boolean
+function M.is_signal(value)
+	return signals[value] == true
 end
 
 --- A cached value derived from signals, computed when first read.

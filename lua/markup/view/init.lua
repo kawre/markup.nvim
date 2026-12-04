@@ -25,6 +25,10 @@ local api = vim.api
 ---@field win markup.window
 ---@field stats markup.view.stats
 ---@field commands markup.view.commands
+---@field input_ns integer
+---@field inputs markup.view.input.instance[]
+---@field focused_input? markup.view.input.instance
+---@field shadow_lines? string[]
 ---@overload fun(win: markup.window): markup.view
 local M = Markup.object()
 
@@ -64,6 +68,9 @@ api.nvim_set_decoration_provider(api.nvim_create_namespace("markup_view_marks"),
 	end,
 	on_line = function(_, _, buf, row)
 		local view = drawn[buf]
+		if view and view.focused_input and view.focused_input.row == row then
+			return
+		end
 		local marks = view and view.row_marks[row + 1]
 		if not marks then
 			return
@@ -145,6 +152,9 @@ function M:new(win, opts)
 	self.hide_cursor = opts.hide_cursor
 	Markup.views[self] = true
 	self.ns = api.nvim_create_namespace(("markup_view_[%s]"):format(win.id))
+	self.input_ns = api.nvim_create_namespace(("markup_view_input_[%s]"):format(win.id))
+	self.inputs = {}
+	self.focused_input = nil ---@type markup.view.input.instance?
 	self.laid_width = self:width()
 	self.engine = Markup.core.create_engine(self.laid_width)
 	self.commands = protocol.commands()
@@ -237,6 +247,9 @@ function M:new(win, opts)
 	on("CursorMoved", function()
 		-- Held still, see `hold_cursor`: what moves under it is not the user.
 		if self.held then
+			return
+		end
+		if self.focused_input and self.focused_input:on_cursor_moved() then
 			return
 		end
 		if opts.snap then
@@ -365,7 +378,10 @@ end
 
 --- Hides the cursor while this window is the current one.
 function M:sync_cursor()
-	if not (self.win:win_valid() and api.nvim_get_current_win() == self.win.win) then
+	if
+		self.focused_input
+		or not (self.win:win_valid() and api.nvim_get_current_win() == self.win.win)
+	then
 		return self:release_cursor()
 	end
 
@@ -702,6 +718,9 @@ function M:destroy()
 		end
 	end
 	self.press_keys = {}
+	if self.focused_input then
+		self.focused_input:blur({ unmounting = true })
+	end
 	self:unmount()
 	self:commit()
 	self.destroyed = true
@@ -813,6 +832,13 @@ function M:apply(patches)
 		vim.bo[buf].undolevels = -1
 	end
 
+	local focused = self.focused_input
+	local old_row = focused and focused.row or nil
+	local new_row = old_row
+	if focused and focused:refresh_rect() then
+		new_row = focused.row
+	end
+
 	-- Neovim keeps a cursor at the same byte of its line when the line is
 	-- replaced, and puts it back at the top when the lines around it are, so
 	-- with text of wide characters changing on every frame the cursor would
@@ -821,17 +847,21 @@ function M:apply(patches)
 	local windows = {}
 	self.wanted = self.wanted or {} ---@type table<integer, { lnum: integer, at: integer }>
 	for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-		windows[win] = api.nvim_win_call(win, function()
-			local view = vim.fn.winsaveview()
-			-- A row the buffer was too short for comes back with the lines,
-			-- unless the cursor has moved since.
-			local wanted = self.wanted[win]
-			if wanted and wanted.at == view.lnum then
-				view.lnum = wanted.lnum
-			end
-			self.wanted[win] = nil
-			return view
-		end)
+		-- Leave the focused input's window alone so active Insert/Visual/Normal
+		-- cursor and selection stay intact across concurrent frames.
+		if not (focused and win == self.win.win) then
+			windows[win] = api.nvim_win_call(win, function()
+				local view = vim.fn.winsaveview()
+				-- A row the buffer was too short for comes back with the lines,
+				-- unless the cursor has moved since.
+				local wanted = self.wanted[win]
+				if wanted and wanted.at == view.lnum then
+					view.lnum = wanted.lnum
+				end
+				self.wanted[win] = nil
+				return view
+			end)
+		end
 	end
 
 	local modifiable = vim.bo[buf].modifiable
@@ -846,33 +876,163 @@ function M:apply(patches)
 	local rows, count = self.row_marks, self.row_count
 
 	local total = 0
-	for i = #patches, 1, -1 do
-		local patch = patches[i]
-		local first, last, lines, marks = patch[1], patch[2], patch.lines, patch.marks
-		if last < 0 then
-			last = count
-		end
-
-		api.nvim_buf_set_lines(buf, first, last, false, lines)
-		total = total + #lines
-
-		-- The same rows as the lines, moving what is after them along.
-		local added = #lines - (last - first)
-		if added ~= 0 then
-			table.move(rows, last + 1, count, last + 1 + added)
-			for row = count + added + 1, count do
-				rows[row] = nil
+	if not focused or old_row == nil or new_row == nil then
+		for i = #patches, 1, -1 do
+			local patch = patches[i]
+			local first, last, lines, marks = patch[1], patch[2], patch.lines, patch.marks
+			if last < 0 then
+				last = count
 			end
-			-- A buffer always keeps a line, empty when all of them went.
-			count = math.max(count + added, 1)
+
+			api.nvim_buf_set_lines(buf, first, last, false, lines)
+			total = total + #lines
+
+			-- The same rows as the lines, moving what is after them along.
+			local added = #lines - (last - first)
+			if added ~= 0 then
+				table.move(rows, last + 1, count, last + 1 + added)
+				for row = count + added + 1, count do
+					rows[row] = nil
+				end
+				-- A buffer always keeps a line, empty when all of them went.
+				count = math.max(count + added, 1)
+			end
+			for row = 1, #lines do
+				rows[first + row] = marks[row]
+			end
 		end
-		for row = 1, #lines do
-			rows[first + row] = marks[row]
+		self.row_count = count
+	else
+		local shadow = self.shadow_lines
+		local shadow_count = shadow and #shadow or count
+		local delta_before = {}
+		local acc = 0
+		for i = 1, #patches do
+			delta_before[i] = acc
+			local p = patches[i]
+			local p_last = p[2] < 0 and count or p[2]
+			acc = acc + (#p.lines - (p_last - p[1]))
+		end
+
+		local live_row = old_row
+		local preserved = true
+		local migrated_text, migrated_col
+
+		focused._internal_edit = true
+		for i = #patches, 1, -1 do
+			local patch = patches[i]
+			local first, last, lines, marks = patch[1], patch[2], patch.lines, patch.marks
+			if last < 0 then
+				last = count
+			end
+
+			if not preserved or first > live_row then
+				api.nvim_buf_set_lines(buf, first, last, false, lines)
+				total = total + #lines
+			elseif last <= live_row then
+				api.nvim_buf_set_lines(buf, first, last, false, lines)
+				total = total + #lines
+				live_row = live_row + (#lines - (last - first))
+			else
+				-- Patch overlaps `live_row`: write around it without touching the live line.
+				local new_first = first + delta_before[i]
+				local k = new_row - new_first + 1
+				if k >= 1 and k <= #lines then
+					if live_row + 1 < last or k < #lines then
+						local after = vim.list_slice(lines, k + 1, #lines)
+						api.nvim_buf_set_lines(buf, live_row + 1, last, false, after)
+						total = total + #after
+					end
+					if first < live_row or k > 1 then
+						local before = vim.list_slice(lines, 1, k - 1)
+						api.nvim_buf_set_lines(buf, first, live_row, false, before)
+						total = total + #before
+					end
+					live_row = first + (k - 1)
+				else
+					migrated_text = api.nvim_buf_get_lines(buf, live_row, live_row + 1, false)[1]
+						or ""
+					migrated_col = self.win:win_valid() and api.nvim_win_get_cursor(self.win.win)[2]
+						or 0
+					api.nvim_buf_set_lines(buf, first, last, false, lines)
+					total = total + #lines
+					preserved = false
+				end
+			end
+
+			local added = #lines - (last - first)
+			if added ~= 0 then
+				table.move(rows, last + 1, count, last + 1 + added)
+				for row = count + added + 1, count do
+					rows[row] = nil
+				end
+				count = math.max(count + added, 1)
+			end
+			for row = 1, #lines do
+				rows[first + row] = marks[row]
+			end
+
+			if shadow then
+				if added ~= 0 then
+					table.move(shadow, last + 1, shadow_count, last + 1 + added)
+					for row = shadow_count + added + 1, shadow_count do
+						shadow[row] = nil
+					end
+					shadow_count = math.max(shadow_count + added, 1)
+					if #lines == 0 and shadow_count == 1 and shadow[1] == nil then
+						shadow[1] = ""
+					end
+				end
+				for row = 1, #lines do
+					shadow[first + row] = lines[row]
+				end
+			end
+		end
+
+		self.row_count = count
+		local buf_count = api.nvim_buf_line_count(buf)
+		if new_row < buf_count then
+			if preserved and live_row ~= new_row then
+				migrated_text = api.nvim_buf_get_lines(buf, live_row, live_row + 1, false)[1] or ""
+				migrated_col = self.win:win_valid() and api.nvim_win_get_cursor(self.win.win)[2]
+					or 0
+				if live_row < buf_count and shadow then
+					api.nvim_buf_set_lines(
+						buf,
+						live_row,
+						live_row + 1,
+						false,
+						{ shadow[live_row + 1] or "" }
+					)
+				end
+				preserved = false
+			end
+			if not preserved and migrated_text ~= nil then
+				api.nvim_buf_set_lines(buf, new_row, new_row + 1, false, { migrated_text })
+				if self.win:win_valid() then
+					pcall(
+						api.nvim_win_set_cursor,
+						self.win.win,
+						{ new_row + 1, math.min(migrated_col or 0, #migrated_text) }
+					)
+				end
+			end
+			focused.row = new_row
+			if shadow then
+				focused.engine_line = shadow[new_row + 1] or ""
+			end
+			focused.engine_marks = rows[new_row + 1]
+			focused._internal_edit = false
+			focused:render_decorations()
+		else
+			focused._internal_edit = false
+			focused:blur({ unmounting = true })
 		end
 	end
-	self.row_count = count
 
-	vim.bo[buf].modifiable = modifiable
+	if self.focused_input == focused then
+		vim.bo[buf].modifiable = modifiable
+	end
 
 	local count = api.nvim_buf_line_count(buf)
 	for win, view in pairs(windows) do
@@ -923,13 +1083,28 @@ function M:click(mouse, kind)
 		return vim.fn.winsaveview().leftcol
 	end)
 
-	local id = self.engine:node_at(mouse.line - 1, mouse.wincol - 1 - info.textoff + leftcol)
+	local row = mouse.line - 1
+	local col = mouse.wincol - 1 - info.textoff + leftcol
+	local id = self.engine:node_at(row, col)
+	if self.focused_input and id ~= self.focused_input.id then
+		local target_is_input = false
+		for _, inp in ipairs(self.inputs) do
+			if inp.id == id and not inp.disposed and not inp:is_disabled() then
+				target_is_input = true
+				break
+			end
+		end
+		if not target_is_input then
+			self.focused_input:blur()
+			reactive.flush()
+		end
+	end
 	local handler = id and self.handlers[id]
 	if not handler or (kind and self.clicks[id] ~= kind) then
 		return false
 	end
 
-	handler()
+	handler({ row = row, col = col })
 	reactive.flush()
 	return true
 end
@@ -1022,6 +1197,10 @@ end
 --- Calls the `on_press` handler under the cursor, returning whether there was one.
 ---@return boolean
 function M:press()
+	if self.focused_input then
+		self.focused_input:submit()
+		return true
+	end
 	local handler = self.handlers[self:node_at_cursor()]
 	if handler then
 		handler()

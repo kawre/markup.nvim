@@ -377,6 +377,7 @@ mount = function(view, content, parent, before)
 end
 
 M.mount = mount
+M.apply_props = apply_props
 
 local function element(control, props)
 	return require("markup.element").new(control, props)
@@ -1113,6 +1114,25 @@ end
 ---@param opts? { key?: fun(item: T): any }
 function M.each(list, render, opts)
 	return element(Each, { list = list, render = render, key = opts and opts.key })
+end
+
+local Input = { typeof = "control" }
+
+function Input.mount(view, parent, before, props)
+	require("markup.view.input").mount(view, parent, before, props)
+end
+
+--- A single-line text input edited directly inside the view buffer using
+--- native Neovim modal editing, without opening a separate window.
+---@param props? markup.input.props
+---@param style? markup.factory.element.style
+---@return markup.element
+function M.input(props, style)
+	local resolved = props and vim.tbl_extend("force", {}, props) or {}
+	if style ~= nil then
+		resolved.style = style
+	end
+	return element(Input, resolved)
 end
 
 return M

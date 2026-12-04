@@ -114,6 +114,15 @@ function M.canvas(...)
 	return require("markup.view.mount").canvas(...)
 end
 
+--- A single-line text input edited directly inside the view buffer.
+---@param props? markup.input.props
+---@param style? markup.factory.element.style
+---@return markup.element
+---@see markup.view.mount.input
+function M.input(props, style)
+	return require("markup.view.mount").input(props, style)
+end
+
 --- An animated mark for work in progress, a random one unless named.
 ---@see markup.view.components.loader
 function M.loader(...)
