@@ -183,6 +183,7 @@ the engine with `cargo build --release`.
 {
   "kawre/markup.nvim",
   version = "*", -- releases, which come with a built engine
+  opts = {}, -- calls setup(), which adds the :Markup command
 }
 ```
 
@@ -215,17 +216,16 @@ it.
 
 ## 🧪 A taste of the API
 
-A counter with a button, in a floating window:
+Run `:Markup playground`. It opens a file with a preview below it. Paste this
+in and save, and the preview shows a counter with a button. Save again after
+every change to see it:
 
 ```lua
 local m = require("markup")
 
 local count = m.signal(0)
 
-local win = Markup.window({ width = 30, height = 5, border = "rounded", enter = true })
-local view = Markup.view(win)
-
-view:render(m.block({
+Markup.playground.preview:render(m.block({
   padding = { 0, 1 },
   m.block({ m.inline("Pressed "), m.inline(count, "Number"), m.inline(" times") }),
   m.button({
@@ -238,6 +238,10 @@ view:render(m.block({
   }),
 }))
 ```
+
+To put a UI in a floating window of its own, as a plugin would, make the window
+and the view yourself: `Markup.view(Markup.window({ width = 30, height = 5, border = "rounded", enter = true }))`
+takes the place of `Markup.playground.preview`.
 
 A click or `<CR>` presses the button. Pass `press_key` to the view to press with
 other keys, as in `Markup.view(win, { press_key = { "<CR>", "<Space>" } })`, or
