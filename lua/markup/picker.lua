@@ -51,6 +51,8 @@ end)()
 ---@class markup.picker.entry
 ---@field item any an item, as `items` has it
 ---@field positions? integer[] characters of its label that matched, from zero
+---@field package native? integer where the item is in the engine's matcher
+---@field package positions_for? string the query `positions` were worked out for
 
 ---@class markup.picker.row_context
 ---@field index integer where the row is in the matches
@@ -179,6 +181,11 @@ function M.filter(items, query)
 	return result
 end
 
+---@class markup.picker.found
+---@field items any[] the items it searched
+---@field query string
+---@field indices? integer[] where the matches are in `items`, best first; all of them when nil
+
 ---@class markup.picker.instance
 ---@field opts markup.picker.core_opts
 ---@field query fun(value?: string): string
@@ -188,13 +195,26 @@ end
 ---@field width fun(value?: integer): integer cells the list has
 ---@field filtered fun(): markup.picker.entry[] what matches now
 ---@field closed boolean
+---@field close fun(self?: markup.picker.instance) closes it, as `picker.close()` or `picker:close()`
+---@field package group integer augroup of its autocommands
+---@field package owner markup.reactive.owner owns what it computes
+---@field package owned table<integer, true> its windows
+---@field package cleanups fun()[] run when it closes
+---@field package origin integer the window it was opened from
+---@field package uses_native boolean matched by the engine, not `filter`
+---@field package native? any the engine's matcher for the items
+---@field package found fun(value?: markup.picker.found?): markup.picker.found? what the engine found last
 local Picker = {}
 Picker.__index = Picker
 
 --- The items, read now.
+---@return any[]
 function Picker:items()
 	local items = self.opts.items
-	return type(items) == "function" and items() or items
+	if type(items) == "function" then
+		return items()
+	end
+	return items
 end
 
 --- Neovim holds back TextChangedI while keys are still queued, as when typing
@@ -230,6 +250,8 @@ end
 --- The engine's matcher for `items`, made again when they change.
 ---@param items any[]
 function Picker:matcher_for(items)
+	-- Only used with `uses_native`, which needs the engine's matcher.
+	---@cast native -nil
 	if self.native_items ~= items then
 		local candidates, labels = {}, {}
 		for index, item in ipairs(items) do
@@ -1211,7 +1233,7 @@ end
 ---@param picker markup.picker.instance
 ---@param opts markup.picker.opts
 local function edge_layout(picker, opts)
-	local side = opts.layout
+	local side = opts.layout --[[@as "right"|"left"|"bottom"|"top"]]
 	local across = side == "left" or side == "right"
 	local prompt = Markup.window({ show = false, minimal = true, enter = false })
 	local list = Markup.window({ show = false, minimal = true, enter = false })

@@ -130,14 +130,12 @@ A highlight that follows `progress`, which goes from 0 to 1. Unlike
 ### markup.animate.value()
 
 ```lua
-function markup.animate.value(initial: number, defaults?: { duration: number, delay: number, easing: string|markup.easing, step: number })
-  -> fun(target?: number, opts?: table):number
+function markup.animate.value(initial: number, defaults?: markup.animate.value_opts)
+  -> fun(target?: number, opts?: markup.animate.value_opts):number
 ```
 
 A number that moves to a new target instead of jumping to it. Reads and
 writes like a signal.
-`step` is the least change that shows, such as 1 for a value drawn in whole
-cells, so the clock can sleep until the value next crosses one.
 
 ## markup.animate.opts
 
@@ -145,12 +143,27 @@ Source: `lua/markup/animate.lua`
 
 Fields:
 
+- `at`: `(fun(progress: number):number)?` - with `step`, the value at an eased progress
 - `delay`: `number?` - ms
 - `done`: `fun()?`
 - `duration`: `number?` - ms, 300 by default
 - `easing`: `(string|markup.easing)?` - `out_cubic` by default
 - `loop`: `boolean?` - restart when finished
+- `next`: `(fun(running: number):number)?` - ms until the animation next looks different, for one that knows
+- `step`: `number?` - with `at`, the smallest change worth a frame, so a slow animation sleeps between them
 - `update`: `fun(progress: number)` - called with the eased progress
+
+## markup.animate.value_opts
+
+Source: `lua/markup/animate.lua`
+
+Fields:
+
+- `delay`: `number?` - ms
+- `done`: `fun()?` - called when it gets there
+- `duration`: `number?` - ms, 300 by default
+- `easing`: `(string|markup.easing)?` - `out_cubic` by default
+- `step`: `number?` - the least change that shows, such as 1 for a value drawn in whole cells, so the clock can sleep until the value next crosses one
 
 ## markup.animation
 
@@ -158,6 +171,7 @@ Source: `lua/markup/animate.lua`
 
 Fields:
 
+- `ease`: `markup.easing`
 - `elapsed`: `number`
 - `opts`: `markup.animate.opts`
 

@@ -18,7 +18,7 @@ local function intern(name)
 end
 
 --- Tables define a generated group, shared by every identical table.
----@param style? string|vim.api.keyset.highlight
+---@param style? markup.factory.element.style|false
 ---@return integer
 function M.id(style)
 	if style == nil or style == false then
@@ -106,7 +106,7 @@ local function define_canvas(name, source)
 	definition.nocombine = true
 	definition.cterm = definition.cterm or {}
 	definition.cterm.nocombine = true
-	vim.api.nvim_set_hl(0, name, definition)
+	vim.api.nvim_set_hl(0, name, definition --[[@as vim.api.keyset.highlight]])
 end
 
 local function define_edge(name, group)

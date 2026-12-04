@@ -402,7 +402,13 @@ end
 
 local SIDES = { top = 1, right = 2, bottom = 4, left = 8 }
 
+---@class markup.view.border_preset
+---@field chars string top left, top, top right, right, bottom right, bottom, bottom left, left
+---@field sides? ("top"|"right"|"bottom"|"left")[] the sides it draws unless told, all by default
+---@field outside_background? boolean drawn in the background outside the box, as a half border is
+
 --- Top left, top, top right, right, bottom right, bottom, bottom left, left.
+---@type table<string, markup.view.border_preset>
 M.borders = {
 	single = { chars = "┌─┐│┘─└│" },
 	rounded = { chars = "╭─╮│╯─╰│" },
@@ -416,7 +422,7 @@ M.borders = {
 	},
 }
 
----@param preset? string|false|{ chars: string, sides?: string[], outside_background?: boolean }
+---@param preset? string|false|markup.view.border_preset
 ---@param sides? string[]
 ---@param hl_id integer
 function Commands:set_border(id, preset, sides, hl_id)

@@ -83,17 +83,28 @@ Fields:
 - `item`: `any` - an item, as `items` has it
 - `positions`: `integer[]?` - characters of its label that matched, from zero
 
+## markup.picker.found
+
+Source: `lua/markup/picker.lua`
+
+Fields:
+
+- `indices`: `integer[]?` - where the matches are in `items`, best first; all of them when nil
+- `items`: `any[]` - the items it searched
+- `query`: `string`
+
 ## markup.picker.instance
 
 Source: `lua/markup/picker.lua`
 
 Fields:
 
+- `close`: `fun(self?: markup.picker.instance)` - closes it, as `picker.close()` or `picker:close()`
 - `filtered`: `fun():markup.picker.entry[]` - what matches now
 - `offset`: `fun(value?: integer):integer` - rows scrolled past
 - `rows`: `fun(value?: integer):integer` - rows the list shows
 - `selected`: `fun(value?: integer):integer` - the row selected, from one
-- `view`: `unknown` - The list shows where the selection is by itself, so its cursor is hidden.
+- `view`: `markup.view` - The list shows where the selection is by itself, so its cursor is hidden.
 - `width`: `fun(value?: integer):integer` - cells the list has
 
 ### markup.picker.instance:align()
@@ -140,12 +151,6 @@ kind:
    | "input"
    | "list"
    | "other"
-```
-
-### markup.picker.instance:close()
-
-```lua
-markup.picker.instance:close()
 ```
 
 ### markup.picker.instance:confirm()
@@ -225,7 +230,7 @@ selection too.
 
 ```lua
 markup.picker.instance:items()
-  -> any[]|fun():any[]
+  -> any[]
 ```
 
 The items, read now.

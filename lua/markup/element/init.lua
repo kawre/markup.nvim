@@ -12,11 +12,13 @@ local _type = type
 ---@field type string basically a tag name or a function/class
 ---@field typeof markup.element.typeof more specific type of the element
 ---@field props markup.node.props
----@field ref? any
----@field key? any
----@field _owner? any
+---@field package ref? any
+---@field package key? any
+---@field package _owner? any
 local M = {}
+---@package
 M.__index = M
+---@package
 M.__type = "markup.element"
 
 ---@return markup.element.typeof

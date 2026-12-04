@@ -21,6 +21,8 @@ local M = {}
 ---@class markup.canvas.context
 ---@field width integer content width in cells
 ---@field height integer content height in cells
+---@field package _runs { count: integer[], ranges: string[], starts: integer[], texts: string[], widths: integer[], cells: string[] } rows by run count and ranges; runs flat, in row order
+---@field package _style_ids table<table, integer> the ids of style tables drawn with
 local Context = {}
 Context.__index = Context
 
