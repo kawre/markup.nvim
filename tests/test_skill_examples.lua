@@ -145,20 +145,24 @@ T["a key focuses its button, and <CR> presses the focused one"] = function()
 	eq(child.lua_get("pressed"), "open Git")
 end
 
-T["a toast shows and clears itself, and an older one does not clear a newer"] = function()
+T["a toast shows and clears itself, an older one does not clear a newer, and q cleans up its timer"] = function()
 	run(blocks("scripts/skill/recipes.md")[5].code)
 	child.type_keys("s")
 	eq(child.lua_get("screen_text()"):find("Saved", 1, true) ~= nil, true)
-	-- a second toast 1 s into the first one's 1.5 s: the first timer fires, the second stays
+	-- a second toast 1 s into the first one's 1.5 s: the first timer was reset, the second stays
 	child.lua("vim.wait(1000, function() return false end)")
 	child.type_keys("s")
 	child.lua("vim.wait(700, function() return false end)")
 	eq(child.lua_get("screen_text()"):find("Saved", 1, true) ~= nil, true)
 	child.lua("vim.wait(1100, function() return false end)")
 	eq(child.lua_get("screen_text()"):find("Saved", 1, true) == nil, true)
+	-- closing while a toast is active leaves no open views or leaked timers
+	child.type_keys("s", "q")
+	eq(child.lua_get("next(Markup.views) == nil"), true)
+	eq(child.lua_get("timers()"), 0)
 end
 
-T["the timer stops when the view unmounts, and does not when only the window closes"] = function()
+T["the timer stops and the view unregisters on destroy, and does not when only the window closes"] = function()
 	local code = blocks("scripts/skill/recipes.md")[6].code
 	run(code)
 	eq(child.lua_get("timers()"), 1)
@@ -265,11 +269,12 @@ T["example.lua runs, follows j, opens its actions and cleans up on q"] = functio
 	eq(after:find("worker stopped", 1, true) ~= nil, true)
 	eq(after:find("DOWN", 1, true) ~= nil, true)
 
-	-- the logs fill from the timer, and q stops it
+	-- the logs fill from the timer, and q stops all timers and unregisters all views
 	child.lua("vim.wait(1500, function() return false end)")
 	eq(child.lua_get("screen_text()"):find("GET", 1, true) ~= nil, true)
 	eq(child.lua_get("timers() >= 1"), true)
 	child.type_keys("q")
+	eq(child.lua_get("next(Markup.views) == nil"), true)
 	eq(child.lua_get("timers()"), 0)
 end
 

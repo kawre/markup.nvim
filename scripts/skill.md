@@ -17,18 +17,17 @@ a buffer. Signals update only the parts that read them.
 
 ### 1. Check that `markup.nvim` is installed
 
-Before writing a UI, check the user's Neovim config (`vim.fn.stdpath("config")`,
-usually `~/.config/nvim`) for `markup.nvim`, or probe Neovim directly (without
-`-u NONE`, so plugins load):
+Before writing a UI, inspect the user's Neovim config files first
+(`vim.fn.stdpath("config")`, usually `~/.config/nvim` — check `init.lua` and
+`lua/plugins/`). Do this **before** running a headless Neovim command, because
+starting Neovim against a `lazy.nvim` config can auto-clone missing specs and
+write `lazy-lock.json`.
 
-```sh
-nvim --headless -c 'lua local ok, err = pcall(function() require("markup"); require("markup.core") end); print(ok and "OK" or err)' -c q
-```
+If `markup.nvim` is **not** in their config:
 
-If `markup.nvim` is not installed yet:
-
-- Tell the user it is missing and offer to add it to their Neovim config using
-  whichever plugin manager they already use:
+- Tell the user it is missing, offer to add it using whichever plugin manager
+  their config already uses, and **wait for confirmation before installing or
+  writing UI code**:
   - **lazy.nvim**: `{ "kawre/markup.nvim", version = "*" }` (lazy.nvim runs
     `build.lua` automatically to download the release engine).
   - **vim.pack (Neovim 0.12+)**: add a `PackChanged` autocmd that runs
@@ -37,9 +36,17 @@ If `markup.nvim` is not installed yet:
     before `vim.pack.add({ { src = "https://github.com/kawre/markup.nvim", version = vim.version.range("*") } })`.
   - **Other plugin managers**: add `kawre/markup.nvim` and run
     `nvim -l build.lua` in the plugin directory.
-- If `markup` loads but `markup.core` fails, the native engine has not been
-  fetched or built yet: tell the user to run `nvim -l build.lua` in the plugin
-  directory (or `:Lazy build markup.nvim`) and check with `:checkhealth markup`.
+
+Once `markup.nvim` is configured, verify that both the plugin and its native
+engine load (without `-u NONE`, so plugins load):
+
+```sh
+nvim --headless -c 'lua local ok, err = pcall(function() require("markup"); require("markup.core") end); print(ok and "OK" or err)' -c q
+```
+
+If `markup` loads but `markup.core` fails, the native engine has not been
+fetched or built yet: tell the user to run `nvim -l build.lua` in the plugin
+directory (or `:Lazy build markup.nvim`) and check with `:checkhealth markup`.
 
 ### 2. Decide where the UI files go
 
@@ -204,8 +211,10 @@ view:render(m.block({
 - `m.each(list, render, { key = fn }?)` renders a keyed list and keeps the UI
   of items that stay. The render callback receives item and one-based index
   accessors. Read them in dynamic children or props to follow updates.
-- `m.collapse(when, content, opts?)` is like `show`, but the height animates.
-- `m.slide(key, render, opts?)` slides between pages as `key()` changes.
+- `m.collapse(when, content, { duration? }?)` is like `show`, but the height
+  animates (`duration` in ms).
+- `m.slide(key, render, { duration?, forward? }?)` slides between pages as
+  `key()` changes (`forward` is a boolean or `fun(from, to): boolean`).
 - `m.use_view()` gives the view of the current component, and
   `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
 - `m.provide` / `m.inject` pass values down without props.
@@ -225,11 +234,20 @@ win:close()
 `position` (such as `"current"`, `"bottom"`) and `relative` make splits and
 windows relative to others. See `reference/window.md`.
 
-## Animation, loaders, images, picker
+## Animation, loaders, canvas, images, picker
 
 - `m.animated(value, opts)` is a number that animates towards each value
   written to it. `m.frames(list, opts)` cycles through values.
-- `m.loader(props)` is a spinner, `m.progress(props)` is a bar.
+- `m.loader(props)` is a spinner (`name`: `"dots"`, `"bounce"`, `"pulse"`,
+  `"orbit"`, `"ripple"`, `"shade"`, `"snake"`, `"hourglass"`, `"moon"`,
+  `"moon_alt"`, `"bloom"`, `"fill"`, `"flip"`, `"grow"`, `"poppy"`,
+  `"quadrant"`, `"sand"`, `"sprout"`, `"twinkle"`), `m.progress(props)` is a
+  bar.
+- `m.canvas({ width, height, display = "block", draw = function(ctx) ... end })`
+  draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
+  `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`
+  defaults to `"inline"`**: pass `display = "block"` for a block surface. See
+  `reference/misc.md` (`markup.canvas.props` / `markup.canvas.context`).
 - `m.image({ data = png_bytes, width = 20 })` draws an image over its box.
 - `Markup.picker({ title, items = { { label, value } }, on_select })` is a
   fuzzy picker.
@@ -270,7 +288,10 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    flush and dump again. Use `vim.wait(ms, function() return false end)` to
    check timers, toasts or animations.
 6. **Verify cleanup:** send the close key (such as `q`), then check that no
-   `Markup.views` remain open and no `vim.uv` timers leaked.
+   `Markup.views` remain open, `Markup.animate.count() == 0`, and no `vim.uv`
+   timers leaked. If the UI used `m.loader` or `m.animated`, wait one frame
+   (`vim.wait(30, function() return false end)`) before counting `vim.uv`
+   timers, since the shared animation clock closes itself on its next tick.
 
 For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
 `Markup.devkit.inspect()`) opens the live element tree and box model inspector.
@@ -298,11 +319,21 @@ For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
   reports whether it loads.
 - Neovim 0.10 or newer.
 - **Closing a window does not stop its view.** Timers and `m.on_cleanup`
-  callbacks keep running: call `view:unmount()`, then `win:close()`.
+  callbacks keep running, and `view:unmount()` alone leaves the view registered
+  in `Markup.views`: call `view:destroy()`, then `win:close()`.
 - **`m.each` rows keep what they were made with.** Read `item()` inside a
   function child, or a row shows its first value after the item changes.
 - **`nowrap` text pushes the rest of its row out.** Give its box
-  `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`.
+  `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`. In a
+  nested flex layout (such as a card in a two-column row), give the outer flex
+  item `min_width = 0` (or `overflow_x = "hidden"`) too.
+- **`width = "full"` plus horizontal `padding` overflows its container.**
+  Because `width` is `content-box`, `m.button({ width = "full", padding = { 0, 1 } })`
+  bleeds onto a parent's right border. Use `m.block` with default `width = "auto"`
+  for padded full-width rows.
+- **`m.slide` lays out pages at full window width (`view:columns()`).** Put
+  horizontal `padding` and `border` inside `m.slide`'s render callback rather
+  than on a parent box around it, or the right edge of every page is clipped.
 - **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
   them in `vim.schedule_wrap` before writing a signal.
 

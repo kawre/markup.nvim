@@ -24,17 +24,19 @@ for i in ipairs(services) do
 end
 
 local toast = m.signal(nil)
-local shown = 0
---- Shows `text` for a moment. Each toast clears only itself.
+local toast_timer = assert(vim.uv.new_timer())
+--- Shows `text` for a moment. Restarting one timer stops an older toast from
+--- clearing a newer one, and `App`'s cleanup closes it on exit.
 local function flash(text)
-	shown = shown + 1
-	local mine = shown
 	toast(text)
-	vim.defer_fn(function()
-		if shown == mine then
+	toast_timer:stop()
+	toast_timer:start(
+		1500,
+		0,
+		vim.schedule_wrap(function()
 			toast(nil)
-		end
-	end, 1500)
+		end)
+	)
 end
 
 ---------------------------------------------------------------------------
@@ -139,10 +141,11 @@ local Logs = m.component(function()
 	})
 end)
 
---- Closes a window and stops its view. Closing the window alone leaves the
---- view mounted, and its timers and `m.on_cleanup` callbacks running.
+--- Destroys a view and closes its window. Closing the window alone leaves the
+--- view mounted and its timers running; `view:unmount()` alone leaves it in
+--- `Markup.views`.
 local function close(view, win)
-	view:unmount()
+	view:destroy()
 	win:close()
 end
 
@@ -157,7 +160,7 @@ local function open_actions(i)
 		enter = true,
 		dim = 0.5,
 	})
-	local view = Markup.view(pop, { snap = true, hide_cursor = true })
+	local view = Markup.view(pop, { snap = true })
 	local function action(label, run)
 		return m.button({
 			on_press = function()
@@ -186,6 +189,11 @@ end
 -- The app: it binds the keys and lays the pieces out.
 
 local App = m.component(function()
+	m.on_cleanup(function()
+		toast_timer:stop()
+		toast_timer:close()
+	end)
+
 	m.use_key("j", function()
 		selected(selected() % #services + 1)
 	end)
@@ -208,7 +216,7 @@ local App = m.component(function()
 			gap = 2,
 			margin_top = 1,
 			m.block({ width = 24, rows }),
-			m.block({ grow = 1, Details(), Logs() }),
+			m.block({ grow = 1, min_width = 0, Details(), Logs() }),
 		}),
 		m.block({ margin_top = 1, "j/k select, enter actions, q close", style = "Comment" }),
 		-- Laid out apart from the flow, shown while there is something to say.

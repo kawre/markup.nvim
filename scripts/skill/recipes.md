@@ -40,9 +40,10 @@ view:render(m.block({
 }))
 
 -- Closing a window does not stop its view: timers and `m.on_cleanup` callbacks
--- inside it would run on. Unmount the view first.
+-- inside it would run on, and `view:unmount()` leaves it in `Markup.views`.
+-- Destroy the view first.
 win:map("n", "q", function()
-  view:unmount()
+  view:destroy()
   win:close()
 end)
 ```
@@ -190,58 +191,75 @@ end)
 ## Toast
 
 A box laid out apart from the flow with `position = "absolute"`, shown while a
-signal holds text. Each toast clears only itself: without the counter, the
-timer of an earlier toast would take a newer one down.
+signal holds text. Restarting a single `vim.uv` timer ensures a newer toast is
+never cleared by an older one, and `m.on_cleanup` stops the timer if the view
+closes while a toast is visible.
 
 ```lua
 local m = require("markup")
 
-local toast = m.signal(nil)
-local shown = 0
+local App = m.component(function()
+  local toast = m.signal(nil)
+  local timer = assert(vim.uv.new_timer())
 
-local function flash(text, ms)
-  shown = shown + 1
-  local mine = shown
-  toast(text)
-  vim.defer_fn(function()
-    if shown == mine then
-      toast(nil)
-    end
-  end, ms or 1500)
-end
+  local function flash(text, ms)
+    toast(text)
+    timer:stop()
+    timer:start(
+      ms or 1500,
+      0,
+      vim.schedule_wrap(function()
+        toast(nil)
+      end)
+    )
+  end
+
+  m.on_cleanup(function()
+    timer:stop()
+    timer:close()
+  end)
+
+  m.use_key("s", function()
+    flash("Saved")
+  end)
+
+  return m.block({
+    m.block("press s to save", "Comment"),
+    m.show(
+      function()
+        return toast() ~= nil
+      end,
+      m.block({
+        position = "absolute",
+        top = 0,
+        right = 0,
+        z = 10,
+        border = "rounded",
+        padding = { 0, 1 },
+        m.inline(function()
+          return toast() or ""
+        end, "DiagnosticOk"),
+      })
+    ),
+  })
+end)
 
 local win = Markup.window({ width = 40, height = 6, border = "rounded", enter = true })
-Markup.view(win):render(m.block({
-  m.block("press s to save", "Comment"),
-  m.show(
-    function()
-      return toast() ~= nil
-    end,
-    m.block({
-      position = "absolute",
-      top = 0,
-      right = 0,
-      z = 10,
-      border = "rounded",
-      padding = { 0, 1 },
-      m.inline(function()
-        return toast() or ""
-      end, "DiagnosticOk"),
-    })
-  ),
-}))
+local view = Markup.view(win)
+view:render(App())
 
-win:map("n", "s", function()
-  flash("Saved")
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
 end)
 ```
 
 ## Live data from a timer
 
 Write a signal from a timer and the text that reads it updates. Stop the timer
-in `m.on_cleanup`: it runs when the view unmounts, and a timer started in a
-component outlives it otherwise. Closing the window does not unmount the view,
-so close with `view:unmount()` first, as the full-screen app does. Timers run
+in `m.on_cleanup`: it runs when the view is destroyed, and a timer started in a
+component outlives it otherwise. Closing the window does not stop the view, so
+close with `view:destroy()` first, as the full-screen app does. Timers run
 outside the main loop, so wrap the callback in `vim.schedule_wrap`.
 
 ```lua
@@ -274,7 +292,7 @@ view:render(m.block({
 }))
 
 win:map("n", "q", function()
-  view:unmount() -- stops the timer, then the window goes
+  view:destroy() -- stops the timer and unregisters the view, then the window goes
   win:close()
 end)
 ```
@@ -282,7 +300,10 @@ end)
 ## Pages that slide
 
 `m.slide` shows the page for a key and slides when the key changes. The old
-page unmounts when it is gone, so its keys and timers stop with it.
+page unmounts when it is gone, so its keys and timers stop with it. `m.slide`
+sizes each page to full window width (`view:columns()`), so put horizontal
+`padding` and `border` inside the render callback rather than on a parent box
+around `m.slide`.
 
 ```lua
 local m = require("markup")
@@ -315,7 +336,9 @@ Text that must not wrap, in a row with other things. The text needs `nowrap`,
 `overflow_x = "hidden"` on its own box, which also lets the flex item shrink
 below its text, and a share of the row with `grow` and `basis = 0`. Without
 `hidden` the text keeps its full width and pushes what follows it out of the
-row.
+row. If these rows live inside a flex card in a multi-column layout, give the
+outer flex item `min_width = 0` (or `overflow_x = "hidden"`) too so the card
+does not expand past the window.
 
 ```lua
 local m = require("markup")
@@ -383,10 +406,10 @@ local function open_actions(name)
     enter = true,
     dim = 0.5,
   })
-  local view = Markup.view(pop, { snap = true, hide_cursor = true })
+  local view = Markup.view(pop, { snap = true })
 
   local function close()
-    view:unmount()
+    view:destroy()
     pop:close()
   end
 
@@ -484,7 +507,7 @@ local function inspect(label)
   print("=== " .. label .. " ===")
   for v in pairs(Markup.views) do
     local w, buf = v.win.win, v.win.buf
-    if vim.api.nvim_win_is_valid(w) then
+    if w and vim.api.nvim_win_is_valid(w) then
       local cols, rows = vim.api.nvim_win_get_width(w), vim.api.nvim_win_get_height(w)
       local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
       print(string.format("-- view %dx%d (%d lines, %d highlights) --", cols, rows, #lines, #v:highlights()))
