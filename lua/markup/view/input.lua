@@ -1645,9 +1645,11 @@ function M.mount(view, parent, before, props)
 		end)
 	end
 
-	-- Reactive border highlight (supports focus_border_style and dynamic border_style).
+	-- Reactive border (supports focus_border_style and reactive border/border_sides/border_style).
 	if props.border then
 		reactive.effect(function()
+			local border = read_prop(props.border) ---@type string|false|markup.view.border_preset?
+			local sides = read_prop(props.border_sides) ---@type string[]?
 			local is_focused = self.focused()
 			local border_style
 			if is_focused and props.focus_border_style ~= nil then
@@ -1655,14 +1657,14 @@ function M.mount(view, parent, before, props)
 			else
 				border_style = read_prop(props.border_style)
 			end
-			if border_style == nil and props.border == "half" then
+			if border_style == nil and border == "half" then
 				local bg = is_focused and props.focus_style ~= nil and read_prop(props.focus_style)
 					or read_prop(props.style)
 				if type(bg) == "string" then
 					border_style = hl.edge(bg)
 				end
 			end
-			view.commands:set_border(id, props.border, props.border_sides, hl.id(border_style))
+			view.commands:set_border(id, border, sides, hl.id(border_style))
 			view:request_commit()
 		end)
 	end
