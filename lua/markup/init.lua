@@ -102,6 +102,12 @@ function M.progress(...)
 	return require("markup.view.components").progress(...)
 end
 
+--- Code, colored by tree-sitter when given a `lang`.
+---@see markup.view.components.code
+function M.code(...)
+	return require("markup.view.components").code(...)
+end
+
 --- An image, drawn over its box in the layout.
 ---@see markup.view.mount.image
 function M.image(...)
