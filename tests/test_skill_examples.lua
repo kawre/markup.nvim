@@ -1,6 +1,6 @@
 ---@module 'mini.test'
 
--- The code the skill gives to agents, run: every block of scripts/skill/recipes.md
+-- The code the skill gives to agents, run: every block of docs/recipes.md
 -- and the whole of scripts/skill/example.lua, so the examples keep working as
 -- the API changes, and what the text says about them stays true.
 
@@ -48,6 +48,14 @@ local SHOWS = {
 	["Border that lights up"] = "content",
 	["Popup over a dimmed screen"] = "Restart",
 	["Animated progress bar"] = "%",
+	["Footer pinned to the bottom"] = "q quit",
+	["Fullscreen for one panel"] = "Files",
+	["A popup that changes its parent"] = "api is running",
+	["A line cursor and a range of lines"] = "local function take",
+	["A canvas animation inside a layout"] = "●",
+	["Live data from a command"] = "Output",
+	["Entrances one after another, and a number that counts up"] = "sessions this week",
+	["Colors from the colorscheme"] = "passing",
 	["Check a UI without looking at it"] = "count: 3",
 }
 
@@ -105,6 +113,16 @@ local T = new_set({
 					end
 					return n
 				end
+
+				--- The lines of the buffer of the last view that was made.
+				function view_lines()
+					reactive.flush()
+					local out
+					for view in pairs(Markup.views) do
+						out = vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)
+					end
+					return out
+				end
 			]])
 		end,
 		post_once = function()
@@ -113,13 +131,27 @@ local T = new_set({
 	},
 })
 
+--- The code of the recipe with this heading.
+local function recipe(heading)
+	for _, block in ipairs(blocks("docs/recipes.md")) do
+		if block.heading == heading then
+			return block.code
+		end
+	end
+	error("no recipe '" .. heading .. "'")
+end
+
+local function wait(ms)
+	child.lua(("vim.wait(%d, function() return false end)"):format(ms))
+end
+
 local function run(code)
 	child.lua(code)
 	child.lua("reactive.flush()")
 end
 
 -- Every recipe runs as it is, and shows what it is for.
-for _, block in ipairs(blocks("scripts/skill/recipes.md")) do
+for _, block in ipairs(blocks("docs/recipes.md")) do
 	T["recipe: " .. block.heading] = function()
 		local shows = SHOWS[block.heading]
 		assert(shows, "recipe '" .. block.heading .. "' has no line in SHOWS")
@@ -129,16 +161,16 @@ for _, block in ipairs(blocks("scripts/skill/recipes.md")) do
 end
 
 T["every recipe is in the contents"] = function()
-	local text = read("scripts/skill/recipes.md")
+	local text = read("docs/recipes.md")
 	local contents = text:match("Contents:(.-)\n\n")
-	for _, block in ipairs(blocks("scripts/skill/recipes.md")) do
+	for _, block in ipairs(blocks("docs/recipes.md")) do
 		local first = block.heading:sub(1, 1):lower() .. block.heading:sub(2)
 		eq(contents:lower():find(first:lower():sub(1, 12), 1, true) ~= nil, true)
 	end
 end
 
 T["the list moves its selection with j and k"] = function()
-	run(blocks("scripts/skill/recipes.md")[3].code)
+	run(blocks("docs/recipes.md")[3].code)
 	eq(child.lua_get([[marked("Visual")]]), { "Files" })
 	child.type_keys("j")
 	eq(child.lua_get([[marked("Visual")]]), { "Git" })
@@ -147,7 +179,7 @@ T["the list moves its selection with j and k"] = function()
 end
 
 T["a key focuses its button, and <CR> presses the focused one"] = function()
-	run(blocks("scripts/skill/recipes.md")[4].code)
+	run(blocks("docs/recipes.md")[4].code)
 	child.lua("pressed = nil; vim.notify = function(msg) pressed = msg end")
 	child.type_keys("g")
 	eq(child.lua_get([[marked("Visual")]]), { "Git g" })
@@ -156,7 +188,7 @@ T["a key focuses its button, and <CR> presses the focused one"] = function()
 end
 
 T["a toast shows and clears itself, an older one does not clear a newer, and q cleans up its timer"] = function()
-	run(blocks("scripts/skill/recipes.md")[5].code)
+	run(blocks("docs/recipes.md")[5].code)
 	child.type_keys("s")
 	eq(child.lua_get("screen_text()"):find("Saved", 1, true) ~= nil, true)
 	-- a second toast 1 s into the first one's 1.5 s: the first timer was reset, the second stays
@@ -173,7 +205,7 @@ T["a toast shows and clears itself, an older one does not clear a newer, and q c
 end
 
 T["the timer stops and the view unregisters on destroy, and does not when only the window closes"] = function()
-	local code = blocks("scripts/skill/recipes.md")[6].code
+	local code = blocks("docs/recipes.md")[6].code
 	run(code)
 	eq(child.lua_get("timers()"), 1)
 	-- what the text warns about: closing the window leaves the view running
@@ -188,7 +220,7 @@ T["the timer stops and the view unregisters on destroy, and does not when only t
 end
 
 T["pages slide with l and h"] = function()
-	run(blocks("scripts/skill/recipes.md")[7].code)
+	run(blocks("docs/recipes.md")[7].code)
 	child.type_keys("l")
 	child.lua("vim.wait(600, function() return false end)")
 	eq(child.lua_get("screen_text()"):find("Details", 1, true) ~= nil, true)
@@ -198,7 +230,7 @@ T["pages slide with l and h"] = function()
 end
 
 T["a reactive border_style switches its border highlight in place"] = function()
-	run(blocks("scripts/skill/recipes.md")[9].code)
+	run(blocks("docs/recipes.md")[9].code)
 	eq(#child.lua_get([[marked("FloatBorder")]]) > 0, true)
 	eq(#child.lua_get([[marked("Title")]]), 0)
 	child.type_keys("t")
@@ -280,6 +312,134 @@ T["example.lua runs, follows j, opens its actions and cleans up on q"] = functio
 	child.type_keys("q")
 	eq(child.lua_get("next(Markup.views) == nil"), true)
 	eq(child.lua_get("timers()"), 0)
+end
+
+-- The recipes with a trap: each test is the trap, or what the text promises.
+
+T["the footer is on the last row of the window, and height = full does not put it there"] = function()
+	local code = recipe("Footer pinned to the bottom")
+	run(code)
+	local lines = child.lua_get("view_lines()")
+	local function footer_row(rows)
+		for i, line in ipairs(rows) do
+			if line:find("q quit", 1, true) then
+				return i
+			end
+		end
+	end
+	eq(#lines, 12)
+	eq(footer_row(lines), 12)
+
+	-- the same, with `height = "full"` for the root block, in a fresh Neovim
+	child.restart({ "-u", "scripts/minimal_init.lua" })
+	child.o.lines, child.o.columns = 30, 100
+	child.lua([[
+		function view_lines()
+			require("markup.reactive").flush()
+			local out
+			for view in pairs(Markup.views) do
+				out = vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)
+			end
+			return out
+		end
+	]])
+	local full_code = code:gsub("height = HEIGHT, %-%-[^\n]*", "height = \"full\",")
+	child.lua(full_code)
+	local full_lines = child.lua_get("view_lines()")
+	eq(footer_row(full_lines) ~= nil and footer_row(full_lines) < 12, true)
+end
+
+T["f shows the logs big and brings the files back"] = function()
+	run(recipe("Fullscreen for one panel"))
+	local function text()
+		return child.lua_get("screen_text()")
+	end
+	eq(text():find("Files", 1, true) ~= nil, true)
+	eq(text():find("12:00:08", 1, true) == nil, true)
+	child.type_keys("f")
+	eq(text():find("Files", 1, true) == nil, true)
+	eq(text():find("12:00:08", 1, true) ~= nil, true)
+	child.type_keys("f")
+	eq(text():find("Files", 1, true) ~= nil, true)
+end
+
+T["a popup answers into its parent, and leaves no view behind"] = function()
+	run(recipe("A popup that changes its parent"))
+	eq(child.lua_get("vim.tbl_count(Markup.views)"), 1)
+	child.type_keys("<CR>")
+	eq(child.lua_get("vim.tbl_count(Markup.views)"), 2)
+	eq(child.lua_get("screen_text()"):find("Restart", 1, true) ~= nil, true)
+	child.type_keys("s")
+	local text = child.lua_get("screen_text()")
+	eq(text:find("api is stopped", 1, true) ~= nil, true)
+	eq(text:find("Restart", 1, true) == nil, true)
+	eq(child.lua_get("vim.tbl_count(Markup.views)"), 1)
+end
+
+T["the cursor moves a line, v starts a range, c puts a note under its end"] = function()
+	run(recipe("A line cursor and a range of lines"))
+	eq(#child.lua_get([[marked("CursorLine")]]), 1)
+	child.type_keys("j")
+	eq(child.lua_get([[marked("CursorLine")[1] ]]):match("^%d+"), "2")
+	child.type_keys("v", "j")
+	eq(#child.lua_get([[marked("Visual")]]), 2)
+	child.type_keys("c")
+	local text = child.lua_get("screen_text()")
+	eq(text:find("lines 2–3: why not use math.min here?", 1, true) ~= nil, true)
+	-- the note is under line 3, and the selection ends with it
+	eq(#child.lua_get([[marked("Visual")]]), 0)
+end
+
+T["a canvas redraws on every tick, and its timer stops with the view"] = function()
+	run(recipe("A canvas animation inside a layout"))
+	eq(child.lua_get("screen_text()"):find("●", 1, true) ~= nil, true)
+	local before = child.lua_get("screen_text()")
+	wait(350)
+	eq(child.lua_get("screen_text()") ~= before, true)
+	eq(child.lua_get("timers()"), 1)
+	child.type_keys("q")
+	eq(child.lua_get("timers()"), 0)
+end
+
+T["the output of a command shows when it is done, and again after r"] = function()
+	run(recipe("Live data from a command"))
+	wait(500)
+	local text = child.lua_get("screen_text()")
+	eq(text:find("second", 1, true) ~= nil, true)
+	eq(text:find("third", 1, true) ~= nil, true)
+	eq(text:find("running", 1, true) == nil, true)
+	child.type_keys("r")
+	wait(500)
+	eq(child.lua_get("screen_text()"):find("third", 1, true) ~= nil, true)
+end
+
+T["the rows come one by one and the number counts up to its value"] = function()
+	run(recipe("Entrances one after another, and a number that counts up"))
+	local text = child.lua_get("screen_text()")
+	eq(text:find("Projects", 1, true) == nil, true)
+	eq(text:find("1284", 1, true) == nil, true)
+	wait(1800)
+	text = child.lua_get("screen_text()")
+	eq(text:find("Today", 1, true) ~= nil, true)
+	eq(text:find("1284", 1, true) ~= nil, true)
+end
+
+T["the colors follow the colorscheme, and come back after one clears them"] = function()
+	run(recipe("Colors from the colorscheme"))
+	local function fg(group)
+		return child.lua_get(
+			([[vim.api.nvim_get_hl(0, { name = %q, link = false }).fg]]):format(group)
+		)
+	end
+	eq(fg("MyAccent"), fg("Function"))
+	-- a colorscheme clears the groups of the user
+	child.lua([[vim.cmd("highlight clear")]])
+	eq(fg("MyAccent"), vim.NIL)
+	child.lua([[
+		vim.api.nvim_set_hl(0, "Function", { fg = 0xff0000 })
+		vim.api.nvim_exec_autocmds("ColorScheme", {})
+	]])
+	eq(fg("MyAccent"), 0xff0000)
 end
 
 return T

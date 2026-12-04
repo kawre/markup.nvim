@@ -148,8 +148,12 @@ Do not assemble a UI from props one at a time. Find the pattern in
 keys, buttons focused with keys, toast, live data from a timer, pages that
 slide, a line that ends in an ellipsis, a border that lights up, a popup over a
 dimmed screen, an animated bar, and a script that checks a UI without a
-screen. Each is complete and runs as it is. `example.lua` is a whole app in one
-file: read it once before building one.
+screen. Each is complete and runs as it is. The ones with a trap are worth
+reading before you build something like them: a footer pinned to the bottom,
+fullscreen for one panel, a popup that changes its parent, a line cursor and a
+range of lines, a canvas animation inside a layout, live data from a command,
+entrances one after another, and colors from the colorscheme. `example.lua` is
+a whole app in one file: read it once before building one.
 
 ## Elements
 
