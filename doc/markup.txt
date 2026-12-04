@@ -69,6 +69,7 @@ CONTENTS                                                     *markup-contents*
     markup.util................................................|markup.util|
     markup.view................................................|markup.view|
     markup.view.canvas..................................|markup.view.canvas|
+    markup.view.code......................................|markup.view.code|
     markup.view.commands..............................|markup.view.commands|
     markup.view.components..........................|markup.view.components|
     markup.view.fixed....................................|markup.view.fixed|
@@ -121,6 +122,11 @@ markup.canvas()                                              *markup.canvas()*
 markup.class()                                                *markup.class()*
     function markup.factory.element.class(Class: table)
       -> function
+
+markup.code()                                                  *markup.code()*
+    function markup.code(...any)
+    Code, colored by tree-sitter when given a `lang`.
+    See: `markup.view.components.code`
 
 markup.collapse()                                          *markup.collapse()*
     function markup.collapse(...any)
@@ -2995,6 +3001,246 @@ markup.view.canvas.context()                    *markup.view.canvas.context()*
     Creates a reusable drawing context of `width` × `height` cells.
 
 ==============================================================================
+markup.view.code                                            *markup.view.code*
+
+    lua/markup/view/components.lua
+
+markup.view.code.[integer]                        *markup.view.code.[integer]*
+    string|fun():string
+    the code
+
+markup.view.code.align                                *markup.view.code.align*
+    (fun():markup.align|markup.align)?
+
+markup.view.code.align_content                *markup.view.code.align_content*
+    (fun():markup.justify|markup.justify)?
+
+markup.view.code.align_self                      *markup.view.code.align_self*
+    ("auto"|fun():"auto"|markup.align|markup.align)?
+
+markup.view.code.auto_flow                        *markup.view.code.auto_flow*
+    ("column"|"row"|fun():"column"|"row")?
+
+markup.view.code.basis                                *markup.view.code.basis*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.border                              *markup.view.code.border*
+    (markup.border)?
+    drawn inside the box, around the padding
+
+markup.view.code.border_sides                  *markup.view.code.border_sides*
+    ("bottom"|"left"|"right"|"top")[]?
+    the sides to draw, all by default
+
+markup.view.code.border_style                  *markup.view.code.border_style*
+    string?
+    highlight of the border
+
+markup.view.code.bottom                              *markup.view.code.bottom*
+    (integer|fun():integer)?
+
+markup.view.code.children                          *markup.view.code.children*
+    (markup.factory.element.children)?
+
+markup.view.code.click                                *markup.view.code.click*
+    ("double"|"single"|false)?
+    which click of the mouse presses it, single by default
+
+markup.view.code.column                              *markup.view.code.column*
+    (integer|fun():integer)?
+    grid column to start in
+
+markup.view.code.column_gap                      *markup.view.code.column_gap*
+    (integer|fun():integer)?
+
+markup.view.code.column_span                    *markup.view.code.column_span*
+    (integer|fun():integer)?
+
+markup.view.code.columns                            *markup.view.code.columns*
+    (integer|markup.track[])?
+    grid columns, or how many equal ones
+
+markup.view.code.direction                        *markup.view.code.direction*
+    ("column"|"row"|fun():"column"|"row")?
+    Flex and grid
+
+markup.view.code.display                            *markup.view.code.display*
+    ("block"|"flex"|"grid"|"inline")?
+    overrides the tag's layout mode when the element mounts
+
+markup.view.code.gap                                    *markup.view.code.gap*
+    (integer|fun():integer|integer[]|integer[])?
+    between children, or `{ rows, columns }`
+
+markup.view.code.grow                                  *markup.view.code.grow*
+    (number|fun():number)?
+
+markup.view.code.height                              *markup.view.code.height*
+    (fun():markup.length|markup.length)?
+    as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
+
+markup.view.code.inert                                *markup.view.code.inert*
+    (boolean|fun():boolean)?
+    the element and all in it take no cursor: no snapping onto them, no hover, no press
+
+markup.view.code.inset                                *markup.view.code.inset*
+    (fun():markup.edges|markup.edges)?
+    shorthand for `top`, `right`, `bottom` and `left`
+
+markup.view.code.interactive                    *markup.view.code.interactive*
+    (boolean|fun():boolean)?
+    a place the cursor can land, without `on_press`
+
+markup.view.code.justify                            *markup.view.code.justify*
+    (fun():markup.justify|markup.justify)?
+
+markup.view.code.justify_items                *markup.view.code.justify_items*
+    (fun():markup.align|markup.align)?
+
+markup.view.code.justify_self                  *markup.view.code.justify_self*
+    ("auto"|fun():"auto"|markup.align|markup.align)?
+
+markup.view.code.lang                                  *markup.view.code.lang*
+    string?
+    tree-sitter language or filetype to color the code as, none for plain `code`
+
+markup.view.code.left                                  *markup.view.code.left*
+    (integer|fun():integer)?
+
+markup.view.code.margin                              *markup.view.code.margin*
+    (fun():markup.edges|markup.edges)?
+    vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
+
+markup.view.code.margin_bottom                *markup.view.code.margin_bottom*
+    (integer|fun():integer)?
+
+markup.view.code.margin_left                    *markup.view.code.margin_left*
+    (integer|fun():integer)?
+
+markup.view.code.margin_right                  *markup.view.code.margin_right*
+    (integer|fun():integer)?
+
+markup.view.code.margin_top                      *markup.view.code.margin_top*
+    (integer|fun():integer)?
+
+markup.view.code.max_height                      *markup.view.code.max_height*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.max_width                        *markup.view.code.max_width*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.min_height                      *markup.view.code.min_height*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.min_width                        *markup.view.code.min_width*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.on_hover                          *markup.view.code.on_hover*
+    fun(hovered: boolean)?
+    called as the cursor comes onto the element and leaves it
+
+markup.view.code.on_press                          *markup.view.code.on_press*
+    fun()?
+    called on <CR>, or on a click, which makes the element a place the cursor can land
+
+markup.view.code.order                                *markup.view.code.order*
+    (integer|fun():integer)?
+
+markup.view.code.overflow                          *markup.view.code.overflow*
+    (fun():markup.overflow|markup.overflow)?
+    sets `overflow_x` and `overflow_y`, as in CSS
+
+markup.view.code.overflow_x                      *markup.view.code.overflow_x*
+    (fun():markup.overflow|markup.overflow)?
+    cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
+
+markup.view.code.overflow_y                      *markup.view.code.overflow_y*
+    (fun():markup.overflow|markup.overflow)?
+    cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
+
+markup.view.code.overlay                            *markup.view.code.overlay*
+    boolean?
+    with `fixed`, float over the content rather than pushing it down
+
+markup.view.code.padding                            *markup.view.code.padding*
+    (fun():markup.edges|markup.edges)?
+
+markup.view.code.padding_bottom              *markup.view.code.padding_bottom*
+    (integer|fun():integer)?
+
+markup.view.code.padding_left                  *markup.view.code.padding_left*
+    (integer|fun():integer)?
+
+markup.view.code.padding_right                *markup.view.code.padding_right*
+    (integer|fun():integer)?
+
+markup.view.code.padding_top                    *markup.view.code.padding_top*
+    (integer|fun():integer)?
+
+markup.view.code.position                          *markup.view.code.position*
+    ("absolute"|"fixed"|"relative"|"static")?
+    `fixed` pins the element above the view, in a float of its own
+
+markup.view.code.reverse                            *markup.view.code.reverse*
+    (boolean|fun():boolean)?
+
+markup.view.code.right                                *markup.view.code.right*
+    (integer|fun():integer)?
+
+markup.view.code.row                                    *markup.view.code.row*
+    (integer|fun():integer)?
+    grid row to start in
+
+markup.view.code.row_gap                            *markup.view.code.row_gap*
+    (integer|fun():integer)?
+
+markup.view.code.row_span                          *markup.view.code.row_span*
+    (integer|fun():integer)?
+
+markup.view.code.rows                                  *markup.view.code.rows*
+    (integer|markup.track[])?
+    grid rows, or how many equal ones
+
+markup.view.code.shrink                              *markup.view.code.shrink*
+    (number|fun():number)?
+
+markup.view.code.snap                                  *markup.view.code.snap*
+    (boolean|fun():boolean)?
+    with `false`, a view with `snap = "text"` moves the cursor
+
+markup.view.code.spacing                            *markup.view.code.spacing*
+    (integer|fun():integer)?
+    the least gap between children
+
+markup.view.code.style                                *markup.view.code.style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    highlight group, or attributes of one
+
+markup.view.code.text_overflow                *markup.view.code.text_overflow*
+    (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
+    as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
+
+markup.view.code.top                                    *markup.view.code.top*
+    (integer|fun():integer)?
+
+markup.view.code.vertical                          *markup.view.code.vertical*
+    (boolean|fun():boolean)?
+    shorthand for `direction = "column"`
+
+markup.view.code.white_space                    *markup.view.code.white_space*
+    ("normal"|"nowrap"|fun():"normal"|"nowrap")?
+    whether text wraps, inherited
+
+markup.view.code.width                                *markup.view.code.width*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.wrap                                  *markup.view.code.wrap*
+    (boolean|fun():boolean)?
+
+markup.view.code.z                                        *markup.view.code.z*
+    (integer|fun():integer)?
+
+==============================================================================
 markup.view.commands                                    *markup.view.commands*
 
     lua/markup/view/protocol.lua
@@ -3063,6 +3309,22 @@ markup.view.components.bar()                    *markup.view.components.bar()*
     function markup.view.components.bar(value: number, width: integer)
       -> string
     The text of a bar, with eighths of a cell of precision.
+
+markup.view.components.code()                  *markup.view.components.code()*
+    function markup.view.components.code(props: string|fun():string|markup.view.code, style?: markup.factory.element.style)
+      -> markup.element
+    Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+    buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+    `display = "block"` for a block of code. Without a `lang`, or a parser for
+    it, plain text in the `code` style.
+
+markup.view.components.highlight()        *markup.view.components.highlight()*
+    function markup.view.components.highlight(text: string, lang: string)
+      -> { [1]: string, [2]: string? }[]
+    Highlights of `text` as tree-sitter colors it in a buffer: runs of
+    `{ text, group }` in order, `group` nil where nothing is captured. Languages
+    injected into it, such as a query in a string, get their own colors. With
+    no parser for `lang`, one run of the whole text.
 
 markup.view.components.loader()              *markup.view.components.loader()*
     function markup.view.components.loader(props?: markup.view.loader)

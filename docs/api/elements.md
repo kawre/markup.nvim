@@ -51,6 +51,15 @@ function markup.factory.element.class(Class: table)
   -> function
 ```
 
+### markup.code()
+
+```lua
+function markup.code(...any)
+```
+
+Code, colored by tree-sitter when given a `lang`.
+See: `markup.view.components.code`
+
 ### markup.collapse()
 
 ```lua
