@@ -16,6 +16,7 @@ vim.fn.jobstart({
 	"claude",
 	"--plugin-dir",
 	vim.env.SHOWCASE_PLUGIN_DIR,
+	"--no-chrome",
 	"--permission-mode",
 	"default",
 }, { term = true, cwd = vim.env.SHOWCASE_CLAUDE_CWD })
