@@ -41,7 +41,7 @@ CLIPS = {
 }
 
 PROMPTS = {
-    "dash": "/markup-nvim build me a welcome dashboard with a big header, quick actions, recent projects with git status, my open PRs and a commit heatmap",
+    "dash": "/markup-nvim build me a welcome dashboard with an animated logo, nav buttons I can focus with a key, tiles for my projects, pull requests and Jira sprint, and a Jira board that opens on enter",
     "git": "/markup-nvim make a git TUI: staged and unstaged files, a commit graph, a diff preview and a popup to write the commit message",
     "docker": "/markup-nvim build a docker TUI with live CPU and memory per container, a CPU chart and streaming logs",
 }
