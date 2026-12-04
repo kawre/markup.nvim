@@ -53,6 +53,16 @@ view:render(m.block({
 -- A click or <CR> presses the button.
 ```
 
+## Start from a recipe
+
+Do not assemble a UI from props one at a time. Find the pattern in
+`recipes.md` and change it: full-screen app, card with a title, list moved with
+keys, buttons focused with keys, toast, live data from a timer, pages that
+slide, a line that ends in an ellipsis, a border that lights up, a popup over a
+dimmed screen, an animated bar, and a script that checks a UI without a
+screen. Each is complete and runs as it is. `example.lua` is a whole app in one
+file: read it once before building one.
+
 ## Elements
 
 `m.<tag>(props, style?)` builds an element. `props` is a table: its list part
@@ -91,6 +101,24 @@ Props (all of them are in `reference/elements.md` under `markup.node.props`):
   `on_hover(hovered)`, `interactive`, `snap`.
 - **Any prop can be a function**, re-read when the signals it reads change:
   `style = function() return active() and "Visual" or nil end`.
+- Props whose type in `reference/elements.md` has no `fun():` form do not take a
+  function: `border`, `border_sides`, `border_style` (a function is an error),
+  `click`, `display`, `position` and `overlay`. To change a border, show one of
+  two boxes: `m.show(lit, Panel(true), Panel(false))`.
+
+## Styles and layout
+
+- `style` is a highlight group name or a table such as `{ fg = "#ff0000" }`.
+  Prefer groups every colorscheme has (`Title`, `Comment`, `Visual`, `DiffAdd`).
+- A child's style adds to its parent's: a child that sets only `fg` keeps the
+  parent's `bg`; one that sets `bg` replaces it under its text.
+- A full-screen float is `width = 0, height = 0`: every column and every line
+  but the command line. Content taller than the window is cut off at the
+  bottom, so count rows; a border adds two rows and two columns.
+- Reserve the size of what appears later with `m.show(when, content,
+  placeholder)`, so the layout does not jump.
+- To check a UI without a screen, render, `require("markup.reactive").flush()`,
+  and read the buffer and `view:highlights()`: the last recipe is a script.
 
 ## Reactivity
 
@@ -183,6 +211,14 @@ windows relative to others. See `reference/window.md`.
 - **The engine must be built** (`cargo build --release`). `:checkhealth markup`
   reports whether it loads.
 - Neovim 0.10 or newer.
+- **Closing a window does not stop its view.** Timers and `m.on_cleanup`
+  callbacks keep running: call `view:unmount()`, then `win:close()`.
+- **`m.each` rows keep what they were made with.** Read `item()` inside a
+  function child, or a row shows its first value after the item changes.
+- **`nowrap` text pushes the rest of its row out.** Give its box
+  `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`.
+- **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
+  them in `vim.schedule_wrap` before writing a signal.
 
 ## Reference
 
@@ -192,6 +228,8 @@ with its full signature. Read only the file for what you are working on;
 
 | File | What is in it |
 | --- | --- |
+| `recipes.md` | complete, tested patterns for the UIs asked for most |
+| `example.lua` | a whole app in one file |
 | `reference/elements.md` | `require("markup")`, element constructors, every prop and its type |
 | `reference/reactive.md` | signals, memos, effects, owners |
 | `reference/view.md` | `Markup.view`, components, loaders, progress |
