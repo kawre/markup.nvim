@@ -42,6 +42,14 @@ local BOX_WIDTH = 30
 ---@field details_win markup.window
 ---@field stats_view markup.view
 ---@field stats_win markup.window
+---@field leftcol? integer how far the marked window is scrolled sideways
+---@field follow boolean select the element under the view's cursor
+---@field show_groups boolean list the nodes components wrap content in
+---@field mark boolean highlight the selected element in the view
+---@field geometry boolean position and size on every row
+---@field hl_names boolean highlight groups on every row
+---@field guides boolean lines joining nested elements
+---@field live boolean refresh the tree as the view changes
 ---@overload fun(target: markup.view): markup.devkit.tree
 local M = Markup.object()
 
@@ -361,8 +369,17 @@ local function fps_step(steps, fps)
 	return best
 end
 
+---@class markup.devkit.tree.option
+---@field key string
+---@field label string
+---@field desc string
+---@field shortcut? string
+---@field default boolean
+---@field get? fun(): boolean for an option kept elsewhere, its value
+---@field set? fun(enabled: boolean)
+
 --- What the options popup lists, in order.
----@type { key: string, label: string, desc: string, shortcut?: string, default: boolean }[]
+---@type markup.devkit.tree.option[]
 M.options = {
 	{
 		key = "follow",
@@ -451,7 +468,7 @@ function M:new(target)
 	self.rows = m.signal({})
 	self.selected = m.signal(protocol.ROOT)
 	self.details = m.signal({})
-	self.node = m.signal(nil) ---@type markup.core.node?
+	self.node = m.signal(nil) ---@type markup.signal<markup.core.node?>
 	self.samples = {} ---@type { at: number, ms: number }[] the last frames of the target, oldest first
 	-- When each frame of the last second came, oldest at `first`. Separate from
 	-- `samples`, which only keeps enough frames for the sparkline.
@@ -483,6 +500,8 @@ function M:new(target)
 	})
 
 	-- Opening the other splits redistributes the columns, so size it afterwards.
+	-- Deprecated in Neovim 0.13, which is newer than the oldest one supported.
+	---@diagnostic disable-next-line: deprecated
 	api.nvim_win_set_width(self.win.win, math.floor(vim.o.columns * WIDTH))
 
 	self.view = Markup.view(self.win)
@@ -1188,7 +1207,7 @@ function M:pulse()
 
 	return m.block(function()
 		local perf = self.perf()
-		local frames = perf.frames
+		local frames = perf.frames ---@type number[] ms each
 		-- Scaled to the slowest recent frame, so small differences still show.
 		local top = 0.01
 		for _, ms in ipairs(frames) do

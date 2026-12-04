@@ -4,7 +4,7 @@ local M = {}
 --- The inspector. Loaded on first use, because it needs the native core.
 ---@return markup.devkit.tree
 function M.tree()
-	return require("markup.devkit.tree")
+	return require("markup.devkit.tree") --[[@as markup.devkit.tree]]
 end
 
 --- Toggles the inspector for the view in the current window or tab.

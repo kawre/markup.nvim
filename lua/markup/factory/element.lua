@@ -1,25 +1,32 @@
 local Element = require("markup.element")
 
----@alias markup.factory.element.style string|vim.api.keyset.highlight
+--- Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--- names `color` and `background` for `fg` and `bg`.
+---@class markup.highlight: vim.api.keyset.highlight
+---@field color? string|integer as `fg`
+---@field background? string|integer as `bg`
 
----@class markup.factory.element.children.dynamic
----@field [number] markup.factory.element.children
+---@alias markup.factory.element.style string|markup.highlight highlight group, or attributes of one
 
----@alias markup.factory.element.children number|string|table|markup.factory.element.children.dynamic
+--- What an element shows: text, a number, an element, a list of them, or a
+--- function giving any of those, read again whenever a signal it reads changes.
+--- Elements and lists are a plain `table` here, so that completion inside the
+--- props of an element offers only props.
+---@alias markup.factory.element.children number|string|table|fun(): any
 
 ---@alias markup.length integer|"auto"|"fit"|"full" cells, or as wide as there is room, the content, or the parent
 ---@alias markup.edges integer|integer[] one value for every side, or CSS order: `{ y, x }`, `{ top, x, bottom }`, `{ top, right, bottom, left }`
 ---@alias markup.align "start"|"end"|"center"|"stretch"
 ---@alias markup.justify "start"|"end"|"center"|"between"|"around"|"evenly"|"stretch"
 ---@alias markup.track integer|"auto"|string cells, as wide as the content, or a share such as `"1fr"`
----@alias markup.border "single"|"rounded"|"double"|"heavy"|"half"|{ chars: string }
+---@alias markup.border "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
 ---@alias markup.overflow "visible"|"hidden"|"clip" `visible` shows what does not fit, `hidden` cuts it off and makes the box a scroll container, `clip` cuts it off along one axis alone
 
 --- Props every element takes. When a prop accepts a value or a function, the
 --- function is read again whenever a signal it reads changes.
 ---@class markup.node.props
 ---@field children? markup.factory.element.children
----@field style? markup.factory.element.style|fun(): markup.factory.element.style? highlight group, or attributes of one
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style? highlight group, or attributes of one, or a function giving either
 --- Box
 ---@field display? "block"|"inline"|"flex"|"grid" overrides the tag's layout mode when the element mounts
 ---@field width? markup.length|fun(): markup.length
@@ -38,9 +45,9 @@ local Element = require("markup.element")
 ---@field padding_right? integer|fun(): integer
 ---@field padding_bottom? integer|fun(): integer
 ---@field padding_left? integer|fun(): integer
----@field border? markup.border drawn inside the box, around the padding
----@field border_style? string highlight of the border
----@field border_sides? ("top"|"right"|"bottom"|"left")[] the sides to draw, all by default
+---@field border? markup.border|false|fun(): (markup.border|false)? drawn inside the box, around the padding
+---@field border_style? markup.factory.element.style|fun(): markup.factory.element.style? highlight of the border
+---@field border_sides? ("top"|"right"|"bottom"|"left")[]|fun(): ("top"|"right"|"bottom"|"left")[]? the sides to draw, all by default
 ---@field overflow? markup.overflow|fun(): markup.overflow sets `overflow_x` and `overflow_y`, as in CSS
 ---@field overflow_x? markup.overflow|fun(): markup.overflow cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
 ---@field overflow_y? markup.overflow|fun(): markup.overflow cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
@@ -65,15 +72,15 @@ local Element = require("markup.element")
 ---@field shrink? number|fun(): number
 ---@field basis? markup.length|fun(): markup.length
 ---@field order? integer|fun(): integer
----@field columns? integer|markup.track[] grid columns, or how many equal ones
----@field rows? integer|markup.track[] grid rows, or how many equal ones
+---@field columns? integer|markup.track[]|fun(): (integer|markup.track[])? grid columns, or how many equal ones
+---@field rows? integer|markup.track[]|fun(): (integer|markup.track[])? grid rows, or how many equal ones
 ---@field auto_flow? "row"|"column"|fun(): "row"|"column"
 ---@field column? integer|fun(): integer grid column to start in
 ---@field row? integer|fun(): integer grid row to start in
 ---@field column_span? integer|fun(): integer
 ---@field row_span? integer|fun(): integer
 --- Position
----@field position? "static"|"relative"|"absolute"|"fixed" `fixed` pins the element above the view, in a float of its own
+---@field position? "static"|"relative"|"absolute"|"fixed"|fun(): ("static"|"relative"|"absolute")? `fixed` pins the element above the view, in a float of its own
 ---@field overlay? boolean with `fixed`, float over the content rather than pushing it down
 ---@field inset? markup.edges|fun(): markup.edges shorthand for `top`, `right`, `bottom` and `left`
 ---@field top? integer|fun(): integer
@@ -101,10 +108,10 @@ local Element = require("markup.element")
 ---| markup.node.props
 
 ---@alias markup.factory.element.new
----| fun(props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+---| fun(props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 
 ---@class markup.factory.element
----@overload fun(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+---@overload fun(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 local M = Markup.singleton()
 
 local function resolve(props, style)
@@ -154,7 +161,7 @@ end
 
 ---@param type any
 ---@param props? markup.factory.element.props
----@param style? markup.factory.element.style
+---@param style? markup.factory.element.style|fun(): markup.factory.element.style?
 function M.call(type, props, style)
 	return Element.new(type, resolve(props, style))
 end

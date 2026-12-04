@@ -36,7 +36,8 @@ package.preload["markup.view"] = function()
 						or require("markup.view.protocol").borders[name]
 					name, value =
 						"border_sides",
-						value or preset.sides or { "top", "right", "bottom", "left" }
+						preset and (value or preset.sides or { "top", "right", "bottom", "left" })
+							or nil
 				end
 				if name ~= "hl" and name ~= "interactive" and name ~= "snap" then
 					styles[id] = styles[id] or {}

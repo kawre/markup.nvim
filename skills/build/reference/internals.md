@@ -12,6 +12,15 @@ Fields:
 
 - `create_engine`: `fun(width: integer):markup.core.engine`
 
+## markup.core.children
+
+Source: `lua/markup/core/init.lua`
+
+Fields:
+
+- `[integer]`: `markup.core.node`
+- `total`: `integer` - children there are in all, past `limit` too
+
 ## markup.core.engine
 
 Source: `lua/markup/core/init.lua`
@@ -19,7 +28,7 @@ Source: `lua/markup/core/init.lua`
 Fields:
 
 - `child_position`: `fun(self: markup.core.engine, id: integer, flatten: boolean):integer?`
-- `children`: `fun(self: markup.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):markup.core.node[]`
+- `children`: `fun(self: markup.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):markup.core.children`
 - `commit`: `fun(self: markup.core.engine, ops: any[], len: integer):table`
 - `describe`: `fun(self: markup.core.engine, id: integer):markup.core.node`
 - `node_at`: `fun(self: markup.core.engine, row: integer, col: integer):integer?`
@@ -71,13 +80,18 @@ Fields:
 - `core`: `markup.core`
 - `devkit`: `markup.devkit`
 - `factory`: `markup.factory`
+- `image`: `markup.image`
 - `layout`: `markup.layout`
 - `list`: `markup.list`
 - `log`: `markup.logger`
 - `object`: `markup.object`
+- `picker`: `fun(opts: markup.picker.opts):markup.picker.instance|markup.picker` - call it to open a picker in windows of its own
 - `playground`: `markup.playground`
+- `reactive`: `markup.reactive`
 - `singleton`: `markup.singleton`
 - `util`: `markup.util`
+- `view`: `markup.view`
+- `views`: `table<markup.view, true>` - every view open, weakly
 - `window`: `markup.window`
 
 ## markup.object
@@ -146,7 +160,12 @@ markup.view.commands:resize(width: any)
 ### markup.view.commands:set_border()
 
 ```lua
-markup.view.commands:set_border(id: any, preset: string|{ chars: string }, sides?: string[], hl_id: integer)
+markup.view.commands:set_border(id: any, preset?: string|markup.view.border_preset|false, sides?: string[], hl_id: integer)
+```
+
+```lua
+preset:
+   | false
 ```
 
 ### markup.view.commands:set_canvas()
@@ -175,7 +194,7 @@ markup.view.commands:set_text(id: any, text: any)
 ### markup.view.commands:set_tracks()
 
 ```lua
-markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks: integer|(string|integer)[])
+markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer|(string|integer)[])
 ```
 
 A number makes that many equal tracks.
@@ -219,11 +238,20 @@ A group drawing in the background color of `group`, for half block edges.
 ### markup.view.hl.id()
 
 ```lua
-function markup.view.hl.id(style?: string|vim.api.keyset.highlight)
+function markup.view.hl.id(style?: markup.factory.element.style|false)
   -> integer
 ```
 
 Tables define a generated group, shared by every identical table.
+
+```lua
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+style:
+   | false
+```
 
 ### markup.view.hl.name()
 
@@ -283,14 +311,11 @@ item and one-based index. Items are their own key unless `opts.key` says otherwi
 ### markup.view.mount.image()
 
 ```lua
-function markup.view.mount.image(props: { data: (string|fun():string|markup.image.frame[]|markup.image.frame[])?, width: integer|fun():integer, height? })
+function markup.view.mount.image(props: markup.image.props)
   -> markup.element
 ```
 
 An image, as a box in the layout that it is drawn over.
-`data` is the bytes of a PNG, or a list of frames that play in a loop like a
-GIF, or a function giving either once they are there. A missing height
-follows the proportions of the image.
 
 ### markup.view.mount.show()
 
@@ -304,14 +329,9 @@ Renders `content` while `when()` is truthy, and `fallback` otherwise.
 ### markup.view.mount.slide()
 
 ```lua
-function markup.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: { duration: number, forward: fun(from: <K>, to: <K>):boolean })
+function markup.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: markup.slide.opts)
   -> markup.element
 ```
-
-Shows the page for `key()`, sliding sideways whenever it changes. The page
-moving away unmounts once it is gone, and the cursor returns to where it was
-when coming back to a page.
-says if the new page comes in from the right, which it does by default
 
 ## markup.view.protocol
 
@@ -319,7 +339,7 @@ Source: `lua/markup/view/protocol.lua`
 
 Fields:
 
-- `borders`: `table` - Top left, top, top right, right, bottom right, bottom, bottom left, left.
+- `borders`: `table<string, markup.view.border_preset>` - Top left, top, top right, right, bottom right, bottom, bottom left, left.
 - `style`: `table` - Style properties by name, with the encoder for each value.
 - `valid_utf8`: `function` - Text with every byte that is not part of a UTF-8 character replaced, as what is drawn holds it.
 

@@ -6,7 +6,7 @@
 --   docs/api/*.md         the Lua API by topic, from the LuaCATS annotations
 --   doc/markup.txt        the same as Vim help, for `:help markup`
 --   docs/engine.md        the engine, from the `//!` and `///` comments in Rust
---   skills/markup-nvim/   an Agent Skill, the format Claude, Codex and others
+--   skills/build/   an Agent Skill, the format Claude, Codex and others
 --                         read: SKILL.md from scripts/skill.md, and
 --                         docs/api/*.md as reference/, and the breaking
 --                         changes of CHANGELOG.md as reference/migration.md
@@ -677,10 +677,16 @@ local function migration()
 end
 
 local function skills(api)
-	local dir = root .. "/skills/markup-nvim"
+	local dir = root .. "/skills/build"
 	vim.fn.delete(dir, "rf")
 	local template = read(root .. "/scripts/skill.md")
 	write(dir .. "/SKILL.md", (template:gsub("{{version}}", version())))
+	-- The recipes and the example app, written by hand, as they are.
+	for name, kind in vim.fs.dir(root .. "/scripts/skill") do
+		if kind == "file" then
+			write(dir .. "/" .. name, read(root .. "/scripts/skill/" .. name))
+		end
+	end
 	for name, text in pairs(api) do
 		write(dir .. "/reference/" .. name, text)
 	end
@@ -700,7 +706,9 @@ Start with the skill, then the topic of the API you need.
 
 ## Guide
 
-- [skills/markup-nvim/SKILL.md](skills/markup-nvim/SKILL.md): how to build UIs with markup.nvim, with examples and pitfalls
+- [skills/build/SKILL.md](skills/build/SKILL.md): how to build UIs with markup.nvim, with examples and pitfalls
+- [skills/build/recipes.md](skills/build/recipes.md): complete, tested patterns for the UIs asked for most
+- [skills/build/example.lua](skills/build/example.lua): a whole app in one file
 
 ## API
 

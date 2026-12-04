@@ -9,6 +9,7 @@ CONTENTS                                                     *markup-contents*
     markup.align..............................................|markup.align|
     markup.animate..........................................|markup.animate|
     markup.animate.opts................................|markup.animate.opts|
+    markup.animate.value_opts....................|markup.animate.value_opts|
     markup.animation......................................|markup.animation|
     markup.border............................................|markup.border|
     markup.canvas.context............................|markup.canvas.context|
@@ -16,11 +17,14 @@ CONTENTS                                                     *markup-contents*
     markup.cmd..................................................|markup.cmd|
     markup.config............................................|markup.config|
     markup.core................................................|markup.core|
+    markup.core.children..............................|markup.core.children|
     markup.core.engine..................................|markup.core.engine|
     markup.core.node......................................|markup.core.node|
     markup.devkit............................................|markup.devkit|
     markup.devkit.part..................................|markup.devkit.part|
+    markup.devkit.stress.timer..................|markup.devkit.stress.timer|
     markup.devkit.tree..................................|markup.devkit.tree|
+    markup.devkit.tree.option....................|markup.devkit.tree.option|
     markup.easing............................................|markup.easing|
     markup.edges..............................................|markup.edges|
     markup.element..........................................|markup.element|
@@ -28,15 +32,16 @@ CONTENTS                                                     *markup-contents*
     markup.factory..........................................|markup.factory|
     markup.factory.element..........................|markup.factory.element|
     markup.factory.element.children........|markup.factory.element.children|
-    markup.factory.element.children.dynamic..|markup.factory.element.children.dynamic|
     markup.factory.element.fragment.props..|markup.factory.element.fragment.props|
     markup.factory.element.new..................|markup.factory.element.new|
     markup.factory.element.props..............|markup.factory.element.props|
     markup.factory.element.style..............|markup.factory.element.style|
     markup.global............................................|markup.global|
+    markup.highlight......................................|markup.highlight|
     markup.image..............................................|markup.image|
     markup.image.backend..............................|markup.image.backend|
     markup.image.frame..................................|markup.image.frame|
+    markup.image.props..................................|markup.image.props|
     markup.justify..........................................|markup.justify|
     markup.layout............................................|markup.layout|
     markup.layout.box....................................|markup.layout.box|
@@ -53,6 +58,7 @@ CONTENTS                                                     *markup-contents*
     markup.picker............................................|markup.picker|
     markup.picker.core_opts........................|markup.picker.core_opts|
     markup.picker.entry................................|markup.picker.entry|
+    markup.picker.found................................|markup.picker.found|
     markup.picker.instance..........................|markup.picker.instance|
     markup.picker.item..................................|markup.picker.item|
     markup.picker.key....................................|markup.picker.key|
@@ -65,16 +71,22 @@ CONTENTS                                                     *markup-contents*
     markup.reactive........................................|markup.reactive|
     markup.reactive.computation................|markup.reactive.computation|
     markup.reactive.owner............................|markup.reactive.owner|
+    markup.signal............................................|markup.signal|
+    markup.slide.opts....................................|markup.slide.opts|
     markup.track..............................................|markup.track|
     markup.util................................................|markup.util|
     markup.view................................................|markup.view|
+    markup.view.border_preset....................|markup.view.border_preset|
     markup.view.canvas..................................|markup.view.canvas|
+    markup.view.code......................................|markup.view.code|
     markup.view.commands..............................|markup.view.commands|
     markup.view.components..........................|markup.view.components|
     markup.view.fixed....................................|markup.view.fixed|
     markup.view.hl..........................................|markup.view.hl|
+    markup.view.image....................................|markup.view.image|
     markup.view.loader..................................|markup.view.loader|
     markup.view.loader_def..........................|markup.view.loader_def|
+    markup.view.loader_name........................|markup.view.loader_name|
     markup.view.loader_pick........................|markup.view.loader_pick|
     markup.view.mount....................................|markup.view.mount|
     markup.view.opts......................................|markup.view.opts|
@@ -101,20 +113,22 @@ markup.spinner                                                *markup.spinner*
     The old name of `loader`.
 
 markup.animated()                                          *markup.animated()*
-    function markup.animated(...any)
+    function markup.animated(initial: number, defaults?: markup.animate.value_opts)
+      -> fun(target?: number, opts?: markup.animate.value_opts):number
     A number that animates towards the values written to it.
     See: `markup.animate.value`
 
 markup.block()                                                *markup.block()*
-    function markup.factory.element.block(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.block(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.call()                                                  *markup.call()*
-    function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style)
+    function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.canvas()                                              *markup.canvas()*
-    function markup.canvas(...any)
+    function markup.canvas(props: markup.canvas.props)
+      -> markup.element
     A 2D cell surface drawn directly, independent of the layout engine.
     See: `markup.view.mount.canvas`
 
@@ -122,8 +136,16 @@ markup.class()                                                *markup.class()*
     function markup.factory.element.class(Class: table)
       -> function
 
+markup.code()                                                  *markup.code()*
+    function markup.code(...any)
+    Code, colored by tree-sitter when given a `lang`.
+    See: `markup.view.components.code`
+
 markup.collapse()                                          *markup.collapse()*
-    function markup.collapse(...any)
+    function markup.collapse(when: fun():any, content: any, opts?: { duration: number })
+      -> markup.element
+    Like `show`, but the height animates and hidden content unmounts afterwards.
+    See: `markup.view.mount.collapse`
 
 markup.component()                                        *markup.component()*
     function markup.factory.element.component(fn: fun(props?: <T>):any)
@@ -136,7 +158,7 @@ markup.each()                                                  *markup.each()*
     to follow replacements and reorders while keeping row-local state.
 
 markup.flex()                                                  *markup.flex()*
-    function markup.factory.element.flex(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.flex(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.fragment()                                          *markup.fragment()*
@@ -144,25 +166,28 @@ markup.fragment()                                          *markup.fragment()*
       -> markup.element
 
 markup.frames()                                              *markup.frames()*
-    function markup.frames(...any)
+    function markup.frames(values: <T>[], opts?: { interval: number })
+      -> fun():<T>
     Cycles through values, such as a loader.
     See: `markup.animate.frames`
 
 markup.image()                                                *markup.image()*
-    function markup.image(...any)
+    function markup.image(props: markup.image.props)
+      -> markup.element
     An image, drawn over its box in the layout.
     See: `markup.view.mount.image`
 
 markup.inblock()                                            *markup.inblock()*
-    function markup.factory.element.inblock(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.inblock(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.inline()                                              *markup.inline()*
-    function markup.factory.element.inline(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.inline(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.loader()                                              *markup.loader()*
-    function markup.loader(...any)
+    function markup.loader(props?: markup.view.loader)
+      -> markup.element
     An animated mark for work in progress, a random one unless named.
     See: `markup.view.components.loader`
 
@@ -171,18 +196,25 @@ markup.newl()                                                  *markup.newl()*
       -> markup.element
 
 markup.progress()                                          *markup.progress()*
-    function markup.progress(...any)
+    function markup.progress(props: markup.view.progress)
+      -> markup.element
     A bar with eighths of a cell of precision.
     See: `markup.view.components.progress`
 
 markup.show()                                                  *markup.show()*
-    function markup.show(...any)
+    function markup.show(when: fun():any, content: any, fallback?: any)
+      -> markup.element
+    Renders `content` while `when()` is truthy, and `fallback` otherwise.
+    See: `markup.view.mount.show`
 
 markup.slide()                                                *markup.slide()*
-    function markup.slide(...any)
+    function markup.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: markup.slide.opts)
+      -> markup.element
+    Shows the page for `key()`, sliding sideways whenever it changes.
+    See: `markup.view.mount.slide`
 
 markup.text()                                                  *markup.text()*
-    function markup.factory.element.text(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.text(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.use_key()                                            *markup.use_key()*
@@ -280,17 +312,19 @@ markup.animate.tint()                                  *markup.animate.tint()*
     `highlight` it can go back and forth, such as with the state of a row.
 
 markup.animate.value()                                *markup.animate.value()*
-    function markup.animate.value(initial: number, defaults?: { duration: number, delay: number, easing: string|markup.easing, step: number })
-      -> fun(target?: number, opts?: table):number
+    function markup.animate.value(initial: number, defaults?: markup.animate.value_opts)
+      -> fun(target?: number, opts?: markup.animate.value_opts):number
     A number that moves to a new target instead of jumping to it. Reads and
     writes like a signal.
-    `step` is the least change that shows, such as 1 for a value drawn in whole
-    cells, so the clock can sleep until the value next crosses one.
 
 ==============================================================================
 markup.animate.opts                                      *markup.animate.opts*
 
     lua/markup/animate.lua
+
+markup.animate.opts.at                                *markup.animate.opts.at*
+    (fun(progress: number):number)?
+    with `step`, the value at an eased progress
 
 markup.animate.opts.delay                          *markup.animate.opts.delay*
     number?
@@ -311,14 +345,50 @@ markup.animate.opts.loop                            *markup.animate.opts.loop*
     boolean?
     restart when finished
 
+markup.animate.opts.next                            *markup.animate.opts.next*
+    (fun(running: number):number)?
+    ms until the animation next looks different, for one that knows
+
+markup.animate.opts.step                            *markup.animate.opts.step*
+    number?
+    with `at`, the smallest change worth a frame, so a slow animation sleeps between them
+
 markup.animate.opts.update                        *markup.animate.opts.update*
     fun(progress: number)
     called with the eased progress
 
 ==============================================================================
+markup.animate.value_opts                          *markup.animate.value_opts*
+
+    lua/markup/animate.lua
+
+markup.animate.value_opts.delay              *markup.animate.value_opts.delay*
+    number?
+    ms
+
+markup.animate.value_opts.done                *markup.animate.value_opts.done*
+    fun()?
+    called when it gets there
+
+markup.animate.value_opts.duration        *markup.animate.value_opts.duration*
+    number?
+    ms, 300 by default
+
+markup.animate.value_opts.easing            *markup.animate.value_opts.easing*
+    (string|markup.easing)?
+    `out_cubic` by default
+
+markup.animate.value_opts.step                *markup.animate.value_opts.step*
+    number?
+    the least change that shows, such as 1 for a value drawn in whole cells, so the clock can sleep until the value next crosses one
+
+==============================================================================
 markup.animation                                            *markup.animation*
 
     lua/markup/animate.lua
+
+markup.animation.ease                                  *markup.animation.ease*
+    markup.easing
 
 markup.animation.elapsed                            *markup.animation.elapsed*
     number
@@ -332,7 +402,7 @@ markup.border                                                  *markup.border*
     lua/markup/factory/element.lua
 
 >lua
-    markup.border = "single"|"rounded"|"double"|"heavy"|"half"|{ chars: string }
+    markup.border = "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
 <
 
 ==============================================================================
@@ -382,6 +452,7 @@ markup.canvas.context:rect()                    *markup.canvas.context:rect()*
        | "double"
        | "heavy"
        | "half"
+       | "none"
 <
 
 markup.canvas.context:resize()                *markup.canvas.context:resize()*
@@ -419,15 +490,15 @@ markup.canvas.props.basis                          *markup.canvas.props.basis*
     (fun():markup.length|markup.length)?
 
 markup.canvas.props.border                        *markup.canvas.props.border*
-    (markup.border)?
+    (fun():markup.border|false|markup.border|false)?
     drawn inside the box, around the padding
 
 markup.canvas.props.border_sides            *markup.canvas.props.border_sides*
-    ("bottom"|"left"|"right"|"top")[]?
+    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
     the sides to draw, all by default
 
 markup.canvas.props.border_style            *markup.canvas.props.border_style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     highlight of the border
 
 markup.canvas.props.bottom                        *markup.canvas.props.bottom*
@@ -435,6 +506,10 @@ markup.canvas.props.bottom                        *markup.canvas.props.bottom*
 
 markup.canvas.props.children                    *markup.canvas.props.children*
     (markup.factory.element.children)?
+    What an element shows: text, a number, an element, a list of them, or a
+    function giving any of those, read again whenever a signal it reads changes.
+    Elements and lists are a plain `table` here, so that completion inside the
+    props of an element offers only props.
 
 markup.canvas.props.click                          *markup.canvas.props.click*
     ("double"|"single"|false)?
@@ -451,7 +526,7 @@ markup.canvas.props.column_span              *markup.canvas.props.column_span*
     (integer|fun():integer)?
 
 markup.canvas.props.columns                      *markup.canvas.props.columns*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid columns, or how many equal ones
 
 markup.canvas.props.direction                  *markup.canvas.props.direction*
@@ -572,7 +647,7 @@ markup.canvas.props.padding_top              *markup.canvas.props.padding_top*
     (integer|fun():integer)?
 
 markup.canvas.props.position                    *markup.canvas.props.position*
-    ("absolute"|"fixed"|"relative"|"static")?
+    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
     `fixed` pins the element above the view, in a float of its own
 
 markup.canvas.props.retain                        *markup.canvas.props.retain*
@@ -596,7 +671,7 @@ markup.canvas.props.row_span                    *markup.canvas.props.row_span*
     (integer|fun():integer)?
 
 markup.canvas.props.rows                            *markup.canvas.props.rows*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid rows, or how many equal ones
 
 markup.canvas.props.shrink                        *markup.canvas.props.shrink*
@@ -612,7 +687,7 @@ markup.canvas.props.spacing                      *markup.canvas.props.spacing*
 
 markup.canvas.props.style                          *markup.canvas.props.style*
     (fun():(markup.factory.element.style)?|markup.factory.element.style)?
-    highlight group, or attributes of one
+    highlight group, or attributes of one, or a function giving either
 
 markup.canvas.props.text_overflow          *markup.canvas.props.text_overflow*
     (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
@@ -688,6 +763,18 @@ markup.core.create_engine                          *markup.core.create_engine*
     fun(width: integer):markup.core.engine
 
 ==============================================================================
+markup.core.children                                    *markup.core.children*
+
+    lua/markup/core/init.lua
+
+markup.core.children.[integer]                *markup.core.children.[integer]*
+    markup.core.node
+
+markup.core.children.total                        *markup.core.children.total*
+    integer
+    children there are in all, past `limit` too
+
+==============================================================================
 markup.core.engine                                        *markup.core.engine*
 
     lua/markup/core/init.lua
@@ -696,7 +783,7 @@ markup.core.engine.child_position          *markup.core.engine.child_position*
     fun(self: markup.core.engine, id: integer, flatten: boolean):integer?
 
 markup.core.engine.children                      *markup.core.engine.children*
-    fun(self: markup.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):markup.core.node[]
+    fun(self: markup.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):markup.core.children
 
 markup.core.engine.commit                          *markup.core.engine.commit*
     fun(self: markup.core.engine, ops: any[], len: integer):table
@@ -822,25 +909,75 @@ markup.devkit.part                                        *markup.devkit.part*
 <
 
 ==============================================================================
+markup.devkit.stress.timer                        *markup.devkit.stress.timer*
+
+    lua/markup/devkit/stress.lua
+
+markup.devkit.stress.timer.fn                  *markup.devkit.stress.timer.fn*
+    fun()
+
+markup.devkit.stress.timer.ms                  *markup.devkit.stress.timer.ms*
+    number|fun():number
+
+markup.devkit.stress.timer.stopped        *markup.devkit.stress.timer.stopped*
+    boolean?
+
+markup.devkit.stress.timer.waited          *markup.devkit.stress.timer.waited*
+    number
+    ms since it last ran
+
+==============================================================================
 markup.devkit.tree                                        *markup.devkit.tree*
 
     lua/markup/devkit/tree.lua
 
+markup.devkit.tree.follow                          *markup.devkit.tree.follow*
+    boolean
+    select the element under the view's cursor
+
 markup.devkit.tree.fps_steps                    *markup.devkit.tree.fps_steps*
     table
     Steps of the frame rate slider, the last one for no cap at all.
+
+markup.devkit.tree.geometry                      *markup.devkit.tree.geometry*
+    boolean
+    position and size on every row
+
+markup.devkit.tree.guides                          *markup.devkit.tree.guides*
+    boolean
+    lines joining nested elements
+
+markup.devkit.tree.hl_names                      *markup.devkit.tree.hl_names*
+    boolean
+    highlight groups on every row
+
+markup.devkit.tree.leftcol                        *markup.devkit.tree.leftcol*
+    integer?
+    how far the marked window is scrolled sideways
+
+markup.devkit.tree.live                              *markup.devkit.tree.live*
+    boolean
+    refresh the tree as the view changes
+
+markup.devkit.tree.mark                              *markup.devkit.tree.mark*
+    boolean
+    highlight the selected element in the view
 
 markup.devkit.tree.offsets                        *markup.devkit.tree.offsets*
     table<integer, integer>
     first child shown per parent
 
 markup.devkit.tree.options                        *markup.devkit.tree.options*
-    { key: string, label: string, desc: string, shortcut: string, default: boolean }[]
+    markup.devkit.tree.option[]
     What the options popup lists, in order.
 
 markup.devkit.tree.samples                        *markup.devkit.tree.samples*
     { at: number, ms: number }[]
     the last frames of the target, oldest first
+
+markup.devkit.tree.show_groups                *markup.devkit.tree.show_groups*
+    boolean
+    list the nodes components wrap content in
 
 markup.devkit.tree.stamps                          *markup.devkit.tree.stamps*
     table
@@ -993,6 +1130,33 @@ markup.devkit.tree:update_winbar()        *markup.devkit.tree:update_winbar()*
     The tree's title, with the flags, stays put while the tree scrolls.
 
 ==============================================================================
+markup.devkit.tree.option                          *markup.devkit.tree.option*
+
+    lua/markup/devkit/tree.lua
+
+markup.devkit.tree.option.default          *markup.devkit.tree.option.default*
+    boolean
+
+markup.devkit.tree.option.desc                *markup.devkit.tree.option.desc*
+    string
+
+markup.devkit.tree.option.get                  *markup.devkit.tree.option.get*
+    (fun():boolean)?
+    for an option kept elsewhere, its value
+
+markup.devkit.tree.option.key                  *markup.devkit.tree.option.key*
+    string
+
+markup.devkit.tree.option.label              *markup.devkit.tree.option.label*
+    string
+
+markup.devkit.tree.option.set                  *markup.devkit.tree.option.set*
+    fun(enabled: boolean)?
+
+markup.devkit.tree.option.shortcut        *markup.devkit.tree.option.shortcut*
+    string?
+
+==============================================================================
 markup.easing                                                  *markup.easing*
 
     lua/markup/animate.lua
@@ -1062,11 +1226,11 @@ markup.factory.element
     lua/markup/factory/element.lua
 
 markup.factory.element.block()                *markup.factory.element.block()*
-    function markup.factory.element.block(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.block(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.factory.element.call()                  *markup.factory.element.call()*
-    function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style)
+    function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.factory.element.class()                *markup.factory.element.class()*
@@ -1078,7 +1242,7 @@ markup.factory.element.component()        *markup.factory.element.component()*
       -> fun(props?: <T>):any
 
 markup.factory.element.flex()                  *markup.factory.element.flex()*
-    function markup.factory.element.flex(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.flex(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.factory.element.fragment()          *markup.factory.element.fragment()*
@@ -1086,11 +1250,11 @@ markup.factory.element.fragment()          *markup.factory.element.fragment()*
       -> markup.element
 
 markup.factory.element.inblock()            *markup.factory.element.inblock()*
-    function markup.factory.element.inblock(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.inblock(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.factory.element.inline()              *markup.factory.element.inline()*
-    function markup.factory.element.inline(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.inline(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 markup.factory.element.newl()                  *markup.factory.element.newl()*
@@ -1098,7 +1262,7 @@ markup.factory.element.newl()                  *markup.factory.element.newl()*
       -> markup.element
 
 markup.factory.element.text()                  *markup.factory.element.text()*
-    function markup.factory.element.text(props: markup.factory.element.props, style: markup.factory.element.style)
+    function markup.factory.element.text(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
 
 ==============================================================================
@@ -1107,18 +1271,8 @@ markup.factory.element.children              *markup.factory.element.children*
     lua/markup/factory/element.lua
 
 >lua
-    markup.factory.element.children = number|string|table|markup.factory.element.children.dynamic
+    markup.factory.element.children = number|string|table|fun(): any
 <
-
-==============================================================================
-markup.factory.element.children.dynamic
-                                     *markup.factory.element.children.dynamic*
-
-    lua/markup/factory/element.lua
-
-markup.factory.element.children.dynamic.[number]
-                            *markup.factory.element.children.dynamic.[number]*
-    markup.factory.element.children
 
 ==============================================================================
 markup.factory.element.fragment.props  *markup.factory.element.fragment.props*
@@ -1136,7 +1290,7 @@ markup.factory.element.new                        *markup.factory.element.new*
     lua/markup/factory/element.lua
 
 >lua
-    markup.factory.element.new = | fun(props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+    markup.factory.element.new = | fun(props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 <
 
 ==============================================================================
@@ -1155,8 +1309,10 @@ markup.factory.element.style                    *markup.factory.element.style*
 
     lua/markup/factory/element.lua
 
+highlight group, or attributes of one
+
 >lua
-    markup.factory.element.style = string|vim.api.keyset.highlight
+    markup.factory.element.style = string|markup.highlight
 <
 
 ==============================================================================
@@ -1182,6 +1338,9 @@ markup.global.devkit                                    *markup.global.devkit*
 markup.global.factory                                  *markup.global.factory*
     markup.factory
 
+markup.global.image                                      *markup.global.image*
+    markup.image
+
 markup.global.layout                                    *markup.global.layout*
     markup.layout
 
@@ -1194,8 +1353,15 @@ markup.global.log                                          *markup.global.log*
 markup.global.object                                    *markup.global.object*
     markup.object
 
+markup.global.picker                                    *markup.global.picker*
+    fun(opts: markup.picker.opts):markup.picker.instance|markup.picker
+    call it to open a picker in windows of its own
+
 markup.global.playground                            *markup.global.playground*
     markup.playground
+
+markup.global.reactive                                *markup.global.reactive*
+    markup.reactive
 
 markup.global.singleton                              *markup.global.singleton*
     markup.singleton
@@ -1203,8 +1369,31 @@ markup.global.singleton                              *markup.global.singleton*
 markup.global.util                                        *markup.global.util*
     markup.util
 
+markup.global.view                                        *markup.global.view*
+    markup.view
+
+markup.global.views                                      *markup.global.views*
+    table<markup.view, true>
+    every view open, weakly
+
 markup.global.window                                    *markup.global.window*
     markup.window
+
+==============================================================================
+markup.highlight                                            *markup.highlight*
+
+    lua/markup/factory/element.lua
+
+Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+names `color` and `background` for `fg` and `bg`.
+
+markup.highlight.background                      *markup.highlight.background*
+    (string|integer)?
+    as `bg`
+
+markup.highlight.color                                *markup.highlight.color*
+    (string|integer)?
+    as `fg`
 
 ==============================================================================
 markup.image                                                    *markup.image*
@@ -1273,6 +1462,27 @@ markup.image.frame.data                              *markup.image.frame.data*
 markup.image.frame.delay                            *markup.image.frame.delay*
     integer?
     how long it shows, in ms, 100 by default
+
+==============================================================================
+markup.image.props                                        *markup.image.props*
+
+    lua/markup/view/mount.lua
+
+markup.image.props.alt                                *markup.image.props.alt*
+    (string|fun():string|markup.element|markup.element)?
+    shown where images cannot be drawn
+
+markup.image.props.data                              *markup.image.props.data*
+    string|fun():string|markup.image.frame[]|nil|markup.image.frame[]
+    the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
+
+markup.image.props.height                          *markup.image.props.height*
+    (integer|fun():integer)?
+    cells, following the proportions of the image when missing
+
+markup.image.props.width                            *markup.image.props.width*
+    (integer|fun():integer)?
+    cells
 
 ==============================================================================
 markup.justify                                                *markup.justify*
@@ -1823,15 +2033,15 @@ markup.node.props.basis                              *markup.node.props.basis*
     (fun():markup.length|markup.length)?
 
 markup.node.props.border                            *markup.node.props.border*
-    (markup.border)?
+    (fun():markup.border|false|markup.border|false)?
     drawn inside the box, around the padding
 
 markup.node.props.border_sides                *markup.node.props.border_sides*
-    ("bottom"|"left"|"right"|"top")[]?
+    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
     the sides to draw, all by default
 
 markup.node.props.border_style                *markup.node.props.border_style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     highlight of the border
 
 markup.node.props.bottom                            *markup.node.props.bottom*
@@ -1839,6 +2049,10 @@ markup.node.props.bottom                            *markup.node.props.bottom*
 
 markup.node.props.children                        *markup.node.props.children*
     (markup.factory.element.children)?
+    What an element shows: text, a number, an element, a list of them, or a
+    function giving any of those, read again whenever a signal it reads changes.
+    Elements and lists are a plain `table` here, so that completion inside the
+    props of an element offers only props.
 
 markup.node.props.click                              *markup.node.props.click*
     ("double"|"single"|false)?
@@ -1855,7 +2069,7 @@ markup.node.props.column_span                  *markup.node.props.column_span*
     (integer|fun():integer)?
 
 markup.node.props.columns                          *markup.node.props.columns*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid columns, or how many equal ones
 
 markup.node.props.direction                      *markup.node.props.direction*
@@ -1972,7 +2186,7 @@ markup.node.props.padding_top                  *markup.node.props.padding_top*
     (integer|fun():integer)?
 
 markup.node.props.position                        *markup.node.props.position*
-    ("absolute"|"fixed"|"relative"|"static")?
+    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
     `fixed` pins the element above the view, in a float of its own
 
 markup.node.props.reverse                          *markup.node.props.reverse*
@@ -1992,7 +2206,7 @@ markup.node.props.row_span                        *markup.node.props.row_span*
     (integer|fun():integer)?
 
 markup.node.props.rows                                *markup.node.props.rows*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid rows, or how many equal ones
 
 markup.node.props.shrink                            *markup.node.props.shrink*
@@ -2008,7 +2222,7 @@ markup.node.props.spacing                          *markup.node.props.spacing*
 
 markup.node.props.style                              *markup.node.props.style*
     (fun():(markup.factory.element.style)?|markup.factory.element.style)?
-    highlight group, or attributes of one
+    highlight group, or attributes of one, or a function giving either
 
 markup.node.props.text_overflow              *markup.node.props.text_overflow*
     (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
@@ -2173,9 +2387,29 @@ markup.picker.entry.positions                  *markup.picker.entry.positions*
     characters of its label that matched, from zero
 
 ==============================================================================
+markup.picker.found                                      *markup.picker.found*
+
+    lua/markup/picker.lua
+
+markup.picker.found.indices                      *markup.picker.found.indices*
+    integer[]?
+    where the matches are in `items`, best first; all of them when nil
+
+markup.picker.found.items                          *markup.picker.found.items*
+    any[]
+    the items it searched
+
+markup.picker.found.query                          *markup.picker.found.query*
+    string
+
+==============================================================================
 markup.picker.instance                                *markup.picker.instance*
 
     lua/markup/picker.lua
+
+markup.picker.instance.close                    *markup.picker.instance.close*
+    fun(self?: markup.picker.instance)
+    closes it, as `picker.close()` or `picker:close()`
 
 markup.picker.instance.filtered              *markup.picker.instance.filtered*
     fun():markup.picker.entry[]
@@ -2194,7 +2428,7 @@ markup.picker.instance.selected              *markup.picker.instance.selected*
     the row selected, from one
 
 markup.picker.instance.view                      *markup.picker.instance.view*
-    unknown
+    markup.view
     The list shows where the selection is by itself, so its cursor is hidden.
 
 markup.picker.instance.width                    *markup.picker.instance.width*
@@ -2230,9 +2464,6 @@ markup.picker.instance:bind()                  *markup.picker.instance:bind()*
        | "list"
        | "other"
 <
-
-markup.picker.instance:close()                *markup.picker.instance:close()*
-    markup.picker.instance:close()
 
 markup.picker.instance:confirm()            *markup.picker.instance:confirm()*
     markup.picker.instance:confirm()
@@ -2278,7 +2509,7 @@ markup.picker.instance:follow_cursor()
 
 markup.picker.instance:items()                *markup.picker.instance:items()*
     markup.picker.instance:items()
-      -> any[]|fun():any[]
+      -> any[]
     The items, read now.
 
 markup.picker.instance:keys()                  *markup.picker.instance:keys()*
@@ -2567,7 +2798,7 @@ markup.playground.run()                              *markup.playground.run()*
 
 markup.playground.stress_test()              *markup.playground.stress_test()*
     function markup.playground.stress_test()
-      -> unknown
+      -> markup.view
     Opens a view that keeps markup busy, with the inspector beside it.
 
 ==============================================================================
@@ -2594,7 +2825,7 @@ markup.reactive.current_owner()              *markup.reactive.current_owner()*
     The owner of the code running now.
 
 markup.reactive.dispose()                          *markup.reactive.dispose()*
-    function markup.reactive.dispose(target: markup.reactive.owner)
+    function markup.reactive.dispose(target: markup.reactive.computation|markup.reactive.owner)
 
 markup.reactive.effect()                            *markup.reactive.effect()*
     function markup.reactive.effect(fn: function)
@@ -2631,7 +2862,7 @@ markup.reactive.provide()                          *markup.reactive.provide()*
     Sets a value visible to everything created under the current owner.
 
 markup.reactive.scope()                              *markup.reactive.scope()*
-    function markup.reactive.scope(fn: fun(owner: markup.reactive.owner):<T>, parent?: markup.reactive.owner)
+    function markup.reactive.scope(fn: fun(owner: markup.reactive.owner):<T>?, parent?: markup.reactive.owner)
       -> <T>
       2. markup.reactive.owner
     Runs `fn` in a new owner that lives until it is disposed.
@@ -2651,7 +2882,7 @@ markup.reactive.stats()                              *markup.reactive.stats()*
     owner, so `signals` counts every one ever created.
 
 markup.reactive.untrack()                          *markup.reactive.untrack()*
-    function markup.reactive.untrack(fn: fun():<T>)
+    function markup.reactive.untrack(fn: fun():<T>?)
       -> <T>
     Runs `fn` without subscribing to what it reads.
 
@@ -2712,6 +2943,32 @@ markup.reactive.owner.disposed                *markup.reactive.owner.disposed*
 
 markup.reactive.owner.parent                    *markup.reactive.owner.parent*
     (markup.reactive.owner)?
+
+==============================================================================
+markup.signal                                                  *markup.signal*
+
+    lua/markup/reactive.lua
+
+>lua
+    markup.signal = fun(value?: T|fun(previous: T): T): T
+<
+
+==============================================================================
+markup.slide.opts                                          *markup.slide.opts*
+
+    lua/markup/view/mount.lua
+
+Shows the page for `key()`, sliding sideways whenever it changes. The page
+moving away unmounts once it is gone, and the cursor returns to where it was
+when coming back to a page.
+
+markup.slide.opts.duration                        *markup.slide.opts.duration*
+    number?
+    ms the slide takes
+
+markup.slide.opts.forward                          *markup.slide.opts.forward*
+    (fun(from: any, to: any):boolean)?
+    whether the new page comes in from the right, which it does by default
 
 ==============================================================================
 markup.track                                                    *markup.track*
@@ -2809,6 +3066,18 @@ markup.view.RESIZE_MS                                  *markup.view.RESIZE_MS*
     would show. Views then ask for the screen themselves.
     How often a window being resized, as when dragging its edge, is laid out
     again: at once, then at most once in this many ms, and once more at the end.
+
+markup.view.devtool                                      *markup.view.devtool*
+    boolean?
+    a view of the devkit's own, which `find` passes over
+
+markup.view.images                                        *markup.view.images*
+    table<integer, markup.view.image>
+    by the id of their element
+
+markup.view.owner                                          *markup.view.owner*
+    (markup.reactive.owner)?
+    what the last `render` mounted
 
 markup.view:after_commit()                        *markup.view:after_commit()*
     markup.view:after_commit(listener: function)
@@ -2953,7 +3222,7 @@ markup.view:set_hover_handler()              *markup.view:set_hover_handler()*
     markup.view:set_hover_handler(id: integer, handler?: fun(hovered: boolean))
 
 markup.view:set_image()                              *markup.view:set_image()*
-    markup.view:set_image(id: integer, image?: { data: string, width: integer, height: integer })
+    markup.view:set_image(id: integer, image?: markup.view.image)
 
 markup.view:snap_cursor()                          *markup.view:snap_cursor()*
     markup.view:snap_cursor()
@@ -2985,6 +3254,24 @@ markup.view:width()                                      *markup.view:width()*
     Width to lay out at, which hidden windows can only estimate.
 
 ==============================================================================
+markup.view.border_preset                          *markup.view.border_preset*
+
+    lua/markup/view/protocol.lua
+
+markup.view.border_preset.chars              *markup.view.border_preset.chars*
+    string
+    top left, top, top right, right, bottom right, bottom, bottom left, left
+
+markup.view.border_preset.outside_background
+                                *markup.view.border_preset.outside_background*
+    boolean?
+    drawn in the background outside the box, as a half border is
+
+markup.view.border_preset.sides              *markup.view.border_preset.sides*
+    ("bottom"|"left"|"right"|"top")[]?
+    the sides it draws unless told, all by default
+
+==============================================================================
 markup.view.canvas                                        *markup.view.canvas*
 
     lua/markup/view/canvas.lua
@@ -2993,6 +3280,250 @@ markup.view.canvas.context()                    *markup.view.canvas.context()*
     function markup.view.canvas.context(width: integer, height: integer)
       -> markup.canvas.context
     Creates a reusable drawing context of `width` × `height` cells.
+
+==============================================================================
+markup.view.code                                            *markup.view.code*
+
+    lua/markup/view/components.lua
+
+markup.view.code.[integer]                        *markup.view.code.[integer]*
+    string|fun():string
+    the code
+
+markup.view.code.align                                *markup.view.code.align*
+    (fun():markup.align|markup.align)?
+
+markup.view.code.align_content                *markup.view.code.align_content*
+    (fun():markup.justify|markup.justify)?
+
+markup.view.code.align_self                      *markup.view.code.align_self*
+    ("auto"|fun():"auto"|markup.align|markup.align)?
+
+markup.view.code.auto_flow                        *markup.view.code.auto_flow*
+    ("column"|"row"|fun():"column"|"row")?
+
+markup.view.code.basis                                *markup.view.code.basis*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.border                              *markup.view.code.border*
+    (fun():markup.border|false|markup.border|false)?
+    drawn inside the box, around the padding
+
+markup.view.code.border_sides                  *markup.view.code.border_sides*
+    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
+    the sides to draw, all by default
+
+markup.view.code.border_style                  *markup.view.code.border_style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    highlight of the border
+
+markup.view.code.bottom                              *markup.view.code.bottom*
+    (integer|fun():integer)?
+
+markup.view.code.children                          *markup.view.code.children*
+    (markup.factory.element.children)?
+    What an element shows: text, a number, an element, a list of them, or a
+    function giving any of those, read again whenever a signal it reads changes.
+    Elements and lists are a plain `table` here, so that completion inside the
+    props of an element offers only props.
+
+markup.view.code.click                                *markup.view.code.click*
+    ("double"|"single"|false)?
+    which click of the mouse presses it, single by default
+
+markup.view.code.column                              *markup.view.code.column*
+    (integer|fun():integer)?
+    grid column to start in
+
+markup.view.code.column_gap                      *markup.view.code.column_gap*
+    (integer|fun():integer)?
+
+markup.view.code.column_span                    *markup.view.code.column_span*
+    (integer|fun():integer)?
+
+markup.view.code.columns                            *markup.view.code.columns*
+    (integer|fun():integer|markup.track[]|markup.track[])?
+    grid columns, or how many equal ones
+
+markup.view.code.direction                        *markup.view.code.direction*
+    ("column"|"row"|fun():"column"|"row")?
+    Flex and grid
+
+markup.view.code.display                            *markup.view.code.display*
+    ("block"|"flex"|"grid"|"inline")?
+    overrides the tag's layout mode when the element mounts
+
+markup.view.code.gap                                    *markup.view.code.gap*
+    (integer|fun():integer|integer[]|integer[])?
+    between children, or `{ rows, columns }`
+
+markup.view.code.grow                                  *markup.view.code.grow*
+    (number|fun():number)?
+
+markup.view.code.height                              *markup.view.code.height*
+    (fun():markup.length|markup.length)?
+    as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
+
+markup.view.code.inert                                *markup.view.code.inert*
+    (boolean|fun():boolean)?
+    the element and all in it take no cursor: no snapping onto them, no hover, no press
+
+markup.view.code.inset                                *markup.view.code.inset*
+    (fun():markup.edges|markup.edges)?
+    shorthand for `top`, `right`, `bottom` and `left`
+
+markup.view.code.interactive                    *markup.view.code.interactive*
+    (boolean|fun():boolean)?
+    a place the cursor can land, without `on_press`
+
+markup.view.code.justify                            *markup.view.code.justify*
+    (fun():markup.justify|markup.justify)?
+
+markup.view.code.justify_items                *markup.view.code.justify_items*
+    (fun():markup.align|markup.align)?
+
+markup.view.code.justify_self                  *markup.view.code.justify_self*
+    ("auto"|fun():"auto"|markup.align|markup.align)?
+
+markup.view.code.lang                                  *markup.view.code.lang*
+    string?
+    tree-sitter language or filetype to color the code as, none for plain `code`
+
+markup.view.code.left                                  *markup.view.code.left*
+    (integer|fun():integer)?
+
+markup.view.code.margin                              *markup.view.code.margin*
+    (fun():markup.edges|markup.edges)?
+    vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
+
+markup.view.code.margin_bottom                *markup.view.code.margin_bottom*
+    (integer|fun():integer)?
+
+markup.view.code.margin_left                    *markup.view.code.margin_left*
+    (integer|fun():integer)?
+
+markup.view.code.margin_right                  *markup.view.code.margin_right*
+    (integer|fun():integer)?
+
+markup.view.code.margin_top                      *markup.view.code.margin_top*
+    (integer|fun():integer)?
+
+markup.view.code.max_height                      *markup.view.code.max_height*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.max_width                        *markup.view.code.max_width*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.min_height                      *markup.view.code.min_height*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.min_width                        *markup.view.code.min_width*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.on_hover                          *markup.view.code.on_hover*
+    fun(hovered: boolean)?
+    called as the cursor comes onto the element and leaves it
+
+markup.view.code.on_press                          *markup.view.code.on_press*
+    fun()?
+    called on <CR>, or on a click, which makes the element a place the cursor can land
+
+markup.view.code.order                                *markup.view.code.order*
+    (integer|fun():integer)?
+
+markup.view.code.overflow                          *markup.view.code.overflow*
+    (fun():markup.overflow|markup.overflow)?
+    sets `overflow_x` and `overflow_y`, as in CSS
+
+markup.view.code.overflow_x                      *markup.view.code.overflow_x*
+    (fun():markup.overflow|markup.overflow)?
+    cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
+
+markup.view.code.overflow_y                      *markup.view.code.overflow_y*
+    (fun():markup.overflow|markup.overflow)?
+    cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
+
+markup.view.code.overlay                            *markup.view.code.overlay*
+    boolean?
+    with `fixed`, float over the content rather than pushing it down
+
+markup.view.code.padding                            *markup.view.code.padding*
+    (fun():markup.edges|markup.edges)?
+
+markup.view.code.padding_bottom              *markup.view.code.padding_bottom*
+    (integer|fun():integer)?
+
+markup.view.code.padding_left                  *markup.view.code.padding_left*
+    (integer|fun():integer)?
+
+markup.view.code.padding_right                *markup.view.code.padding_right*
+    (integer|fun():integer)?
+
+markup.view.code.padding_top                    *markup.view.code.padding_top*
+    (integer|fun():integer)?
+
+markup.view.code.position                          *markup.view.code.position*
+    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
+    `fixed` pins the element above the view, in a float of its own
+
+markup.view.code.reverse                            *markup.view.code.reverse*
+    (boolean|fun():boolean)?
+
+markup.view.code.right                                *markup.view.code.right*
+    (integer|fun():integer)?
+
+markup.view.code.row                                    *markup.view.code.row*
+    (integer|fun():integer)?
+    grid row to start in
+
+markup.view.code.row_gap                            *markup.view.code.row_gap*
+    (integer|fun():integer)?
+
+markup.view.code.row_span                          *markup.view.code.row_span*
+    (integer|fun():integer)?
+
+markup.view.code.rows                                  *markup.view.code.rows*
+    (integer|fun():integer|markup.track[]|markup.track[])?
+    grid rows, or how many equal ones
+
+markup.view.code.shrink                              *markup.view.code.shrink*
+    (number|fun():number)?
+
+markup.view.code.snap                                  *markup.view.code.snap*
+    (boolean|fun():boolean)?
+    with `false`, a view with `snap = "text"` moves the cursor
+
+markup.view.code.spacing                            *markup.view.code.spacing*
+    (integer|fun():integer)?
+    the least gap between children
+
+markup.view.code.style                                *markup.view.code.style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    highlight group, or attributes of one, or a function giving either
+
+markup.view.code.text_overflow                *markup.view.code.text_overflow*
+    (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
+    as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
+
+markup.view.code.top                                    *markup.view.code.top*
+    (integer|fun():integer)?
+
+markup.view.code.vertical                          *markup.view.code.vertical*
+    (boolean|fun():boolean)?
+    shorthand for `direction = "column"`
+
+markup.view.code.white_space                    *markup.view.code.white_space*
+    ("normal"|"nowrap"|fun():"normal"|"nowrap")?
+    whether text wraps, inherited
+
+markup.view.code.width                                *markup.view.code.width*
+    (fun():markup.length|markup.length)?
+
+markup.view.code.wrap                                  *markup.view.code.wrap*
+    (boolean|fun():boolean)?
+
+markup.view.code.z                                        *markup.view.code.z*
+    (integer|fun():integer)?
 
 ==============================================================================
 markup.view.commands                                    *markup.view.commands*
@@ -3018,7 +3549,11 @@ markup.view.commands:resize()                  *markup.view.commands:resize()*
     markup.view.commands:resize(width: any)
 
 markup.view.commands:set_border()          *markup.view.commands:set_border()*
-    markup.view.commands:set_border(id: any, preset: string|{ chars: string }, sides?: string[], hl_id: integer)
+    markup.view.commands:set_border(id: any, preset?: string|markup.view.border_preset|false, sides?: string[], hl_id: integer)
+>lua
+    preset:
+       | false
+<
 
 markup.view.commands:set_canvas()          *markup.view.commands:set_canvas()*
     markup.view.commands:set_canvas(id: any, width: any, height: any, count: any, runs: { count: integer[], ranges: string[], starts: integer[], texts: string[], widths: integer[], cells: string[] })
@@ -3034,7 +3569,7 @@ markup.view.commands:set_text()              *markup.view.commands:set_text()*
     markup.view.commands:set_text(id: any, text: any)
 
 markup.view.commands:set_tracks()          *markup.view.commands:set_tracks()*
-    markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks: integer|(string|integer)[])
+    markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer|(string|integer)[])
     A number makes that many equal tracks.
 
 >lua
@@ -3063,6 +3598,22 @@ markup.view.components.bar()                    *markup.view.components.bar()*
     function markup.view.components.bar(value: number, width: integer)
       -> string
     The text of a bar, with eighths of a cell of precision.
+
+markup.view.components.code()                  *markup.view.components.code()*
+    function markup.view.components.code(props: string|fun():string|markup.view.code, style?: markup.factory.element.style)
+      -> markup.element
+    Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+    buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+    `display = "block"` for a block of code. Without a `lang`, or a parser for
+    it, plain text in the `code` style.
+
+markup.view.components.highlight()        *markup.view.components.highlight()*
+    function markup.view.components.highlight(text: string, lang: string)
+      -> { [1]: string, [2]: string? }[]
+    Highlights of `text` as tree-sitter colors it in a buffer: runs of
+    `{ text, group }` in order, `group` nil where nothing is captured. Languages
+    injected into it, such as a query in a string, get their own colors. With
+    no parser for `lang`, one run of the whole text.
 
 markup.view.components.loader()              *markup.view.components.loader()*
     function markup.view.components.loader(props?: markup.view.loader)
@@ -3103,6 +3654,10 @@ markup.view.fixed:hide()                            *markup.view.fixed:hide()*
 markup.view.fixed:new()                              *markup.view.fixed:new()*
     markup.view.fixed:new(parent: markup.view, spacer?: integer, content: any, style?: fun():(markup.factory.element.style)?|markup.factory.element.style|false)
 >lua
+    --  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    --  names `color` and `background` for `fg` and `bg`.
+    --  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    --  names `color` and `background` for `fg` and `bg`.
     style:
        | false
 <
@@ -3126,6 +3681,10 @@ markup.view.fixed.winhighlight()            *markup.view.fixed.winhighlight()*
     function markup.view.fixed.winhighlight(parent: markup.view, style?: markup.factory.element.style|false)
       -> string
 >lua
+    --  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    --  names `color` and `background` for `fg` and `bg`.
+    --  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    --  names `color` and `background` for `fg` and `bg`.
     style:
        | false
 <
@@ -3151,9 +3710,18 @@ markup.view.hl.edge()                                  *markup.view.hl.edge()*
     A group drawing in the background color of `group`, for half block edges.
 
 markup.view.hl.id()                                      *markup.view.hl.id()*
-    function markup.view.hl.id(style?: string|vim.api.keyset.highlight)
+    function markup.view.hl.id(style?: markup.factory.element.style|false)
       -> integer
     Tables define a generated group, shared by every identical table.
+
+>lua
+    --  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    --  names `color` and `background` for `fg` and `bg`.
+    --  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    --  names `color` and `background` for `fg` and `bg`.
+    style:
+       | false
+<
 
 markup.view.hl.name()                                  *markup.view.hl.name()*
     function markup.view.hl.name(id: integer)
@@ -3162,6 +3730,31 @@ markup.view.hl.name()                                  *markup.view.hl.name()*
 markup.view.hl.sync_edge()                        *markup.view.hl.sync_edge()*
     function markup.view.hl.sync_edge(group: string)
     Redraws the edge of a group whose colors just changed, such as an animated one.
+
+==============================================================================
+markup.view.image                                          *markup.view.image*
+
+    lua/markup/view/init.lua
+
+markup.view.image.at                                    *markup.view.image.at*
+    string?
+    where it was placed, to tell when it moved
+
+markup.view.image.data                                *markup.view.image.data*
+    string
+    the bytes of a PNG
+
+markup.view.image.height                            *markup.view.image.height*
+    integer
+    cells
+
+markup.view.image.placed                            *markup.view.image.placed*
+    integer?
+    the backend's id for it while it shows
+
+markup.view.image.width                              *markup.view.image.width*
+    integer
+    cells
 
 ==============================================================================
 markup.view.loader                                        *markup.view.loader*
@@ -3173,7 +3766,7 @@ markup.view.loader.interval                      *markup.view.loader.interval*
     ms per frame
 
 markup.view.loader.name                              *markup.view.loader.name*
-    string?
+    (markup.view.loader_name)?
     one of `loaders`, a random one by default
 
 markup.view.loader.pick                              *markup.view.loader.pick*
@@ -3181,7 +3774,9 @@ markup.view.loader.pick                              *markup.view.loader.pick*
     which loaders the random one is drawn from
 
 markup.view.loader.style                            *markup.view.loader.style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    names `color` and `background` for `fg` and `bg`.
 
 ==============================================================================
 markup.view.loader_def                                *markup.view.loader_def*
@@ -3200,12 +3795,39 @@ markup.view.loader_def.nerd_font            *markup.view.loader_def.nerd_font*
     needs a Nerd Font to show
 
 ==============================================================================
+markup.view.loader_name                              *markup.view.loader_name*
+
+    lua/markup/view/components.lua
+
+>lua
+    markup.view.loader_name = | "bloom"
+                            | "bounce"
+                            | "dots"
+                            | "fill"
+                            | "flip"
+                            | "grow"
+                            | "hourglass"
+                            | "moon"
+                            | "moon_alt"
+                            | "orbit"
+                            | "poppy"
+                            | "pulse"
+                            | "quadrant"
+                            | "ripple"
+                            | "sand"
+                            | "shade"
+                            | "snake"
+                            | "sprout"
+                            | "twinkle"
+<
+
+==============================================================================
 markup.view.loader_pick                              *markup.view.loader_pick*
 
     lua/markup/view/components.lua
 
 markup.view.loader_pick.names                  *markup.view.loader_pick.names*
-    string[]?
+    markup.view.loader_name[]?
     only these loaders
 
 markup.view.loader_pick.nerd_font          *markup.view.loader_pick.nerd_font*
@@ -3246,12 +3868,9 @@ markup.view.mount.each()                            *markup.view.mount.each()*
     item and one-based index. Items are their own key unless `opts.key` says otherwise.
 
 markup.view.mount.image()                          *markup.view.mount.image()*
-    function markup.view.mount.image(props: { data: (string|fun():string|markup.image.frame[]|markup.image.frame[])?, width: integer|fun():integer, height? })
+    function markup.view.mount.image(props: markup.image.props)
       -> markup.element
     An image, as a box in the layout that it is drawn over.
-    `data` is the bytes of a PNG, or a list of frames that play in a loop like a
-    GIF, or a function giving either once they are there. A missing height
-    follows the proportions of the image.
 
 markup.view.mount.show()                            *markup.view.mount.show()*
     function markup.view.mount.show(when: fun():any, content: any, fallback?: any)
@@ -3259,12 +3878,8 @@ markup.view.mount.show()                            *markup.view.mount.show()*
     Renders `content` while `when()` is truthy, and `fallback` otherwise.
 
 markup.view.mount.slide()                          *markup.view.mount.slide()*
-    function markup.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: { duration: number, forward: fun(from: <K>, to: <K>):boolean })
+    function markup.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: markup.slide.opts)
       -> markup.element
-    Shows the page for `key()`, sliding sideways whenever it changes. The page
-    moving away unmounts once it is gone, and the cursor returns to where it was
-    when coming back to a page.
-    says if the new page comes in from the right, which it does by default
 
 ==============================================================================
 markup.view.opts                                            *markup.view.opts*
@@ -3289,11 +3904,11 @@ markup.view.progress                                    *markup.view.progress*
     lua/markup/view/components.lua
 
 markup.view.progress.style                        *markup.view.progress.style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     color of the bar
 
 markup.view.progress.track                        *markup.view.progress.track*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     background behind it
 
 markup.view.progress.value                        *markup.view.progress.value*
@@ -3301,7 +3916,7 @@ markup.view.progress.value                        *markup.view.progress.value*
     from 0 to 1
 
 markup.view.progress.width                        *markup.view.progress.width*
-    integer
+    integer|fun():integer
 
 ==============================================================================
 markup.view.protocol                                    *markup.view.protocol*
@@ -3309,7 +3924,7 @@ markup.view.protocol                                    *markup.view.protocol*
     lua/markup/view/protocol.lua
 
 markup.view.protocol.borders                    *markup.view.protocol.borders*
-    table
+    table<string, markup.view.border_preset>
     Top left, top, top right, right, bottom right, bottom, bottom left, left.
 
 markup.view.protocol.style                        *markup.view.protocol.style*

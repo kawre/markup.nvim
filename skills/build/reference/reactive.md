@@ -28,7 +28,7 @@ The owner of the code running now.
 ### markup.reactive.dispose()
 
 ```lua
-function markup.reactive.dispose(target: markup.reactive.owner)
+function markup.reactive.dispose(target: markup.reactive.computation|markup.reactive.owner)
 ```
 
 ### markup.reactive.effect()
@@ -96,7 +96,7 @@ Sets a value visible to everything created under the current owner.
 ### markup.reactive.scope()
 
 ```lua
-function markup.reactive.scope(fn: fun(owner: markup.reactive.owner):<T>, parent?: markup.reactive.owner)
+function markup.reactive.scope(fn: fun(owner: markup.reactive.owner):<T>?, parent?: markup.reactive.owner)
   -> <T>
   2. markup.reactive.owner
 ```
@@ -127,7 +127,7 @@ owner, so `signals` counts every one ever created.
 ### markup.reactive.untrack()
 
 ```lua
-function markup.reactive.untrack(fn: fun():<T>)
+function markup.reactive.untrack(fn: fun():<T>?)
   -> <T>
 ```
 

@@ -150,8 +150,14 @@ impl Engine {
             }
             Command::SetBorder { id, border } => {
                 let index = tree.index_of(id)?;
-                tree.node_mut(index).style.extra_mut().border = border;
-                tree.mark_dirty(index);
+                let style = &mut tree.node_mut(index).style;
+                let old_edges = style.border_edges();
+                if border.is_some() || style.border().is_some() {
+                    style.extra_mut().border = border;
+                }
+                if style.border_edges() != old_edges {
+                    tree.mark_dirty(index);
+                }
             }
             Command::SetCells { id, cells } => {
                 let index = tree.index_of(id)?;
@@ -984,5 +990,119 @@ mod tests {
         );
         let texts: Vec<&str> = engine.lines.iter().map(|line| line.text.as_str()).collect();
         assert_eq!(texts, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn border_updates_skip_layout_unless_edges_change() {
+        use super::style::Border;
+
+        let mut engine = Engine::new(20);
+        block(&mut engine, 2, ROOT, "ab");
+        engine
+            .apply(Command::SetStyle {
+                id: 2,
+                property: StyleProperty::Width(Length::Cells(2)),
+            })
+            .unwrap();
+
+        let single = |top, right, bottom, left, hl| {
+            Some(Border {
+                chars: ['┌', '─', '┐', '│', '┘', '─', '└', '│'],
+                top,
+                right,
+                bottom,
+                left,
+                hl,
+                outside_background: false,
+            })
+        };
+
+        // Initial border requires layout.
+        engine
+            .apply(Command::SetBorder {
+                id: 2,
+                border: single(true, true, true, true, 1),
+            })
+            .unwrap();
+        assert!(layouts(&mut engine) > 0);
+        fn texts(engine: &Engine) -> Vec<&str> {
+            engine
+                .lines
+                .iter()
+                .map(|line| line.text.trim_end())
+                .collect()
+        }
+        assert_eq!(texts(&engine), vec!["┌──┐", "│ab│", "└──┘"]);
+        assert!(engine.lines[0].marks.iter().all(|mark| mark.hl == 1));
+        assert!(!engine.lines[0].marks.is_empty());
+
+        // Changing highlight alone is paint-only (zero layouts).
+        engine
+            .apply(Command::SetBorder {
+                id: 2,
+                border: single(true, true, true, true, 2),
+            })
+            .unwrap();
+        assert_eq!(layouts(&mut engine), 0);
+        assert!(engine.lines[0].marks.iter().all(|mark| mark.hl == 2));
+
+        // Clearing highlight to 0 is paint-only.
+        engine
+            .apply(Command::SetBorder {
+                id: 2,
+                border: single(true, true, true, true, 0),
+            })
+            .unwrap();
+        assert_eq!(layouts(&mut engine), 0);
+        assert!(engine.lines[0].marks.is_empty());
+
+        // Changing glyphs with the same edges is paint-only.
+        engine
+            .apply(Command::SetBorder {
+                id: 2,
+                border: Some(Border {
+                    chars: ['╭', '─', '╮', '│', '╯', '─', '╰', '│'],
+                    top: true,
+                    right: true,
+                    bottom: true,
+                    left: true,
+                    hl: 0,
+                    outside_background: false,
+                }),
+            })
+            .unwrap();
+        assert_eq!(layouts(&mut engine), 0);
+        assert_eq!(texts(&engine), vec!["╭──╮", "│ab│", "╰──╯"]);
+
+        // Changing sides changes edges and triggers layout.
+        engine
+            .apply(Command::SetBorder {
+                id: 2,
+                border: single(true, false, true, false, 3),
+            })
+            .unwrap();
+        assert!(layouts(&mut engine) > 0);
+        assert_eq!(texts(&engine), vec!["──", "ab", "──"]);
+        assert!(engine.lines[0].marks.iter().all(|mark| mark.hl == 3));
+
+        // Clearing the border triggers layout and removes border cells.
+        engine
+            .apply(Command::SetBorder {
+                id: 2,
+                border: None,
+            })
+            .unwrap();
+        assert!(layouts(&mut engine) > 0);
+        assert_eq!(texts(&engine), vec!["ab"]);
+
+        // Clearing again when already borderless does not trigger layout.
+        engine
+            .apply(Command::SetBorder {
+                id: 2,
+                border: None,
+            })
+            .unwrap();
+        assert_eq!(layouts(&mut engine), 0);
+        assert_eq!(texts(&engine), vec!["ab"]);
     }
 }

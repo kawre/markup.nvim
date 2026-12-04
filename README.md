@@ -118,7 +118,7 @@ other keys, as in `Markup.view(win, { press_key = { "<CR>", "<Space>" } })`, or
 ## For AI agents
 
 markup.nvim comes with an [Agent Skill](https://agentskills.io) that teaches
-coding agents its API, in `skills/markup-nvim`, and `llms.txt` points to the
+coding agents its API, in `skills/build`, and `llms.txt` points to the
 rest of the docs. Both are generated from the code and carry its version.
 
 - Claude Code, as a plugin:
@@ -130,7 +130,7 @@ rest of the docs. Both are generated from the code and carry its version.
 
 - Codex, Cursor, Gemini CLI, GitHub Copilot and other agents that read the
   same format: `npx skills add kawre/markup.nvim`
-- By hand: `markup-nvim-skill.zip` from a release, or copy `skills/markup-nvim`
+- By hand: `markup-nvim-skill.zip` from a release, or copy `skills/build`
   where your agent looks for skills.
 
 ## Development

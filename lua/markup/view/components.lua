@@ -17,22 +17,29 @@ end
 
 ---@class markup.view.progress
 ---@field value number|fun(): number from 0 to 1
----@field width integer
----@field style? string color of the bar
----@field track? string background behind it
+---@field width integer|fun(): integer
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style? color of the bar
+---@field track? markup.factory.element.style|fun(): markup.factory.element.style? background behind it
 
 --- A bar that shows fractions of a cell, so it can move smoothly.
 ---@param props markup.view.progress
 function M.progress(props)
 	local m = require("markup")
-	local value = props.value
+	local value, width = props.value, props.width
 
 	return m.inline({
 		style = props.track,
-		width = props.width,
+		width = width,
 		m.inline(function()
-			local current = type(value) == "function" and value() or value
-			return M.bar(current, props.width)
+			local current = value
+			if type(current) == "function" then
+				current = current()
+			end
+			local cells = width
+			if type(cells) == "function" then
+				cells = cells()
+			end
+			return M.bar(current, cells)
 		end, props.style),
 	})
 end
@@ -243,10 +250,32 @@ function M.loader_width(loader)
 	return width
 end
 
+--- Names of `loaders`. A test keeps this list in step with them.
+---@alias markup.view.loader_name
+---| "bloom"
+---| "bounce"
+---| "dots"
+---| "fill"
+---| "flip"
+---| "grow"
+---| "hourglass"
+---| "moon"
+---| "moon_alt"
+---| "orbit"
+---| "poppy"
+---| "pulse"
+---| "quadrant"
+---| "ripple"
+---| "sand"
+---| "shade"
+---| "snake"
+---| "sprout"
+---| "twinkle"
+
 ---@class markup.view.loader_pick
 ---@field nerd_font? boolean true for only the loaders that need a Nerd Font, false for only those that do not
 ---@field width? integer only the loaders this many cells wide
----@field names? string[] only these loaders
+---@field names? markup.view.loader_name[] only these loaders
 
 --- Names of the loaders, in a stable order: all of them, or those `pick`
 --- allows.
@@ -273,9 +302,9 @@ function M.loader_names(pick)
 end
 
 ---@class markup.view.loader
----@field name? string one of `loaders`, a random one by default
+---@field name? markup.view.loader_name one of `loaders`, a random one by default
 ---@field pick? markup.view.loader_pick which loaders the random one is drawn from
----@field style? string
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style?
 ---@field interval? integer ms per frame
 
 local Loader
