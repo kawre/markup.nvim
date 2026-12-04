@@ -681,12 +681,14 @@ local function skills(api)
 	vim.fn.delete(dir, "rf")
 	local template = read(root .. "/scripts/skill.md")
 	write(dir .. "/SKILL.md", (template:gsub("{{version}}", version())))
-	-- The recipes and the example app, written by hand, as they are.
+	-- The example app, written by hand, as it is, and the recipes, which are
+	-- docs/recipes.md: one source, for people in docs/ and for agents here.
 	for name, kind in vim.fs.dir(root .. "/scripts/skill") do
 		if kind == "file" then
 			write(dir .. "/" .. name, read(root .. "/scripts/skill/" .. name))
 		end
 	end
+	write(dir .. "/recipes.md", read(root .. "/docs/recipes.md"))
 	for name, text in pairs(api) do
 		write(dir .. "/reference/" .. name, text)
 	end
@@ -707,7 +709,7 @@ Start with the skill, then the topic of the API you need.
 ## Guide
 
 - [skills/build/SKILL.md](skills/build/SKILL.md): how to build UIs with markup.nvim, with examples and pitfalls
-- [skills/build/recipes.md](skills/build/recipes.md): complete, tested patterns for the UIs asked for most
+- [docs/recipes.md](docs/recipes.md): complete, tested patterns, from the common ones to the ones with a trap
 - [skills/build/example.lua](skills/build/example.lua): a whole app in one file
 
 ## API

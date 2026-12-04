@@ -5,12 +5,17 @@ creates its own window and view, uses only highlight groups every colorscheme
 has, and runs as it is with `:luafile` or `:lua`. Copy one and change it.
 
 The blocks are run by `tests/test_skill_examples.lua`, so they do what they
-say. For a whole app in one file, read `example.lua`.
+say. The common patterns come first, and the ones with a trap, which cost time
+the first time, follow. For a whole app in one file, read `skills/build/example.lua`.
 
 Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · toast · live data from a timer · pages that slide ·
 one line that ends in an ellipsis · border that lights up · popup over a
-dimmed screen · animated progress bar · check a UI without looking at it
+dimmed screen · animated progress bar · footer pinned to the bottom ·
+fullscreen for one panel · a popup that changes its parent ·
+a line cursor and a range of lines · a canvas animation inside a layout ·
+live data from a command · entrances one after another ·
+colors from the colorscheme · check a UI without looking at it
 
 ## Full-screen app
 
@@ -469,6 +474,433 @@ win:map("n", "q", function()
   view:destroy()
   win:close()
 end)
+```
+
+## Footer pinned to the bottom
+
+A status bar that stays at the bottom of the window however short the content
+is. `position = "absolute"` with `bottom = 0` measures from the box it sits in,
+and a block is only as tall as its content, so give the root block the height
+of the window. `height = "full"` does not do this.
+
+```lua
+local m = require("markup")
+
+local HEIGHT = 12
+local win = Markup.window({ width = 50, height = HEIGHT, border = "rounded", enter = true })
+local view = Markup.view(win)
+
+view:render(m.block({
+  height = HEIGHT, -- as tall as the window; use vim.o.lines for a full-screen one
+  m.block("Inbox", "Title"),
+  m.block("3 new messages", "Comment"),
+  m.block({
+    position = "absolute",
+    bottom = 0,
+    left = 0,
+    right = 0,
+    style = "StatusLine",
+    padding = { 0, 1 },
+    "q quit    ? help",
+  }),
+}))
+
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
+```
+
+## Fullscreen for one panel
+
+Show a panel big, and the screen as it was when you leave. Keep a signal for
+the mode and let `m.show` pick the layout: the state of the app lives outside
+both, so nothing is lost when it switches.
+
+```lua
+local m = require("markup")
+
+local full = m.signal(false)
+
+local function Files()
+  return m.block({
+    width = 24,
+    border = "rounded",
+    padding = { 0, 1 },
+    m.block("Files", "Title"),
+    m.block("init.lua"),
+    m.block("plugins.lua"),
+  })
+end
+
+local function Logs(count)
+  local rows = {}
+  for i = 1, count do
+    rows[i] = m.block(("12:00:%02d  request ok"):format(i), "Comment")
+  end
+  return m.block({
+    grow = 1,
+    border = "rounded",
+    padding = { 0, 1 },
+    m.block("Logs", "Title"),
+    rows,
+  })
+end
+
+local win = Markup.window({ width = 70, height = 12, border = "rounded", enter = true })
+Markup.view(win):render(m.show(full, Logs(8), m.flex({ gap = 1, Files(), Logs(3) })))
+
+win:map("n", "f", function()
+  full(not full())
+end)
+```
+
+## A popup that changes its parent
+
+The popup is a window and a view of its own, and what it decides goes to the
+parent through a signal the parent already reads. Close the popup's view first
+and then its window: closing the window alone leaves the view running. The
+parent frees `<CR>` with `press_key = false`, since a view presses with it by
+default.
+
+```lua
+local m = require("markup")
+
+local status = m.signal("running")
+
+local win = Markup.window({ width = 40, height = 5, border = "rounded", enter = true })
+local view = Markup.view(win, { press_key = false })
+view:render(m.block({
+  padding = { 0, 1 },
+  m.block({ m.inline("api is "), m.inline(status, "String") }),
+  m.block("press <CR> for actions", "Comment"),
+}))
+
+local function open_actions()
+  local pop = Markup.window({
+    width = 28,
+    height = 3,
+    border = "rounded",
+    title = " api ",
+    enter = true,
+    dim = 0.5,
+  })
+  local pview = Markup.view(pop, { snap = true, hide_cursor = true })
+
+  local function close()
+    pview:destroy()
+    pop:close()
+  end
+  local function choose(value)
+    status(value) -- the parent updates by itself
+    close()
+  end
+
+  pview:render(m.block({
+    m.button({
+      " Restart",
+      on_press = function()
+        choose("restarted")
+      end,
+    }),
+    m.button({
+      " Stop",
+      on_press = function()
+        choose("stopped")
+      end,
+    }),
+  }))
+  pop:map("n", "q", close)
+  pop:map("n", "s", function()
+    choose("stopped")
+  end)
+end
+
+win:map("n", "<CR>", open_actions)
+```
+
+## A line cursor and a range of lines
+
+A cursor that moves line by line, `v` to start a selection, and a note shown
+under the last line of it. Every row reads the signals in its `style`, so
+moving the cursor restyles two rows and lays nothing out. A selection is only
+an anchor and the cursor: the range is whatever is between them.
+
+```lua
+local m = require("markup")
+
+local lines = {
+  "local function take(now)",
+  "  tokens = tokens + now - last",
+  "  last = now",
+  "  return tokens >= 1",
+  "end",
+}
+
+local cursor = m.signal(1)
+local anchor = m.signal(nil) -- where the selection started, while there is one
+local notes = m.signal({}) -- { to = the last line, label = "2–3", text = "..." }
+
+local function range()
+  local from = anchor() or cursor()
+  return math.min(from, cursor()), math.max(from, cursor())
+end
+
+local function note_at(i)
+  for _, note in ipairs(notes()) do
+    if note.to == i then
+      return note
+    end
+  end
+end
+
+local rows = {}
+for i, text in ipairs(lines) do
+  rows[i] = m.block({
+    m.block({
+      style = function()
+        local lo, hi = range()
+        if anchor() and i >= lo and i <= hi then
+          return "Visual"
+        end
+        return cursor() == i and "CursorLine" or nil
+      end,
+      m.inline(("%2d  "):format(i), "Comment"),
+      m.inline(text),
+    }),
+    m.show(
+      function()
+        return note_at(i) ~= nil
+      end,
+      m.block({
+        margin_left = 4,
+        border = "rounded",
+        border_style = "Special",
+        padding = { 0, 1 },
+        m.inline(function()
+          local note = note_at(i)
+          return note and ("lines " .. note.label .. ": " .. note.text) or ""
+        end, "String"),
+      })
+    ),
+  })
+end
+
+local win = Markup.window({ width = 60, height = 14, border = "rounded", enter = true })
+Markup.view(win, { hide_cursor = true }):render(m.block(rows))
+
+win:map("n", "j", function()
+  cursor(math.min(#lines, cursor() + 1))
+end)
+win:map("n", "k", function()
+  cursor(math.max(1, cursor() - 1))
+end)
+win:map("n", "v", function()
+  anchor(anchor() == nil and cursor() or nil)
+end)
+win:map("n", "c", function()
+  local lo, hi = range()
+  local list = vim.deepcopy(notes())
+  list[#list + 1] = { to = hi, label = lo .. "–" .. hi, text = "why not use math.min here?" }
+  notes(list)
+  anchor(nil)
+end)
+```
+
+## A canvas animation inside a layout
+
+A canvas is a grid of cells that you draw on yourself. Its `draw` runs again
+whenever a signal it reads changes, and runs no layout, so it is the way to
+animate something every few milliseconds inside a normal layout. Give it
+`display = "block"`, or it sits in the line like a word. Stop the timer with
+the view.
+
+```lua
+local m = require("markup")
+
+local tick = m.signal(0)
+
+local Wave = m.component(function()
+  local timer = assert(vim.uv.new_timer())
+  timer:start(
+    0,
+    100,
+    vim.schedule_wrap(function()
+      tick(tick() + 1)
+    end)
+  )
+  m.on_cleanup(function()
+    timer:stop()
+    timer:close()
+  end)
+
+  return m.canvas({
+    width = 24,
+    height = 3,
+    display = "block",
+    draw = function(ctx)
+      local t = tick()
+      for x = 0, 23 do
+        local y = 1 + math.floor(math.sin((x + t) / 3) + 0.5)
+        ctx:set(x, y, "●", "Special")
+      end
+    end,
+  })
+end)
+
+local win = Markup.window({ width = 30, height = 7, border = "rounded", enter = true })
+local view = Markup.view(win)
+view:render(m.block({
+  padding = { 0, 1 },
+  m.block("Syncing", "Title"),
+  Wave(),
+  m.block("a canvas next to text", "Comment"),
+}))
+
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
+```
+
+## Live data from a command
+
+Run a command, show what it prints, and run it again on a key. The callback of
+`vim.system` runs outside the main loop, so schedule before writing signals. A
+function child that returns elements is built again whenever what it reads
+changes, which is what you want for output that is replaced as a whole. Kill
+the job when the view goes.
+
+```lua
+local m = require("markup")
+
+-- Use { "git", "status", "--short" }, { "docker", "ps" } or any command.
+local CMD = { "printf", "first\nsecond\nthird\n" }
+
+local lines = m.signal({})
+local loading = m.signal(true)
+local job
+
+local function refresh()
+  if job then
+    job:kill(15)
+  end
+  loading(true)
+  job = vim.system(CMD, { text = true }, function(result)
+    vim.schedule(function()
+      lines(vim.split(vim.trim(result.stdout or ""), "\n", { plain = true }))
+      loading(false)
+    end)
+  end)
+end
+
+local Output = m.component(function()
+  refresh()
+  m.on_cleanup(function()
+    if job then
+      job:kill(15)
+    end
+  end)
+  return m.block({
+    m.show(
+      loading,
+      m.block("running…", "Comment"),
+      m.block(function()
+        local rows = {}
+        for i, line in ipairs(lines()) do
+          rows[i] = m.block(line)
+        end
+        return rows
+      end)
+    ),
+  })
+end)
+
+local win = Markup.window({ width = 40, height = 6, border = "rounded", enter = true })
+local view = Markup.view(win)
+view:render(m.block({ padding = { 0, 1 }, m.block("Output", "Title"), Output() }))
+
+win:map("n", "r", refresh)
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
+```
+
+## Entrances one after another, and a number that counts up
+
+Rows that appear one by one and a number that runs up to its value are a
+signal written later, a little at a time. An `m.show` with a placeholder keeps
+the row's height, so nothing jumps as the rows arrive. `m.animated` moves a
+number towards what you write to it.
+
+```lua
+local m = require("markup")
+
+local ITEMS = { "Projects", "Pull requests", "Today" }
+
+local shown = m.signal(0)
+local sessions = m.animated(0, { duration = 900, easing = "out_cubic" })
+
+local rows = {}
+for i, item in ipairs(ITEMS) do
+  rows[i] = m.show(function()
+    return shown() >= i
+  end, m.block(item), m.block(" "))
+end
+
+local win = Markup.window({ width = 36, height = 7, border = "rounded", enter = true })
+Markup.view(win):render(m.block({
+  padding = { 0, 1 },
+  m.block({
+    m.inline(function()
+      return tostring(math.floor(sessions() + 0.5))
+    end, "Number"),
+    m.inline(" sessions this week"),
+  }),
+  rows,
+}))
+
+vim.defer_fn(function()
+  sessions(1284)
+end, 200)
+for i = 1, #ITEMS do
+  vim.defer_fn(function()
+    shown(i)
+  end, 250 * i)
+end
+```
+
+## Colors from the colorscheme
+
+Take colors from highlight groups the colorscheme already defines, and the UI
+follows it. A new colorscheme clears every highlight group you defined, so
+define them again on the `ColorScheme` event.
+
+```lua
+local m = require("markup")
+
+--- An attribute, such as `fg`, of a highlight group, after links.
+local function color(group, attr)
+  return vim.api.nvim_get_hl(0, { name = group, link = false })[attr]
+end
+
+local function define()
+  vim.api.nvim_set_hl(0, "MyAccent", { fg = color("Function", "fg"), bold = true })
+  vim.api.nvim_set_hl(0, "MyBadge", { fg = color("Normal", "bg"), bg = color("String", "fg"), bold = true })
+end
+
+define()
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("my-ui-colors", { clear = true }),
+  callback = define,
+})
+
+local win = Markup.window({ width = 30, height = 3, border = "rounded", enter = true })
+Markup.view(win):render(m.block({
+  m.inline("Build ", "MyAccent"),
+  m.inline(" passing ", "MyBadge"),
+}))
 ```
 
 ## Check a UI without looking at it

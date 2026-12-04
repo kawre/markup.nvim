@@ -11,7 +11,7 @@ Start with the skill, then the topic of the API you need.
 ## Guide
 
 - [skills/build/SKILL.md](skills/build/SKILL.md): how to build UIs with markup.nvim, with examples and pitfalls
-- [skills/build/recipes.md](skills/build/recipes.md): complete, tested patterns for the UIs asked for most
+- [docs/recipes.md](docs/recipes.md): complete, tested patterns, from the common ones to the ones with a trap
 - [skills/build/example.lua](skills/build/example.lua): a whole app in one file
 
 ## API
