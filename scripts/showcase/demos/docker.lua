@@ -529,10 +529,16 @@ function M.open(opts)
 	end)
 	T.every(650, push_log)
 
+	-- Each toast clears only itself, not a newer one shown meanwhile.
+	local toast_id = 0
 	local function flash(text)
+		toast_id = toast_id + 1
+		local id = toast_id
 		toast(text)
 		T.after(1600, function()
-			toast(nil)
+			if toast_id == id then
+				toast(nil)
+			end
 		end)
 	end
 

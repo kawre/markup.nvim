@@ -18,7 +18,6 @@ local HEADER = {
 	"██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║",
 	"╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝",
 }
-local GRADIENT = { "Xblue", "Xsapphire", "Xsky", "Xteal", "Xgreen" }
 
 -- key, icon, label, tile it lights up
 local NAV = {
@@ -135,33 +134,100 @@ local function heat_levels(weeks, seed)
 	return cells
 end
 
-local function Header(shown)
-	local lines = {}
-	for i, line in ipairs(HEADER) do
-		local spans = {}
-		local w = vim.fn.strchars(line)
-		local seg = math.ceil(w / #GRADIENT)
-		local run, run_hl = "", nil
-		for k = 0, w - 1 do
-			local ch = vim.fn.strcharpart(line, k, 1)
-			local hl = ch == "█" and GRADIENT[math.floor(k / seg) + 1] or "XHeaderShadow"
-			if hl ~= run_hl and run ~= "" then
-				spans[#spans + 1] = m.inline(run, run_hl)
-				run = ""
-			end
-			run, run_hl = run .. ch, hl
+-- The logo's colors: a looped gradient that flows along the letters, and a
+-- shine that sweeps across them now and then.
+local LOGO_STOPS =
+	{ 0x89b4fa, 0x74c7ec, 0x89dceb, 0x94e2d5, 0xa6e3a1, 0x94e2d5, 0x89dceb, 0x74c7ec }
+local LOGO_STEPS = 32
+
+local function logo_highlights()
+	local n = #LOGO_STOPS
+	for i = 0, LOGO_STEPS - 1 do
+		local p = i / LOGO_STEPS * n
+		local a, b = LOGO_STOPS[math.floor(p) % n + 1], LOGO_STOPS[(math.floor(p) + 1) % n + 1]
+		local f = p - math.floor(p)
+		local color = 0
+		for shift = 16, 0, -8 do
+			local ca, cb = bit.band(bit.rshift(a, shift), 255), bit.band(bit.rshift(b, shift), 255)
+			color = bit.bor(color, bit.lshift(math.floor(ca + (cb - ca) * f + 0.5), shift))
 		end
-		spans[#spans + 1] = m.inline(run, run_hl)
-		lines[#lines + 1] = m.block({
-			m.inline(function()
-				return shown() >= i and "" or string.rep(" ", w)
-			end),
-			m.show(function()
-				return shown() >= i
-			end, m.inline(spans)),
-		})
+		vim.api.nvim_set_hl(0, "XLogo" .. i, { fg = color })
 	end
-	return m.flex({ justify = "center", m.block(lines) })
+	vim.api.nvim_set_hl(0, "XLogoShine", { fg = 0xffffff, bold = true })
+	vim.api.nvim_set_hl(0, "XLogoGlow", { fg = 0xd5f5ff })
+end
+
+-- Sparkles around the logo: position, and an offset into the twinkle.
+local SPARKLES = {
+	{ 2, 1, 0 },
+	{ 6, 4, 11 },
+	{ 1, 5, 23 },
+	{ 63, 0, 7 },
+	{ 67, 3, 17 },
+	{ 64, 5, 29 },
+}
+local TWINKLE = { "·", "✧", "✦", "✧", "·" }
+
+--- The logo, drawn on a canvas: redrawing it every tick lays nothing out.
+--- Its rows come in one by one as `shown` grows, a gradient flows along the
+--- letters, a shine sweeps across them now and then, and sparkles twinkle.
+local function Header(shown)
+	logo_highlights()
+	local phase = m.signal(0)
+	local tick = 0
+	T.every(50, function()
+		tick = tick + 1
+		phase(tick)
+	end)
+	local rows = {}
+	for i, line in ipairs(HEADER) do
+		rows[i] = vim.fn.split(line, "\\zs")
+	end
+	local width, left = 70, 10 -- the letters start 10 cells in, room for sparkles
+
+	return m.flex({
+		justify = "center",
+		m.canvas({
+			width = width,
+			height = #HEADER,
+			draw = function(ctx)
+				local t = phase()
+				local cycle = t % 64
+				local band = cycle < 24 and (cycle / 24 * (#rows[1] + 16) - 8) or -100
+				for y, chars in ipairs(rows) do
+					if shown() >= y then
+						for k, ch in ipairs(chars) do
+							if ch ~= " " then
+								local hl
+								if ch ~= "█" then
+									hl = "XHeaderShadow"
+								else
+									local d = math.abs(k - band - y)
+									hl = d < 1.5 and "XLogoShine"
+										or d < 3 and "XLogoGlow"
+										or "XLogo" .. math.floor(k * 0.9 - t * 0.6) % LOGO_STEPS
+								end
+								ctx:set(left + k - 1, y - 1, ch, hl)
+							end
+						end
+					end
+				end
+				if shown() >= #HEADER then
+					for _, sp in ipairs(SPARKLES) do
+						local f = math.floor((t + sp[3]) / 4) % 12
+						if f < #TWINKLE then
+							ctx:set(
+								sp[1],
+								sp[2],
+								TWINKLE[f + 1],
+								f == 2 and "XLogoShine" or "XLogoGlow"
+							)
+						end
+					end
+				end
+			end,
+		}),
+	})
 end
 
 local function Nav(focus, activate)
@@ -198,25 +264,21 @@ local TODAY = {
 	{ "14:30", "Review #48", "Xyellow" },
 	{ "17:00", "Ship v0.9.0", "Xgreen" },
 }
--- Sample issues assigned to you in the current sprint.
-local JIRA = {
-	{ "MKP-142", "Nav buttons", "prog", "high" },
-	{ "MKP-138", "Picker row match", "review", "medium" },
-	{ "MKP-151", "Text run cache", "todo", "high" },
-	{ "MKP-133", "Font fallback", "todo", "low" },
-	{ "MKP-127", "Agent recipes", "done", "low" },
-}
 local JIRA_STATUS = {
 	prog = { " IN PROG ", "XJiraProg" },
 	review = { " REVIEW  ", "XJiraReview" },
 	todo = { " TO DO   ", "XJiraTodo" },
 	done = { " DONE    ", "XJiraDone" },
 }
-local PRIORITY = {
-	high = { ic(0xf062), "Xred" },
-	medium = { ic(0xf068), "Xyellow" },
-	low = { ic(0xf063), "Xblue" },
-}
+local Jira = require("demos.jira")
+
+--- The button in a tile's header that opens it, as <CR> does.
+local function OpenButton(open)
+	return m.button({
+		on_press = open,
+		m.inline(" ⏎ open ", "XKeyDim"),
+	})
+end
 
 local function jira_highlights()
 	local c = T.c
@@ -227,7 +289,7 @@ local function jira_highlights()
 	vim.api.nvim_set_hl(0, "XJiraKey", { fg = c.sapphire, bold = true })
 end
 
-local function Today(card_props, sprint)
+local function Today(card_props, sprint, issues)
 	local agenda = {}
 	for _, t in ipairs(TODAY) do
 		agenda[#agenda + 1] = m.block({
@@ -236,24 +298,18 @@ local function Today(card_props, sprint)
 			m.inline(t[2], "Xtext"),
 		})
 	end
-	local issues = {}
-	for _, j in ipairs(JIRA) do
-		local status, prio = JIRA_STATUS[j[3]], PRIORITY[j[4]]
-		issues[#issues + 1] = m.flex({
-			gap = 1,
-			m.inline({ m.inline(prio[1] .. " ", prio[2]), m.inline(j[1], "XJiraKey") }),
-			m.block({
-				j[2],
-				style = j[3] == "done" and "XDone" or "Xtext",
-				grow = 1,
-				basis = 0,
-				white_space = "nowrap",
-				overflow_x = "hidden",
-				text_overflow = "…",
-			}),
-			m.inline(status[1], status[2]),
-		})
-	end
+	-- the issues assigned to you, live from the board
+	local mine = m.memo(function()
+		local out = {}
+		for _, i in ipairs(issues()) do
+			if i.who == "you" and #out < 5 then
+				out[#out + 1] = i
+			end
+		end
+		return out
+	end)
+	card_props.badge = OpenButton(card_props.open)
+	card_props.open = nil
 	return T.card(m, "Today", ic(0xf073), "Xpeach", {
 		agenda,
 		m.flex({
@@ -280,7 +336,31 @@ local function Today(card_props, sprint)
 				return ("%d%%"):format(math.floor(sprint() * 100 + 0.5))
 			end, "Xbblue"),
 		}),
-		m.block({ margin_top = 1, issues }),
+		m.block({
+			margin_top = 1,
+			m.each(mine, function(item)
+				local j = item()
+				local status, prio = JIRA_STATUS[j.status], Jira.PRIORITY[j.prio]
+				return m.flex({
+					gap = 1,
+					m.inline({ m.inline(prio[1] .. " ", prio[2]), m.inline(j.key, "XJiraKey") }),
+					m.block({
+						j.title,
+						style = j.status == "done" and "XDone" or "Xtext",
+						grow = 1,
+						basis = 0,
+						white_space = "nowrap",
+						overflow_x = "hidden",
+						text_overflow = "…",
+					}),
+					m.inline(status[1], status[2]),
+				})
+			end, {
+				key = function(j)
+					return j.key .. j.status
+				end,
+			}),
+		}),
 	}, card_props)
 end
 
@@ -313,7 +393,9 @@ local function Projects(list, card_props)
 			}),
 		})
 	end
-	card_props.badge = m.inline(#list .. " repos", "XMuted")
+	card_props.badge =
+		m.flex({ gap = 2, m.inline(#list .. " repos", "XMuted"), OpenButton(card_props.open) })
+	card_props.open = nil
 	return T.card(m, "Recent projects", ic(0xf07c), "Xblue", rows, card_props)
 end
 
@@ -322,6 +404,8 @@ local CI =
 local REVIEW = { approved = "Xgreen", merged = "Xmauve", review = "Xyellow", changes = "Xred" }
 
 local function PullRequests(heat, reveal, card_props)
+	card_props.badge = OpenButton(card_props.open)
+	card_props.open = nil
 	local rows = {}
 	for _, pr in ipairs(PRS) do
 		local ci = CI[pr.ci]
@@ -386,10 +470,23 @@ function M.open(opts)
 	local reveal = m.animated(0, { duration = 1400, easing = "out_cubic" })
 	local ms = m.animated(0, { duration = 900, easing = "out_cubic" })
 	local sprint = m.animated(0, { duration = 1400, easing = "out_cubic" })
+	local issues = m.signal(Jira.sample())
+	local revealed = false
+	-- the sprint bar follows the board, once it has filled in the first time
+	m.effect(function()
+		local p = Jira.progress(issues())
+		if revealed then
+			sprint(p)
+		end
+	end)
 	local projects = M.projects(opts.real)
 
 	local function activate()
 		local n = NAV[focus()]
+		if n[4] == "today" then
+			Jira.open(issues)
+			return
+		end
 		toast(n[2] .. "  Opening " .. n[3] .. "…")
 		T.after(1400, function()
 			toast(nil)
@@ -406,6 +503,15 @@ function M.open(opts)
 				width = 36,
 				compact = true,
 				border_style = on and "XCardFocus" or "XCardBorder",
+				-- for the tile's open button: focus its nav button and open it
+				open = function()
+					for i, nav_item in ipairs(NAV) do
+						if nav_item[4] == key then
+							focus(i)
+						end
+					end
+					activate()
+				end,
 			}
 		end
 		return m.show(
@@ -447,7 +553,7 @@ function M.open(opts)
 				return PullRequests(heat, reveal, p)
 			end),
 			tile(3, "today", function(p)
-				return Today(p, sprint)
+				return Today(p, sprint, issues)
 			end),
 		}),
 		m.show(
@@ -505,7 +611,8 @@ function M.open(opts)
 	T.after(1000, function()
 		reveal(17)
 		ms(214)
-		sprint(0.62)
+		revealed = true
+		sprint(Jira.progress(issues()))
 	end)
 
 	local A = {}

@@ -230,7 +230,7 @@ def place_window(img, win, scale=1.0, alpha=1.0):
 # ---------- timeline ----------
 meta = scenes.META
 SCENES = [
-    ("dash", "Welcome dashboard", 6.6),
+    ("dash", "Welcome dashboard", 11.1),
     ("git", "Git client", 9.9),
     ("docker", "Docker manager", 10.6),
 ]

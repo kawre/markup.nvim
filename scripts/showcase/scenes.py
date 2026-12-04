@@ -14,9 +14,13 @@ def _keys(t, keys):
 
 
 CLIPS = {
-    "clip_dash": {"cols": 130, "rows": 30, "end": 7.5, "steps": [
+    "clip_dash": {"cols": 130, "rows": 30, "end": 12.0, "steps": [
         _lua(0.2, 'require("demos.dashboard").open()'),
-        _keys(2.4, "r"), _keys(3.3, "p"), _keys(4.2, "t"), _keys(5.1, "g"), _keys(5.7, "<CR>"),
+        _keys(2.3, "r"), _keys(2.9, "p"), _keys(3.5, "t"),
+        # open the Jira board from the Today tile, start MKP-151, log work
+        _keys(4.2, "<CR>"), _keys(6.0, "m"), _keys(7.4, "w"),
+        # back on the dashboard, MKP-151 is in progress in the tile too
+        _keys(9.2, "<Esc>"),
     ]},
     "clip_git": {"cols": 130, "rows": 30, "end": 10.5, "steps": [
         _lua(0.2, 'require("demos.git").open({ revs = { "master", "--branches=feat/*", "--remotes=origin/feat/*" } })'),
