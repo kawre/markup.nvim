@@ -1,5 +1,5 @@
 ---
-name: markup-nvim
+name: build
 description: Build reactive user interfaces inside Neovim with markup.nvim - elements with CSS-like props (block, inline, button, flex, grid), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("markup"), Markup.view, Markup.window, Markup.picker or Markup.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with markup.nvim.
 metadata:
   version: "{{version}}" # x-release-please-version
@@ -65,6 +65,41 @@ the directory from what the user is building:
   and wire commands where the plugin defines them.
 - **One-off prototype** (only when the user explicitly asks for a standalone
   script): write it where requested and show `:luafile <path>` to run it.
+
+### 3. Check for a plugin that already does this
+
+Before writing code, look in the same config files for a plugin that already
+does what the user asked for, such as a dashboard, a git or file UI, a picker,
+a statusline or notifications. Do not run Neovim to find out. Some examples:
+
+- A start screen or dashboard: `alpha-nvim`, `dashboard-nvim`, `mini.starter`,
+  `vim-startify`, or the `dashboard` of `snacks.nvim`.
+- A git UI: `neogit`, `lazygit.nvim`, `vim-fugitive`, `diffview.nvim`.
+- A file explorer: `neo-tree.nvim`, `nvim-tree.lua`, `oil.nvim`, `mini.files`.
+- A picker or launcher: `telescope.nvim`, `fzf-lua`, `mini.pick`, or the
+  `picker` of `snacks.nvim`.
+
+These are examples, not a list to match against: judge by what the plugin does.
+Some plugins bundle several features, such as `snacks.nvim`. Look at which of
+them the config turns on, and name the feature, not only the plugin.
+
+If one overlaps, **tell the user which plugin and which feature, and ask
+whether they want to disable it. Wait for the answer before writing UI code
+or changing their config.** Two things that both open on `VimEnter`, or both
+bind the same key, fight, and the user may not know why. Offer the choices:
+
+- **Disable only the overlapping feature**, for example turn off `dashboard` in
+  the options of `snacks.nvim`, or set `enabled = false` on the spec of a plugin
+  the user no longer needs. Keep the plugin in their config, so undoing it is
+  one line.
+- **Keep both**, and tell them what to change so they do not collide, such as a
+  different key, or a command to open yours.
+
+Never uninstall a plugin or delete its config on your own. After they answer,
+say exactly what you changed and how to undo it. If the user already asked to
+replace or disable it, do that and say so; there is nothing to ask. If nothing
+overlaps, carry on without mentioning it. Ask this together with the question
+about installing `markup.nvim` when both apply, so the user is asked once.
 
 ## Mental model
 

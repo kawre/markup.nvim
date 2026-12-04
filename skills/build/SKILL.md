@@ -1,5 +1,5 @@
 ---
-name: markup-nvim
+name: build
 description: Build reactive user interfaces inside Neovim with markup.nvim - elements with CSS-like props (block, inline, button, flex, grid), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("markup"), Markup.view, Markup.window, Markup.picker or Markup.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with markup.nvim.
 metadata:
   version: "0.8.0" # x-release-please-version
