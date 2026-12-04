@@ -14,18 +14,19 @@ local function git(args)
 	return vim.fn.systemlist(vim.list_extend({ "git", "-C", REPO }, args))
 end
 
-function M.read_log(n)
+--- The repository's name, from its `origin` remote, or its folder.
+local function repo_name()
+	local url = git({ "remote", "get-url", "origin" })[1] or REPO
+	return (url:gsub("%.git$", ""):match("[^/:]+$"))
+end
+
+--- The commit graph of `revs`, every branch by default.
+function M.read_log(n, revs)
+	local args =
+		{ "log", "--graph", "--date-order", "-" .. n, "--format=%x01%h%x01%ar%x01%s%x01%D" }
+	vim.list_extend(args, revs or { "--all" })
 	local out = {}
-	for _, line in
-		ipairs(git({
-			"log",
-			"--graph",
-			"--all",
-			"--date-order",
-			"-" .. n,
-			"--format=%x01%h%x01%ar%x01%s%x01%D",
-		}))
-	do
+	for _, line in ipairs(git(args)) do
 		local graph, hash, ago, subject, refs =
 			line:match("^([^\1]*)\1([^\1]*)\1([^\1]*)\1([^\1]*)\1(.*)$")
 		if not graph then
@@ -62,15 +63,18 @@ local DEMO_FILES = {
 	{ path = "tests/test_dashboard.lua", status = "A", staged = false, add = 94, del = 0 },
 }
 
+-- A hunk of the diff: the sign, then the code, colored by tree-sitter.
+local DIFF_HEADER = "@@ -17,6 +17,18 @@ local M = {}"
 local DIFF = {
-	{ "@@ -17,6 +17,18 @@ local M = {}", "Xsky" },
-	{ "   M.signal = reactive.signal", "XMuted" },
-	{ "+  --- Opens the welcome dashboard.", "Xgreen" },
-	{ "+  function M.dashboard(opts)", "Xgreen" },
-	{ "+    return require(\"markup.dashboard\").open(opts)", "Xgreen" },
-	{ "+  end", "Xgreen" },
-	{ "-  M.effect = reactive.effect", "Xred" },
+	{ " ", "M.signal = reactive.signal" },
+	{ "+", "--- Opens the welcome dashboard." },
+	{ "+", "function M.dashboard(opts)" },
+	{ "+", "  return require(\"markup.dashboard\").open(opts)" },
+	{ "+", "end" },
+	{ "-", "M.effect = reactive.effect" },
 }
+local SIGN =
+	{ ["+"] = { "Xgreen", "XDiffAdd" }, ["-"] = { "Xred", "XDiffDel" }, [" "] = { "XMuted" } }
 
 local STATUS_HL = { M = "Xyellow", A = "Xgreen", D = "Xred", ["?"] = "Xteal" }
 
@@ -128,7 +132,7 @@ function M.open(opts)
 	T.setup()
 	local view, win = T.screen({ snap = false })
 	local files = m.signal(vim.deepcopy(opts.files or DEMO_FILES))
-	local log = m.signal(M.read_log(opts.log_n or 40))
+	local log = m.signal(M.read_log(opts.log_n or 40, opts.revs))
 	local sel = m.signal(1)
 	local focus = m.signal("files")
 	local csel = m.signal(1)
@@ -260,15 +264,21 @@ function M.open(opts)
 			grow = 1,
 			basis = 0,
 			overflow_x = "hidden",
-			badge = m.inline(REPO:match("[^/]+$"), "XMuted"),
+			badge = m.inline(repo_name(), "XMuted"),
 		})
 	end
 
 	local function Diff()
-		local lines = {}
+		local lines = { m.block({ DIFF_HEADER, style = "Xsky", white_space = "nowrap" }) }
 		for _, d in ipairs(DIFF) do
-			lines[#lines + 1] =
-				m.block({ d[1], style = d[2], white_space = "nowrap", overflow_x = "hidden" })
+			local sign = SIGN[d[1]]
+			lines[#lines + 1] = m.flex({
+				style = sign[2],
+				white_space = "nowrap",
+				overflow_x = "hidden",
+				m.inline({ " " .. d[1] .. "  ", style = sign[1] }),
+				m.code({ d[2], lang = "lua" }, sign[2] or "Xtext"),
+			})
 		end
 		return T.card(m, "lua/markup/init.lua", ic(0xf440), "Xyellow", lines, {
 			overflow_x = "hidden",
@@ -434,7 +444,7 @@ function M.open(opts)
 		}
 		for _, c in ipairs(l) do
 			for k = #c.refs, 1, -1 do
-				if c.refs[k] == "HEAD -> master" then
+				if c.refs[k] == "HEAD -> master" or c.refs[k] == "master" then
 					table.remove(c.refs, k)
 				end
 			end

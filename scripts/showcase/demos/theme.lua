@@ -55,6 +55,40 @@ function M.setup()
 	set("XKey", { fg = c.crust, bg = c.mauve, bold = true })
 	set("XKeyDim", { fg = c.subtext, bg = c.surface0, bold = true })
 	set("XTrack", { fg = c.surface0, bg = c.surface0 })
+	set("XNavOn", { fg = c.crust, bg = c.mauve, bold = true })
+	set("XNavKeyOn", { fg = c.mauve, bg = c.crust, bold = true })
+	set("XNavOff", { fg = c.subtext, bg = c.surface0 })
+	set("XNavKeyOff", { fg = c.text, bg = c.surface1, bold = true })
+	set("XCardFocus", { fg = c.mauve, bg = c.base })
+	-- tree-sitter, for `m.code`
+	local ts = {
+		["@keyword"] = c.mauve,
+		["@keyword.return"] = c.mauve,
+		["@keyword.function"] = c.mauve,
+		["@string"] = c.green,
+		["@function"] = c.blue,
+		["@function.call"] = c.blue,
+		["@function.method.call"] = c.blue,
+		["@function.builtin"] = c.peach,
+		["@variable"] = c.text,
+		["@variable.member"] = c.lavender,
+		["@variable.parameter"] = c.red,
+		["@property"] = c.lavender,
+		["@number"] = c.peach,
+		["@boolean"] = c.peach,
+		["@constant"] = c.peach,
+		["@operator"] = c.sky,
+		["@punctuation"] = c.overlay,
+		["@punctuation.bracket"] = c.overlay,
+		["@punctuation.delimiter"] = c.overlay,
+	}
+	for name, col in pairs(ts) do
+		set(name, { fg = col })
+	end
+	set("@comment", { fg = c.overlay, italic = true })
+	set("XDiffAdd", { bg = "#24332e" })
+	set("XDiffDel", { bg = "#3a2531" })
+	set("XDone", { fg = c.overlay, strikethrough = true })
 	-- heatmap levels
 	local heat = { c.surface0, "#2f5d3a", "#40874f", "#6fbf73", c.green }
 	for i, col in ipairs(heat) do
@@ -74,11 +108,13 @@ function M.card(m, title, icon, icon_hl, children, props)
 			m.inline({ m.inline(icon .. " ", icon_hl or "Xmauve"), m.inline(title, "XCardTitle") }),
 			props.badge or m.inline(""),
 		}),
-		m.newl(),
-		children,
 	}
+	if not props.compact then
+		p[#p + 1] = m.newl()
+	end
+	p[#p + 1] = children
 	for k, v in pairs(props) do
-		if k ~= "badge" then
+		if k ~= "badge" and k ~= "compact" then
 			p[k] = v
 		end
 	end

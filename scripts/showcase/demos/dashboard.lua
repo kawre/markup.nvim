@@ -1,5 +1,9 @@
--- Welcome dashboard: quick actions, recent projects with git state,
--- pull requests with CI, commit activity heatmap and a startup footer.
+-- Welcome dashboard: a bar of navigation buttons, each focused by its key,
+-- over tiles for recent projects, pull requests with CI and activity, and
+-- today's agenda. Focusing a button lights up the tile it belongs to.
+--
+-- Keys: the letter on a button focuses it, h / l / <Tab> move the focus,
+-- <CR> opens the focused one.
 local m = require("markup")
 local T = require("demos.theme")
 local ic = T.ic
@@ -16,15 +20,15 @@ local HEADER = {
 }
 local GRADIENT = { "Xblue", "Xsapphire", "Xsky", "Xteal", "Xgreen" }
 
-local ACTIONS = {
-	{ "f", ic(0xf0349), "Find file", "Xblue" },
-	{ "r", ic(0xf1da), "Recent files", "Xlavender" },
-	{ "g", ic(0xe702), "Git", "Xpeach" },
-	{ "d", ic(0xf308), "Docker", "Xsky" },
-	{ "p", ic(0xf407), "Pull requests", "Xmauve" },
-	{ "c", ic(0xf013), "Config", "Xyellow" },
-	{ "l", ic(0xf04b2), "Lazy", "Xteal" },
-	{ "q", ic(0xf011), "Quit", "Xred" },
+-- key, icon, label, tile it lights up
+local NAV = {
+	{ "f", ic(0xf0349), "Files" },
+	{ "r", ic(0xf07c), "Recent projects", "projects" },
+	{ "p", ic(0xf407), "Pull requests", "prs" },
+	{ "t", ic(0xf073), "Today", "today" },
+	{ "g", ic(0xe702), "Git" },
+	{ "d", ic(0xf308), "Docker" },
+	{ "c", ic(0xf013), "Config" },
 }
 
 -- Demo data; `M.projects()` reads real repositories when `real` is set.
@@ -160,60 +164,79 @@ local function Header(shown)
 	return m.flex({ justify = "center", m.block(lines) })
 end
 
-local function Actions(sel)
-	local rows = {}
-	for i, a in ipairs(ACTIONS) do
-		local key, icon, label, hl = a[1], a[2], a[3], a[4]
-		rows[#rows + 1] = m.flex({
-			on_press = function() end,
-			on_hover = function(on)
-				if on then
-					sel(i)
+local function Nav(focus, activate)
+	local buttons = {}
+	for i, n in ipairs(NAV) do
+		local on = function()
+			return focus() == i
+		end
+		buttons[i] = m.button({
+			on_press = function()
+				focus(i)
+				activate()
+			end,
+			on_hover = function(hovered)
+				if hovered then
+					focus(i)
 				end
 			end,
 			style = function()
-				return sel() == i and "XSel" or nil
+				return on() and "XNavOn" or "XNavOff"
 			end,
-			m.inline({
-				m.inline(function()
-					return sel() == i and "▌" or " "
-				end, "XSelBar"),
-				m.inline(" " .. icon .. "  ", hl),
-				m.inline(label, function()
-					return sel() == i and "Xbtext" or "Xsubtext"
-				end),
-			}),
-			m.inline({
-				m.inline(" " .. key .. " ", function()
-					return sel() == i and "XKey" or "XKeyDim"
-				end),
-				m.inline(" "),
-			}),
-			justify = "between",
+			padding_left = 1,
+			m.inline(n[2] .. " " .. n[3] .. " "),
+			m.inline(" " .. n[1] .. " ", function()
+				return on() and "XNavKeyOn" or "XNavKeyOff"
+			end),
 		})
 	end
-	local today = {
-		{ "10:00", "Standup", "Xsky" },
-		{ "14:30", "Review #48", "Xyellow" },
-		{ "17:00", "Ship v0.9.0", "Xgreen" },
-	}
-	local agenda = {}
-	for _, t in ipairs(today) do
-		agenda[#agenda + 1] = m.block({
-			m.inline("  " .. t[1] .. "  ", "XMuted"),
-			m.inline("● ", t[3]),
-			m.inline(t[2], "Xsubtext"),
-		})
-	end
-	return T.card(m, "Quick actions", ic(0xf0e7), "Xmauve", {
-		rows,
-		m.newl(),
-		m.block({ m.inline(ic(0xf073) .. " ", "Xpeach"), m.inline("Today", "XCardTitle") }),
-		agenda,
-	}, { width = 36 })
+	return m.flex({ justify = "center", gap = 2, buttons })
 end
 
-local function Projects(list)
+local TODAY = {
+	{ "10:00", "Standup", "Xsky" },
+	{ "14:30", "Review #48", "Xyellow" },
+	{ "17:00", "Ship v0.9.0", "Xgreen" },
+}
+local TODOS = {
+	{ "Fix picker match", true },
+	{ "Write dashboard tests", false },
+	{ "Answer issue #61", false },
+	{ "Update the README GIF", true },
+}
+
+local function Today(card_props)
+	local agenda = {}
+	for _, t in ipairs(TODAY) do
+		agenda[#agenda + 1] = m.block({
+			m.inline(t[1] .. "  ", "XMuted"),
+			m.inline("● ", t[3]),
+			m.inline(t[2], "Xtext"),
+		})
+	end
+	local todos = {}
+	for _, t in ipairs(TODOS) do
+		todos[#todos + 1] = m.block({
+			m.inline(
+				t[2] and (ic(0xf14a) .. "  ") or (ic(0xf096) .. "  "),
+				t[2] and "Xgreen" or "XMuted"
+			),
+			m.inline(t[1], t[2] and "XDone" or "Xtext"),
+		})
+	end
+	return T.card(m, "Today", ic(0xf073), "Xpeach", {
+		agenda,
+		m.newl(),
+		m.flex({
+			justify = "between",
+			m.inline("Todo", "XCardTitle"),
+			m.inline("2 / 4 done", "XMuted"),
+		}),
+		todos,
+	}, card_props)
+end
+
+local function Projects(list, card_props)
 	local rows = {}
 	for _, p in ipairs(list) do
 		local state = {}
@@ -242,17 +265,15 @@ local function Projects(list)
 			}),
 		})
 	end
-	return T.card(m, "Recent projects", ic(0xf07c), "Xblue", rows, {
-		badge = m.inline(#list .. " repos", "XMuted"),
-		width = 36,
-	})
+	card_props.badge = m.inline(#list .. " repos", "XMuted")
+	return T.card(m, "Recent projects", ic(0xf07c), "Xblue", rows, card_props)
 end
 
 local CI =
 	{ pass = { ic(0xf058), "Xgreen" }, fail = { ic(0xf057), "Xred" }, run = { "", "Xyellow" } }
 local REVIEW = { approved = "Xgreen", merged = "Xmauve", review = "Xyellow", changes = "Xred" }
 
-local function PullRequests(heat, reveal)
+local function PullRequests(heat, reveal, card_props)
 	local rows = {}
 	for _, pr in ipairs(PRS) do
 		local ci = CI[pr.ci]
@@ -288,8 +309,8 @@ local function PullRequests(heat, reveal)
 	end
 	return T.card(m, "Pull requests", ic(0xf407), "Xgreen", {
 		rows,
-		m.newl(),
 		m.flex({
+			margin_top = 1,
 			justify = "between",
 			m.inline("Activity", "XCardTitle"),
 			m.inline({
@@ -300,24 +321,50 @@ local function PullRequests(heat, reveal)
 			}),
 		}),
 		grid,
-	}, { width = 36 })
+	}, card_props)
 end
 
 function M.open(opts)
 	opts = opts or {}
 	T.setup()
-	local view = T.screen()
+	local view, win = T.screen({ snap = false, press_key = false })
 	local header = m.signal(0)
 	local cards = m.signal(0)
-	local sel = m.signal(1)
+	local nav = m.signal(false)
+	local focus = m.signal(1)
+	local toast = m.signal(nil)
 	local heat = heat_levels(17, 7)
 	local reveal = m.animated(0, { duration = 1400, easing = "out_cubic" })
 	local ms = m.animated(0, { duration = 900, easing = "out_cubic" })
+	local projects = M.projects(opts.real)
 
-	local function card(n, el)
-		return m.show(function()
-			return cards() >= n
-		end, el, m.block({ width = 40, height = 17 }))
+	local function activate()
+		local n = NAV[focus()]
+		toast(n[2] .. "  Opening " .. n[3] .. "…")
+		T.after(1400, function()
+			toast(nil)
+		end)
+	end
+
+	-- A tile, drawn with a lit border while its button has the focus.
+	local function tile(n, key, build)
+		local lit = function()
+			return NAV[focus()][4] == key
+		end
+		local function props(on)
+			return {
+				width = 36,
+				compact = true,
+				border_style = on and "XCardFocus" or "XCardBorder",
+			}
+		end
+		return m.show(
+			function()
+				return cards() >= n
+			end,
+			m.show(lit, build(props(true)), build(props(false))),
+			m.block({ width = 40, height = 15 })
+		)
 	end
 
 	view:render(m.block({
@@ -335,12 +382,21 @@ function M.open(opts)
 				m.inline(ic(0xe312) .. " 4°C cloudy", "Xsky"),
 			}),
 		}),
+		m.block({
+			margin_top = 1,
+			m.show(nav, Nav(focus, activate), m.newl()),
+		}),
 		m.flex({
 			gap = 2,
 			margin_top = 1,
-			card(1, Actions(sel)),
-			card(2, Projects(M.projects(opts.real))),
-			card(3, PullRequests(heat, reveal)),
+			justify = "center",
+			tile(1, "projects", function(p)
+				return Projects(projects, p)
+			end),
+			tile(2, "prs", function(p)
+				return PullRequests(heat, reveal, p)
+			end),
+			tile(3, "today", Today),
 		}),
 		m.show(
 			function()
@@ -361,6 +417,24 @@ function M.open(opts)
 			}),
 			m.block({ margin_top = 1, " " })
 		),
+		m.show(
+			function()
+				return toast() ~= nil
+			end,
+			m.block({
+				position = "absolute",
+				top = 0,
+				right = 0,
+				z = 20,
+				border = "rounded",
+				border_style = "Xmauve",
+				style = "XCard",
+				padding = { 0, 1 },
+				m.inline(function()
+					return toast() or ""
+				end, "Xbmauve"),
+			})
+		),
 	}))
 
 	for i = 1, #HEADER do
@@ -368,15 +442,49 @@ function M.open(opts)
 			header(i)
 		end)
 	end
+	T.after(480, function()
+		nav(true)
+	end)
 	for i = 1, 3 do
-		T.after(500 + i * 160, function()
+		T.after(560 + i * 160, function()
 			cards(i)
 		end)
 	end
-	T.after(950, function()
+	T.after(1000, function()
 		reveal(17)
 		ms(214)
 	end)
+
+	local A = {}
+	function A.focus(i)
+		focus(i)
+	end
+	function A.move(d)
+		focus((focus() - 1 + d) % #NAV + 1)
+	end
+	A.activate = activate
+	M.actions = A
+	local map = function(lhs, fn)
+		vim.keymap.set("n", lhs, fn, { buffer = win.buf, nowait = true })
+	end
+	for i, n in ipairs(NAV) do
+		map(n[1], function()
+			A.focus(i)
+		end)
+	end
+	map("l", function()
+		A.move(1)
+	end)
+	map("<Tab>", function()
+		A.move(1)
+	end)
+	map("h", function()
+		A.move(-1)
+	end)
+	map("<S-Tab>", function()
+		A.move(-1)
+	end)
+	map("<CR>", activate)
 	return view
 end
 
