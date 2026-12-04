@@ -22,7 +22,7 @@ def release_only(base, head):
         ".claude-plugin/marketplace.json": rb'(?m)^      "version": "{v}"$',
         "lua/markup/config.lua": rb'(?m)^\tversion = "{v}", -- x-release-please-version$',
         "llms.txt": rb'(?m)^Version {v} <!-- x-release-please-version -->$',
-        "skills/build/SKILL.md": rb'(?m)^(?:  version: "{v}" # x-release-please-version|For markup\.nvim {v}\. <!-- x-release-please-version -->)$',
+        "skills/markup-nvim/SKILL.md": rb'(?m)^(?:  version: "{v}" # x-release-please-version|For markup\.nvim {v}\. <!-- x-release-please-version -->)$',
     }
     changed = git("diff", "--name-only", "-z", base, head).decode().split("\0")[:-1]
     if set(changed) != set(fields) | {"CHANGELOG.md"}:
@@ -45,7 +45,7 @@ def release_only(base, head):
             lambda match: match[0].replace(old, new),
             before,
         )
-        if count != (2 if path == "skills/build/SKILL.md" else 1) or expected != after:
+        if count != (2 if path == "skills/markup-nvim/SKILL.md" else 1) or expected != after:
             return False
     return True
 
