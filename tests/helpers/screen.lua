@@ -38,6 +38,7 @@
 ---@field private closed boolean
 ---@field width integer
 ---@field height integer
+---@field cursor? { row: integer, col: integer } cursor position from 1
 local Screen = {}
 Screen.__index = Screen
 
@@ -168,6 +169,13 @@ end
 function Screen:on_grid_resize(grid, width, height)
 	if grid == 1 then
 		self:resize_grid(width, height)
+	end
+end
+
+---@private
+function Screen:on_grid_cursor_goto(grid, row, col)
+	if grid == 1 then
+		self.cursor = { row = row + 1, col = col + 1 }
 	end
 end
 

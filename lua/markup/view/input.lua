@@ -10,8 +10,8 @@
 --- intact.
 ---
 --- Known limitations of sharing a live-rendering view buffer:
---- - Single-line only: newlines and multiline pastes are flattened so the view's
----   row layout stays stable.
+--- - Single-line inputs flatten newlines. Inputs with `white_space = "pre-wrap"`
+---   edit in a window over the content box so wrapped screen lines stay inside it.
 --- - View buffers run with `undolevels = -1` so background frame renders never
 ---   grow undo history or let `u` undo unrelated view patches.
 --- - Password masking relies on `conceallevel = 2` / `concealcursor = "nvic"`
@@ -418,6 +418,7 @@ end
 ---@field set_cursor fun(pos: integer) move the caret to a 0-indexed grapheme offset
 
 ---@class markup.input.props: markup.node.props
+---@field white_space? "normal"|"nowrap"|"pre-wrap"|fun(): "normal"|"nowrap" use "pre-wrap" for word wrapping and preserved line breaks
 ---@field value? string|(fun(): string)|(fun(value?: string): string) controlled signal, controlled getter, or initial string value
 ---@field default_value? string initial value for uncontrolled inputs
 ---@field placeholder? string|fun(): string shown when the input is empty
@@ -433,7 +434,7 @@ end
 ---@field esc? "normal"|"blur" what `<Esc>` does in Insert mode: `"normal"` (default) enters Normal mode inside the input so Vim motions/operators work (a second `<Esc>` blurs); `"blur"` blurs immediately
 ---@field ref? fun(handle: markup.input.handle) receives an imperative handle on mount
 ---@field on_change? fun(value: string) called whenever user edits change the value
----@field on_submit? fun(value: string) called on `<CR>`
+---@field on_submit? fun(value: string) called on `<CR>`, or on `<C-CR>` while typing in a wrapped input
 ---@field on_cancel? fun(value: string) called when blurred via `<Esc>` or `<C-c>`
 ---@field on_focus? fun() called when the input gains focus
 ---@field on_blur? fun() called when the input loses focus
@@ -442,12 +443,19 @@ end
 ---@field view markup.view
 ---@field id integer
 ---@field props markup.input.props
+---@field wraps boolean
+---@field edit_win? integer
+---@field edit_buf? integer
+---@field edit_config? vim.api.keyset.win_config
+---@field edit_height_node? integer
+---@field edit_rows? integer
 ---@field is_signal boolean
 ---@field is_getter boolean
 ---@field internal? fun(value?: string): string
 ---@field row? integer 0-indexed buffer row of content
 ---@field content_x integer 0-indexed content start column
 ---@field content_width integer content width in cells
+---@field content_height integer content height in rows
 ---@field scroll_idx integer 0-indexed cluster scroll offset
 ---@field viewport_width fun(value?: integer): integer?
 ---@field engine_line string latest full engine-painted line for `row`
@@ -455,13 +463,16 @@ end
 ---@field last_synced string
 ---@field last_cursor_byte integer
 ---@field focused fun(value?: boolean): boolean
+---@field drawn_cursor? boolean
 ---@field disposed boolean
 ---@field _internal_edit? boolean
 ---@field _blurring? boolean
+---@field checked_tick? integer
 ---@field augroup? integer
 ---@field saved_maps? table[]
 ---@field saved_conceallevel? integer
 ---@field saved_concealcursor? string
+---@field saved_wrap? boolean
 local Input = {}
 Input.__index = Input
 
@@ -490,6 +501,13 @@ function Input:mask_char()
 	return nil
 end
 
+function Input:normalize(text)
+	if self.wraps then
+		return (text:gsub("\r\n", "\n"):gsub("\r", "\n"))
+	end
+	return sanitize_single_line(text)
+end
+
 --- Reads the current value (tracking reactive dependencies when inside an effect).
 ---@return string
 function Input:read_value()
@@ -499,7 +517,7 @@ function Input:read_value()
 	else
 		val = self.props.value()
 	end
-	return val ~= nil and tostring(val) or ""
+	return val ~= nil and self:normalize(tostring(val)) or ""
 end
 
 --- Reads the current value without subscribing to reactive signals.
@@ -526,7 +544,7 @@ function Input:write_value(next_text)
 	return self:read_value_untracked()
 end
 
---- Refreshes `(row, content_x, content_width)` from the engine's latest layout.
+--- Refreshes the content box from the engine's latest layout.
 ---@return boolean ok
 function Input:refresh_rect()
 	local ok, node = pcall(self.view.engine.describe, self.view.engine, self.id)
@@ -536,6 +554,7 @@ function Input:refresh_rect()
 	self.row = node.y + node.margin[1] + node.border[1] + node.padding[1]
 	self.content_x = node.x + node.margin[4] + node.border[4] + node.padding[4]
 	self.content_width = math.max(node.content_width or 0, 0)
+	self.content_height = math.max(node.content_height or 0, 0)
 	return true
 end
 
@@ -601,10 +620,182 @@ function Input:active_hl()
 	end)
 end
 
+--- Positions the editor over the visible part of the content box.
+function Input:editor_config()
+	local parent = self.view.win.win
+	local info = parent and vim.fn.getwininfo(parent)[1]
+	if not info or not self.row then
+		return nil
+	end
+	local row = self.row - (info.topline - 1)
+	local col = self.content_x + info.textoff
+	local width = math.min(self.content_width, info.width - col)
+	local height = math.min(self.content_height, info.height - row)
+	if row < 0 or width <= 0 or height <= 0 then
+		return nil
+	end
+	return {
+		relative = "win",
+		win = parent,
+		row = row,
+		col = col,
+		width = width,
+		height = height,
+		zindex = (api.nvim_win_get_config(parent).zindex or 49) + 1,
+	}
+end
+
+function Input:place_editor()
+	if not self.edit_win or not api.nvim_win_is_valid(self.edit_win) then
+		return
+	end
+	local config = self:editor_config()
+	if not config then
+		self:blur()
+	elseif not vim.deep_equal(config, self.edit_config) then
+		local grew = config.height > self.edit_config.height
+		local width_changed = config.width ~= self.edit_config.width
+		api.nvim_win_set_config(self.edit_win, config)
+		self.edit_config = config
+		if width_changed then
+			self:render_editor()
+		end
+		self:measure_editor()
+		if grew and config.height >= self.edit_rows then
+			api.nvim_win_call(self.edit_win, function()
+				vim.fn.winrestview({ topline = 1, skipcol = 0 })
+			end)
+		end
+	end
+end
+
+--- Gives the auto-height layout room for Neovim's actual wrap.
+function Input:measure_editor()
+	local win = self.edit_win
+	if not win or not api.nvim_win_is_valid(win) then
+		return false
+	end
+	local rows = api.nvim_win_text_height(win, {}).all
+	if rows == self.edit_rows then
+		return false
+	end
+	self.edit_rows = rows
+	self.view.commands:set_style(self.edit_height_node, "min_height", rows)
+	self.view:request_commit()
+	return true
+end
+
+function Input:editor_value()
+	return table.concat(api.nvim_buf_get_lines(self.edit_buf, 0, -1, false), "\n")
+end
+
+function Input:editor_cursor()
+	local cursor = api.nvim_win_get_cursor(self.edit_win)
+	local prefix = api.nvim_buf_get_lines(self.edit_buf, 0, cursor[1], false)
+	prefix[cursor[1]] = prefix[cursor[1]]:sub(1, cursor[2])
+	return #split_clusters(table.concat(prefix, "\n"))
+end
+
+function Input:set_editor_cursor(pos)
+	local lines = api.nvim_buf_get_lines(self.edit_buf, 0, -1, false)
+	pos = math.max(pos, 0)
+	for row, line in ipairs(lines) do
+		local clusters = split_clusters(line)
+		if pos <= #clusters or row == #lines then
+			api.nvim_win_set_cursor(self.edit_win, { row, cluster_to_byte(clusters, pos, #line) })
+			return
+		end
+		pos = pos - #clusters - 1
+	end
+end
+
+function Input:editor_position_at(row, col)
+	local screen = vim.fn.win_screenpos(self.edit_win)
+	local target_row = screen[1] + math.max(row - self.row, 0)
+	local target_col = screen[2] + math.max(col - self.content_x, 0)
+	local offset = 0
+	local last = 0
+	for lnum, line in ipairs(api.nvim_buf_get_lines(self.edit_buf, 0, -1, false)) do
+		local clusters = split_clusters(line)
+		for i = 0, #clusters do
+			local byte_col = cluster_to_byte(clusters, i, #line)
+			local cell = vim.fn.screenpos(self.edit_win, lnum, byte_col + 1)
+			if cell.row == 0 or cell.row > target_row then
+				return last
+			end
+			if cell.row == target_row and cell.endcol >= target_col then
+				return offset + i
+			end
+			last = offset + i
+		end
+		offset = last + 1
+	end
+	return last
+end
+
+function Input:render_editor()
+	local buf, win = self.edit_buf, self.edit_win
+	if not (buf and win and api.nvim_win_is_valid(win)) then
+		return
+	end
+	local ns = self.view.input_ns
+	api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+	local style = self:active_hl() or "Normal"
+	local winhl = "Normal:" .. style .. ",NormalFloat:" .. style .. ",EndOfBuffer:" .. style
+	if vim.wo[win].winhighlight ~= winhl then
+		vim.wo[win].winhighlight = winhl
+	end
+	local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+	local empty = #lines == 1 and lines[1] == ""
+	local blend = empty and 100 or 0
+	if vim.wo[win].winblend ~= blend then
+		vim.wo[win].winblend = blend
+	end
+	if empty then
+		return
+	end
+	local mask = self:mask_char()
+	local cursor = api.nvim_win_get_cursor(win)
+	local caret = resolve_hl_name(self.props.cursor_style)
+	if
+		api.nvim_get_current_win() == win
+		and vim.fn.mode():match("^[iR]")
+		and cursor[2] > 0
+		and cursor[2] == #lines[cursor[1]]
+		and (vim.fn.virtcol(".") - 1) % api.nvim_win_get_width(win) == 0
+	then
+		-- An EOL caret at the wrap boundary needs a drawable cell on the
+		-- next row. Right gravity leaves the caret before this virtual space.
+		api.nvim_buf_set_extmark(buf, ns, cursor[1] - 1, cursor[2], {
+			virt_text = { { " ", caret } },
+			virt_text_pos = "inline",
+			right_gravity = true,
+		})
+	end
+	if mask or caret then
+		for row, line in ipairs(lines) do
+			for _, c in ipairs(split_clusters(line)) do
+				local under_cursor = caret and row == cursor[1] and c.byte_start == cursor[2]
+				if mask or under_cursor then
+					api.nvim_buf_set_extmark(buf, ns, row - 1, c.byte_start, {
+						end_col = c.byte_end,
+						conceal = mask,
+						hl_group = under_cursor and caret or nil,
+					})
+				end
+			end
+		end
+	end
+end
+
 --- Draws prefix/suffix inline virt_text, horizontal-scroll/mask conceal extmarks,
 --- placeholder, and optional caret highlight for the focused input row.
 function Input:render_decorations()
 	if self.disposed or self.view.focused_input ~= self then
+		return
+	end
+	if self.wraps then
+		self:render_editor()
 		return
 	end
 	local win = self.view.win
@@ -651,8 +842,17 @@ function Input:render_decorations()
 		return self.props.cursor_style ~= nil and resolve_hl_name(self.props.cursor_style) or nil
 	end)
 
+	-- On an empty line Neovim puts the Normal cursor before inline virtual text.
+	-- Draw it at the input instead, keeping the real buffer line empty.
+	local draw_cursor = #line == 0 and width > 0 and self.content_x > 0 and vim.fn.mode() == "n"
+	if draw_cursor ~= self.drawn_cursor then
+		self.drawn_cursor = draw_cursor
+		self.view:sync_cursor()
+	end
+
 	if #line == 0 then
 		self.scroll_idx = 0
+		cursor_style = cursor_style or (draw_cursor and "MarkupInputCursor" or nil)
 		local right_chunks = {}
 		local placeholder = reactive.untrack(function()
 			local p = read_prop(self.props.placeholder)
@@ -676,7 +876,8 @@ function Input:render_decorations()
 			elseif #clipped > 0 then
 				right_chunks[#right_chunks + 1] = { clipped, combine_hl(box_hl, ph_hl) }
 			end
-		elseif cursor_style and width > 0 then
+		end
+		if used == 0 and cursor_style and width > 0 then
 			right_chunks[#right_chunks + 1] = { " ", combine_hl(box_hl, cursor_style) }
 			used = 1
 		end
@@ -800,8 +1001,7 @@ function Input:render_decorations()
 	end
 end
 
---- Restores surrounding view lines if an edit changed the buffer's line count
---- (such as `dd`, `o`, `O`, `J`, or pasting multiline text).
+--- Restores surrounding view lines after an edit crosses the input row.
 ---@return string? recovered_value
 function Input:enforce_line_invariant()
 	local shadow = self.view.shadow_lines
@@ -817,6 +1017,18 @@ function Input:enforce_line_invariant()
 	local cur_count = api.nvim_buf_line_count(buf)
 	local expected = #shadow
 	if cur_count == expected then
+		local tick = api.nvim_buf_get_changedtick(buf)
+		if self.checked_tick ~= tick then
+			local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+			self._internal_edit = true
+			for i, line in ipairs(lines) do
+				if i ~= row + 1 and line ~= shadow[i] then
+					api.nvim_buf_set_lines(buf, i - 1, i, false, { shadow[i] })
+				end
+			end
+			self._internal_edit = false
+			self.checked_tick = api.nvim_buf_get_changedtick(buf)
+		end
 		return nil
 	end
 
@@ -878,10 +1090,72 @@ function Input:enforce_line_invariant()
 	end
 end
 
+--- Enforces the limit on user edits while letting an existing value shrink.
+function Input:limit_edit(text)
+	local max_len = reactive.untrack(function()
+		return self:max_length()
+	end)
+	if max_len == nil then
+		return text, false
+	end
+	local clusters = split_clusters(text)
+	if #clusters <= max_len then
+		return text, false
+	end
+	local previous_length = #split_clusters(self.last_synced)
+	if previous_length >= max_len then
+		if #clusters < previous_length then
+			return text, false
+		end
+		return self.last_synced, true
+	end
+	return text:sub(1, max_len == 0 and 0 or clusters[max_len].byte_end), false
+end
+
+function Input:replace_editor_value(text, pos)
+	self._internal_edit = true
+	api.nvim_buf_set_lines(self.edit_buf, 0, -1, false, vim.split(text, "\n", { plain = true }))
+	self:set_editor_cursor(pos)
+	self._internal_edit = false
+end
+
+function Input:update_editor()
+	self:render_decorations()
+	if self:measure_editor() then
+		-- The native editor redraws as soon as the key is handled. Resize its
+		-- box in the same frame, even when animations are batching view commits.
+		reactive.flush()
+	end
+end
+
+function Input:sync_editor()
+	if not self.edit_win or not api.nvim_win_is_valid(self.edit_win) then
+		return
+	end
+	local raw = self:editor_value()
+	local text = self:limit_edit(self:normalize(raw))
+	if text ~= raw then
+		self:replace_editor_value(text, self:editor_cursor())
+	end
+	if text ~= self.last_synced then
+		self.last_synced = text
+		local settled = self:write_value(text)
+		if settled ~= text and self.view.focused_input == self and self.edit_win then
+			self:replace_editor_value(settled, self:editor_cursor())
+			self.last_synced = settled
+		end
+	end
+	self:update_editor()
+end
+
 --- Reads the live buffer line for this focused input, enforces invariants and
 --- `max_length`, updates the backing signal / `on_change`, and refreshes extmarks.
 function Input:sync_from_buffer()
 	if self._internal_edit or self.disposed or self.view.focused_input ~= self then
+		return
+	end
+	if self.wraps then
+		self:sync_editor()
 		return
 	end
 	local win = self.view.win
@@ -898,31 +1172,7 @@ function Input:sync_from_buffer()
 	end
 
 	local raw = api.nvim_buf_get_lines(buf, self.row, self.row + 1, false)[1] or ""
-	local sanitized = sanitize_single_line(raw)
-	local max_len = reactive.untrack(function()
-		return self:max_length()
-	end)
-
-	local final_text = sanitized
-	local reverted = false
-
-	if max_len ~= nil then
-		local clusters = split_clusters(final_text)
-		if #clusters > max_len then
-			local prev_clusters = split_clusters(self.last_synced or "")
-			if #prev_clusters >= max_len and max_len > 0 then
-				-- Already at limit: reject the extra insertion cleanly.
-				final_text = self.last_synced or ""
-				reverted = true
-			else
-				local kept = {}
-				for i = 1, max_len do
-					kept[i] = clusters[i].text
-				end
-				final_text = table.concat(kept)
-			end
-		end
-	end
+	local final_text, reverted = self:limit_edit(self:normalize(raw))
 
 	if final_text ~= raw then
 		local cursor = api.nvim_win_get_cursor(win.win)
@@ -963,6 +1213,22 @@ end
 ---@param new_val string
 function Input:apply_external_value(new_val)
 	if self.disposed or self.view.focused_input ~= self or self._internal_edit then
+		return
+	end
+	if self.wraps then
+		if self.edit_win and api.nvim_win_is_valid(self.edit_win) then
+			local old = self:editor_value()
+			if old ~= new_val then
+				local pos = self:editor_cursor()
+				if vim.fn.mode():match("^[iR]") and pos >= #split_clusters(old) then
+					pos = #split_clusters(new_val)
+				end
+				self:replace_editor_value(new_val, pos)
+			end
+			self.last_synced = new_val
+			self:render_decorations()
+			self:measure_editor()
+		end
 		return
 	end
 	local win = self.view.win
@@ -1008,6 +1274,9 @@ end
 ---@return boolean stayed
 function Input:on_cursor_moved()
 	if self.disposed or self.view.focused_input ~= self then
+		return false
+	end
+	if self.wraps then
 		return false
 	end
 	if self._internal_edit then
@@ -1101,10 +1370,47 @@ function Input:cycle_focus(delta)
 	end
 end
 
+--- Moves through display rows, then continues into the surrounding view.
+function Input:move_editor_vertical(delta)
+	local editor = self.edit_win
+	if not editor or api.nvim_get_current_win() ~= editor then
+		return
+	end
+	local function display_row()
+		return api.nvim_win_text_height(editor, {
+			end_row = api.nvim_win_get_cursor(editor)[1] - 1,
+			end_vcol = vim.fn.virtcol("."),
+		}).all
+	end
+
+	local count = vim.v.count1
+	local before = display_row()
+	vim.cmd.normal({ count .. (delta < 0 and "gk" or "gj"), bang = true })
+	local remaining = count - math.abs(display_row() - before)
+	if remaining <= 0 then
+		return
+	end
+
+	local parent = self.view.win
+	local last = api.nvim_buf_line_count(parent.buf)
+	local top, bottom = self.row + 1, self.row + self.content_height
+	if (delta < 0 and top == 1) or (delta > 0 and bottom >= last) then
+		return
+	end
+	local target = delta < 0 and math.max(1, top - remaining) or math.min(last, bottom + remaining)
+	self:blur()
+	if parent:win_valid() and api.nvim_get_current_win() == parent.win then
+		api.nvim_win_set_cursor(
+			parent.win,
+			{ math.min(target, api.nvim_buf_line_count(parent.buf)), 0 }
+		)
+	end
+end
+
 --- Installs focus-scoped buffer autocmds and minimal keymaps.
 function Input:attach_focus_handlers()
 	local win = self.view.win
-	local buf = win.buf ---@cast buf integer
+	local buf = self.edit_buf or win.buf ---@cast buf integer
 
 	self.augroup = api.nvim_create_augroup(("markup_input_%d_%d"):format(win.id, self.id), {
 		clear = true,
@@ -1118,11 +1424,15 @@ function Input:attach_focus_handlers()
 		end,
 	})
 
-	api.nvim_create_autocmd("CursorMovedI", {
+	api.nvim_create_autocmd(self.wraps and { "CursorMoved", "CursorMovedI" } or "CursorMovedI", {
 		group = self.augroup,
 		buffer = buf,
 		callback = function()
-			self:on_cursor_moved_insert()
+			if self.wraps then
+				self:update_editor()
+			else
+				self:on_cursor_moved_insert()
+			end
 		end,
 	})
 
@@ -1140,11 +1450,27 @@ function Input:attach_focus_handlers()
 		group = self.augroup,
 		buffer = buf,
 		callback = function()
-			if not self._blurring and self.view.focused_input == self then
+			if self.wraps then
+				-- WinLeave runs before the window changes; close the editor afterward.
+				vim.schedule(function()
+					if self.edit_win and api.nvim_get_current_win() ~= self.edit_win then
+						self:blur()
+					end
+				end)
+			elseif not self._blurring and self.view.focused_input == self then
 				self:blur()
 			end
 		end,
 	})
+	if self.wraps then
+		api.nvim_create_autocmd("WinScrolled", {
+			group = self.augroup,
+			pattern = tostring(win.win),
+			callback = function()
+				self:place_editor()
+			end,
+		})
+	end
 
 	local saved = {}
 	self.saved_maps = saved
@@ -1162,8 +1488,8 @@ function Input:attach_focus_handlers()
 		self:cycle_focus(-1)
 	end
 
-	-- Submit on <CR> in both Insert and Normal mode (never splitting the line).
-	save_and_map(saved, buf, "i", "<CR>", submit)
+	-- Wrapped inputs keep Insert-mode Enter for hard line breaks.
+	save_and_map(saved, buf, "i", self.wraps and "<C-CR>" or "<CR>", submit)
 	save_and_map(saved, buf, "n", "<CR>", submit)
 
 	-- Cancel/blur on <Esc> (in Normal mode by default, or Insert too when esc = "blur") and <C-c>.
@@ -1179,6 +1505,17 @@ function Input:attach_focus_handlers()
 	save_and_map(saved, buf, "n", "<Tab>", tab_next)
 	save_and_map(saved, buf, "i", "<S-Tab>", tab_prev)
 	save_and_map(saved, buf, "n", "<S-Tab>", tab_prev)
+
+	if self.wraps then
+		save_and_map(saved, buf, "i", "<Up>", "<C-o>gk")
+		save_and_map(saved, buf, "i", "<Down>", "<C-o>gj")
+		for key, delta in pairs({ j = 1, k = -1, ["<Down>"] = 1, ["<Up>"] = -1 }) do
+			save_and_map(saved, buf, "n", key, function()
+				self:move_editor_vertical(delta)
+			end)
+		end
+		return
+	end
 
 	-- Prevent Insert mode from joining adjacent view rows or wandering onto borders.
 	save_and_map(saved, buf, "i", "<BS>", function()
@@ -1214,6 +1551,73 @@ function Input:attach_focus_handlers()
 		self._internal_edit = false
 		self:sync_from_buffer()
 	end)
+end
+
+function Input:focus_editor(opts)
+	local parent = self.view.win.win
+	if api.nvim_get_current_win() ~= parent then
+		api.nvim_set_current_win(parent)
+	end
+	local info = vim.fn.getwininfo(parent)[1]
+	if info and (self.row + 1 < info.topline or self.row + 1 > info.botline) then
+		api.nvim_win_set_cursor(parent, { self.row + 1, 0 })
+	end
+	local config = self:editor_config()
+	if not config then
+		return
+	end
+	local text = self:read_value_untracked()
+	local buf = api.nvim_create_buf(false, true)
+	vim.bo[buf].bufhidden = "wipe"
+	api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text, "\n", { plain = true }))
+	local editor = api.nvim_open_win(
+		buf,
+		false,
+		vim.tbl_extend("force", config, {
+			style = "minimal",
+			border = "none",
+		})
+	)
+	self.edit_buf, self.edit_win, self.edit_config = buf, editor, config
+	local wo = vim.wo[editor]
+	wo.wrap, wo.linebreak, wo.breakindent = true, true, false
+	wo.showbreak = ""
+	wo.scrolloff, wo.sidescrolloff = 0, 0
+	wo.smoothscroll = true
+	wo.fillchars = "eob: "
+	wo.conceallevel, wo.concealcursor = 2, "nvic"
+	self.last_synced = text
+	self.view.focused_input = self
+	self.focused(true)
+	api.nvim_set_current_win(editor)
+	self.view:sync_cursor()
+	self:attach_focus_handlers()
+	self:move_editor_cursor(opts)
+	self:render_decorations()
+	self:measure_editor()
+	if self.props.on_focus then
+		self.props.on_focus()
+	end
+	self.view:request_commit()
+	if reactive.forced() then
+		reactive.flush()
+	end
+end
+
+function Input:move_editor_cursor(opts)
+	local pos = opts.cursor
+	if opts.col ~= nil and pos == nil then
+		pos = self:editor_position_at(opts.row or self.row, opts.col)
+	end
+	pos = pos or #split_clusters(self:editor_value())
+	self:set_editor_cursor(pos)
+	if opts.insert ~= false and not vim.fn.mode():match("^[iR]") then
+		local at = api.nvim_win_get_cursor(self.edit_win)
+		local line = api.nvim_buf_get_lines(self.edit_buf, at[1] - 1, at[1], false)[1]
+		local prefix = api.nvim_buf_get_lines(self.edit_buf, 0, at[1], false)
+		local end_pos = #split_clusters(table.concat(prefix, "\n"))
+		vim.cmd.startinsert({ bang = pos >= end_pos and #line > 0 })
+	end
 end
 
 --- Positions the caret at a 0-indexed buffer column `col` (e.g. from mouse click).
@@ -1259,7 +1663,7 @@ function Input:place_cursor_at_col(col, enter_insert)
 end
 
 --- Focuses this input, entering real Neovim editing directly on its row.
----@param opts? { col?: integer, cursor?: integer, insert?: boolean }
+---@param opts? { row?: integer, col?: integer, cursor?: integer, insert?: boolean }
 function Input:focus(opts)
 	opts = opts or {}
 	if self.disposed or self:is_disabled() then
@@ -1271,7 +1675,13 @@ function Input:focus(opts)
 	end
 
 	if self.view.focused_input == self then
-		if opts.col ~= nil then
+		if self.wraps then
+			if opts.col ~= nil or opts.cursor ~= nil then
+				self:move_editor_cursor(opts)
+			elseif opts.insert ~= false and not vim.fn.mode():match("^[iR]") then
+				vim.cmd.startinsert()
+			end
+		elseif opts.col ~= nil then
 			self:place_cursor_at_col(opts.col, opts.insert ~= false)
 		elseif opts.cursor ~= nil then
 			local line = api.nvim_buf_get_lines(win.buf, self.row, self.row + 1, false)[1] or ""
@@ -1314,6 +1724,10 @@ function Input:focus(opts)
 		end)
 		return
 	end
+	if self.wraps then
+		self:focus_editor(opts)
+		return
+	end
 
 	local buf = win.buf ---@cast buf integer
 	if self.row >= api.nvim_buf_line_count(buf) then
@@ -1334,10 +1748,14 @@ function Input:focus(opts)
 		api.nvim_get_option_value("conceallevel", { scope = "local", win = win.win })
 	self.saved_concealcursor =
 		api.nvim_get_option_value("concealcursor", { scope = "local", win = win.win })
+	self.saved_wrap = api.nvim_get_option_value("wrap", { scope = "local", win = win.win })
 
 	vim.bo[buf].modifiable = true
 	api.nvim_set_option_value("conceallevel", 2, { scope = "local", win = win.win })
 	api.nvim_set_option_value("concealcursor", "nvic", { scope = "local", win = win.win })
+	-- With nowrap, Neovim scrolls the window to the cursor's raw column before
+	-- it applies conceal. The input already scrolls its visible text separately.
+	api.nvim_set_option_value("wrap", true, { scope = "local", win = win.win })
 
 	local current = self:read_value_untracked()
 	self.last_synced = current
@@ -1405,11 +1823,12 @@ function Input:blur(opts)
 	self._blurring = true
 
 	local win = self.view.win
+	local editor = self.edit_win
 	local buf = win.buf
 	local buf_valid = buf and api.nvim_buf_is_valid(buf)
 	local win_valid = win:win_valid()
 
-	if not opts.unmounting and buf_valid and win_valid then
+	if not opts.unmounting and (editor or (buf_valid and win_valid)) then
 		self:sync_from_buffer()
 	end
 
@@ -1417,9 +1836,8 @@ function Input:blur(opts)
 		pcall(api.nvim_del_augroup_by_id, self.augroup)
 		self.augroup = nil
 	end
-	if self.saved_maps and buf_valid then
-		---@cast buf integer
-		restore_maps(self.saved_maps, buf)
+	if self.saved_maps and (self.edit_buf or buf_valid) then
+		restore_maps(self.saved_maps, self.edit_buf or buf --[[@as integer]])
 	end
 	self.saved_maps = nil
 
@@ -1433,7 +1851,11 @@ function Input:blur(opts)
 
 	-- Exit Insert / Replace / Visual mode cleanly if active in this window,
 	-- unless switching directly into another input in Insert mode.
-	if not opts.switching and win_valid and api.nvim_get_current_win() == win.win then
+	local current_win = api.nvim_get_current_win()
+	if
+		not opts.switching
+		and (current_win == editor or (not self.wraps and current_win == win.win))
+	then
 		local mode = vim.fn.mode()
 		local m0 = mode:sub(1, 1)
 		if m0 == "i" or m0 == "R" then
@@ -1443,7 +1865,19 @@ function Input:blur(opts)
 		end
 	end
 
-	if not opts.unmounting and buf_valid and self.row ~= nil then
+	if self.wraps then
+		self.edit_win, self.edit_buf, self.edit_config = nil, nil, nil
+		self.edit_rows = nil
+		if not opts.unmounting then
+			self.view.commands:set_style(self.edit_height_node, "min_height", "auto")
+		end
+		if editor and api.nvim_win_is_valid(editor) then
+			api.nvim_win_close(editor, true)
+		end
+	end
+
+	-- The next frame may paint an identical row and emit no patch for it.
+	if not self.wraps and buf_valid and self.row ~= nil then
 		---@cast buf integer
 		local count = api.nvim_buf_line_count(buf)
 		if self.row < count then
@@ -1470,13 +1904,14 @@ function Input:blur(opts)
 				{ scope = "local", win = win.win }
 			)
 		end
+		if self.saved_wrap ~= nil then
+			api.nvim_set_option_value("wrap", self.saved_wrap, { scope = "local", win = win.win })
+		end
 	end
 
 	self.scroll_idx = 0
 	self.focused(false)
-	if self.view.hide_cursor then
-		self.view:sync_cursor()
-	end
+	self.view:sync_cursor()
 	if not opts.unmounting then
 		self.view:request_commit()
 	end
@@ -1499,6 +1934,7 @@ end
 function M.mount(view, parent, before, props)
 	define_groups()
 	props = props or {}
+	local wraps = props.white_space == "pre-wrap"
 
 	local display_name = props.display or "block"
 	if display_name ~= "block" and display_name ~= "inline" then
@@ -1526,9 +1962,15 @@ function M.mount(view, parent, before, props)
 		end
 	end
 	if box_props.height == nil then
-		box_props.height = 1
+		box_props.height = wraps and "auto" or 1
 	end
-	if box_props.white_space == nil then
+	if wraps then
+		box_props.white_space = "normal"
+		box_props.min_height = box_props.min_height or 1
+		if box_props.overflow_y == nil and box_props.overflow == nil then
+			box_props.overflow_y = "clip"
+		end
+	elseif box_props.white_space == nil then
 		box_props.white_space = "nowrap"
 	end
 	if box_props.overflow_x == nil and box_props.overflow == nil then
@@ -1555,6 +1997,7 @@ function M.mount(view, parent, before, props)
 		view = view,
 		id = id,
 		props = props,
+		wraps = wraps,
 		is_signal = is_signal,
 		is_getter = is_getter,
 		internal = (not is_signal and not is_getter) and reactive.signal(initial) or nil,
@@ -1563,6 +2006,7 @@ function M.mount(view, parent, before, props)
 		scroll_idx = 0,
 		content_x = 0,
 		content_width = 0,
+		content_height = 0,
 		engine_line = "",
 		engine_marks = nil,
 		last_synced = "",
@@ -1570,10 +2014,17 @@ function M.mount(view, parent, before, props)
 		disposed = false,
 	}, Input)
 
+	-- The content block can follow the native editor's wrap while focused.
+	if wraps then
+		self.edit_height_node = view:next_id()
+		view.commands:create(self.edit_height_node, DISPLAY.block)
+		view.commands:insert(id, self.edit_height_node)
+	end
+
 	-- Inner span + text node for blurred rendering.
 	local span_id = view:next_id()
 	view.commands:create(span_id, DISPLAY.inline)
-	view.commands:insert(id, span_id)
+	view.commands:insert(self.edit_height_node or id, span_id)
 
 	local text_id = view:next_id()
 	view.commands:create_text(text_id, "")
@@ -1587,7 +2038,7 @@ function M.mount(view, parent, before, props)
 		if self:is_disabled() then
 			return
 		end
-		self:focus({ col = event and event.col or nil })
+		self:focus(event)
 	end, props.click)
 
 	-- Track layout content width changes (responsive flex/grid/resize).
@@ -1596,7 +2047,13 @@ function M.mount(view, parent, before, props)
 		if self.disposed then
 			return
 		end
-		if self:refresh_rect() and self.content_width ~= prev_w then
+		if not self:refresh_rect() then
+			return
+		end
+		if wraps and self.view.focused_input == self then
+			self:place_editor()
+		end
+		if not wraps and self.content_width ~= prev_w then
 			prev_w = self.content_width
 			self.viewport_width(prev_w)
 			if self.view.focused_input == self then
@@ -1706,16 +2163,23 @@ function M.mount(view, parent, before, props)
 		local shown, span_hl = "", 0
 		if #val == 0 then
 			if #placeholder > 0 then
-				shown = vw and vw > 0 and (clip_text(placeholder, vw)) or placeholder
+				shown = not wraps and vw and vw > 0 and (clip_text(placeholder, vw)) or placeholder
 				span_hl = hl.id(ph_style)
 			end
 		else
 			local display_val = val
 			if mask_ch then
-				local count = #split_clusters(val)
-				display_val = mask_ch:rep(count)
+				if wraps then
+					display_val = (
+						val:gsub("[^\n]+", function(line)
+							return mask_ch:rep(#split_clusters(line))
+						end)
+					)
+				else
+					display_val = mask_ch:rep(#split_clusters(val))
+				end
 			end
-			shown = vw and vw > 0 and (clip_text(display_val, vw)) or display_val
+			shown = not wraps and vw and vw > 0 and (clip_text(display_val, vw)) or display_val
 			span_hl = 0
 		end
 
@@ -1744,7 +2208,7 @@ function M.mount(view, parent, before, props)
 					end
 					return self:read_value_untracked()
 				end
-				next_val = sanitize_single_line(tostring(next_val))
+				next_val = self:normalize(tostring(next_val))
 				if self.internal then
 					self.internal(next_val)
 				elseif self.is_signal then
@@ -1758,6 +2222,9 @@ function M.mount(view, parent, before, props)
 				return self:read_value_untracked()
 			end,
 			cursor = function()
+				if wraps and self.edit_win and api.nvim_win_is_valid(self.edit_win) then
+					return self:editor_cursor()
+				end
 				if self.view.focused_input == self and view.win:valid() and self.row ~= nil then
 					local line = api.nvim_buf_get_lines(view.win.buf, self.row, self.row + 1, false)[1]
 						or ""
@@ -1772,6 +2239,13 @@ function M.mount(view, parent, before, props)
 				return #split_clusters(self:read_value_untracked())
 			end,
 			set_cursor = function(pos)
+				if wraps then
+					if self.edit_win and api.nvim_win_is_valid(self.edit_win) then
+						self:set_editor_cursor(pos)
+						self:render_decorations()
+					end
+					return
+				end
 				if self.view.focused_input == self and view.win:valid() and self.row ~= nil then
 					local line = api.nvim_buf_get_lines(view.win.buf, self.row, self.row + 1, false)[1]
 						or ""

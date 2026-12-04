@@ -71,7 +71,12 @@ api.nvim_set_decoration_provider(api.nvim_create_namespace("markup_view_marks"),
 	end,
 	on_line = function(_, _, buf, row)
 		local view = drawn[buf]
-		if view and view.focused_input and view.focused_input.row == row then
+		if
+			view
+			and view.focused_input
+			and not view.focused_input.wraps
+			and view.focused_input.row == row
+		then
 			return
 		end
 		local marks = view and view.row_marks[row + 1]
@@ -384,17 +389,17 @@ end
 
 --- Hides the cursor while this window is the current one.
 function M:sync_cursor()
-	if
-		self.focused_input
-		or not (self.win:win_valid() and api.nvim_get_current_win() == self.win.win)
-	then
+	local input = self.focused_input
+	local hide = input and input.drawn_cursor or (not input and self.hide_cursor)
+	if not hide or not (self.win:win_valid() and api.nvim_get_current_win() == self.win.win) then
 		return self:release_cursor()
 	end
 
 	if not cursor_owner then
 		shown_cursor, cursor_owner = vim.o.guicursor, self
 		api.nvim_set_hl(0, "MarkupHiddenCursor", { blend = 100, nocombine = true })
-		vim.o.guicursor = shown_cursor .. ",n:MarkupHiddenCursor"
+		local hidden = "n:MarkupHiddenCursor"
+		vim.o.guicursor = shown_cursor == "" and hidden or shown_cursor .. "," .. hidden
 	else
 		-- Another view hid it, and its own WinEnter may run after this one, so
 		-- this view takes it over rather than let that one give it back.
@@ -847,6 +852,9 @@ function M:apply(patches)
 	end
 
 	local focused = self.focused_input
+	if focused and focused.wraps then
+		focused = nil
+	end
 	local old_row = focused and focused.row or nil
 	local new_row = old_row
 	if focused and focused:refresh_rect() then
@@ -1103,7 +1111,8 @@ function M:apply(patches)
 	end
 
 	-- Keep the buffer locked for direct editing except while an `m.input` is focused.
-	vim.bo[buf].modifiable = self.focused_input ~= nil
+	local active = self.focused_input
+	vim.bo[buf].modifiable = active ~= nil and not active.wraps
 
 	local count = api.nvim_buf_line_count(buf)
 	for win, view in pairs(windows) do
@@ -1157,25 +1166,29 @@ function M:click(mouse, kind)
 	local row = mouse.line - 1
 	local col = mouse.wincol - 1 - info.textoff + leftcol
 	local id = self.engine:node_at(row, col)
-	if self.focused_input and id ~= self.focused_input.id then
-		local target_is_input = false
+	local input
+	if id then
 		for _, inp in ipairs(self.inputs) do
 			if inp.id == id and not inp.disposed and not inp:is_disabled() then
-				target_is_input = true
+				input = inp
 				break
 			end
 		end
-		if not target_is_input then
-			self.focused_input:blur()
-			reactive.flush()
-		end
+	end
+	if self.focused_input and not input then
+		self.focused_input:blur()
+		reactive.flush()
 	end
 	local handler = id and self.handlers[id]
 	if not handler or (kind and self.clicks[id] ~= kind) then
 		return false
 	end
 
-	handler({ row = row, col = col })
+	if input then
+		handler({ row = row, col = col })
+	else
+		handler()
+	end
 	reactive.flush()
 	return true
 end

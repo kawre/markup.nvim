@@ -139,7 +139,7 @@ function M.canvas(props)
 	return require("markup.view.mount").canvas(props)
 end
 
---- A single-line text input edited directly inside the view buffer.
+--- A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
 ---@param props? markup.input.props
 ---@param style? markup.factory.element.style
 ---@return markup.element

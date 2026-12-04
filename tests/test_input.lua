@@ -376,6 +376,55 @@ T["vim"]["protects surrounding view rows against dd, cc, S, J, o, O, and multili
 	})
 end
 
+T["vim"]["restores neighboring rows after same-length buffer edits"] = function()
+	run([[
+		val = m.signal("alpha")
+		view:render(m.block({
+			m.input({ value = val, auto_focus = true }),
+			m.block("below"),
+		}))
+	]])
+	type_keys("<Esc>gUj")
+	eq(child.lua_get("val()"), "ALPHA")
+	eq(lines(), { "ALPHA", "below" })
+	type_keys("<Esc>")
+	eq(lines(), { "ALPHA", "below" })
+end
+
+T["vim"]["draws the empty Normal cursor inside the input and restores the native cursor on insert"] = function()
+	with_screen(function(screen)
+		run([[
+			vim.o.guicursor = ""
+			saved_cursor = vim.o.guicursor
+			vim.api.nvim_set_hl(0, "MarkupInputCursor", { bg = "#123456" })
+			val = m.signal("a")
+			view:render(m.input({
+				value = val, auto_focus = true, border = "single",
+				padding_left = 2, width = 12, placeholder = "type here",
+			}))
+		]])
+
+		type_keys("<Esc>x")
+		screen:update(child)
+		eq(child.lua_get("val()"), "")
+		eq(screen:cell(2, 1).text, "│")
+		eq(screen:cell(2, 4).text, "t")
+		eq(screen:cell(2, 4).bg, "#123456")
+		eq(child.lua_get("vim.o.guicursor:match(\"MarkupHiddenCursor$\")"), "MarkupHiddenCursor")
+
+		type_keys("i")
+		screen:update(child)
+		eq(screen.cursor, { row = 2, col = 4 })
+		eq(child.lua_get("vim.o.guicursor == saved_cursor"), true)
+		type_keys("z")
+		eq(child.lua_get("val()"), "z")
+
+		type_keys("<Esc>dd<Esc>")
+		eq(child.lua_get("view.focused_input == nil"), true)
+		eq(child.lua_get("vim.o.guicursor == saved_cursor"), true)
+	end)
+end
+
 -- =============================================================================
 -- Unicode, Multibyte UTF-8, Wide Characters, and max_length
 -- =============================================================================
@@ -412,6 +461,23 @@ T["unicode"]["enforces max_length by characters/graphemes rather than raw bytes"
 	-- Mid-string insertion at limit is rejected without chopping the end
 	type_keys("<Left><Left>X")
 	eq(child.lua_get("val()"), "你好世🚀")
+end
+
+T["unicode"]["allows gradual deletion after max_length decreases"] = function()
+	run([[
+		val, limit = m.signal("abcd"), m.signal(5)
+		view:render(m.input({ value = val, max_length = limit, auto_focus = true }))
+		limit(1)
+		reactive.flush()
+	]])
+	type_keys("x")
+	eq(child.lua_get("val()"), "abcd")
+	type_keys("<BS>")
+	eq(child.lua_get("val()"), "abc")
+	type_keys("<BS><BS>")
+	eq(child.lua_get("val()"), "a")
+	type_keys("x")
+	eq(child.lua_get("val()"), "a")
 end
 
 T["unicode"]["scrolls wide CJK characters cleanly on Screen without splitting or shifting borders"] = function()
@@ -544,6 +610,204 @@ end
 
 T["scroll"] = new_set()
 
+T["scroll"]["pre-wrap wraps words inside a fixed content height while editing"] = function()
+	with_screen(function(screen)
+		run([[
+			value, height = m.signal("one two three"), m.signal(2)
+			view:render(m.block({
+				m.input({
+					value = value, white_space = "pre-wrap", width = 8, height = height,
+					border = "single", ref = function(h) handle = h end,
+					on_submit = function(text) submitted = text end,
+				}),
+				m.block("AFTER"),
+			}))
+		]])
+		local initial = {
+			"┌────────┐",
+			"│one two │",
+			"│three   │",
+			"└────────┘",
+			"AFTER",
+		}
+		eq(lines(), initial)
+		run([[handle.focus(); reactive.flush()]])
+		screen:update(child)
+		eq(screen_lines(screen, 5), initial)
+
+		type_keys("<CR>four")
+		eq(child.lua_get("value()"), "one two three\nfour")
+		screen:update(child)
+		eq(
+			vim.list_slice(screen_lines(screen, 5), 3),
+			{ "│four    │", "└────────┘", "AFTER" }
+		)
+		type_keys("<Esc><CR>")
+		eq(child.lua_get("submitted"), "one two three\nfour")
+
+		run([[height(3); reactive.flush()]])
+		screen:update(child)
+		eq(screen_lines(screen, 6)[6], "AFTER")
+		run([[handle.blur(); reactive.flush()]])
+		eq(lines(), {
+			"┌────────┐",
+			"│one two │",
+			"│three   │",
+			"│four    │",
+			"└────────┘",
+			"AFTER",
+		})
+		eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
+	end)
+end
+
+T["scroll"]["pre-wrap with auto height grows for value and placeholder lines"] = function()
+	with_screen(function(screen)
+		run([[
+			value, next_value = m.signal(""), m.signal("")
+			view:render(m.block({
+				m.input({
+					value = value, white_space = "pre-wrap", width = 7,
+					placeholder = "one two three", auto_focus = true,
+				}),
+				m.input({ value = next_value, placeholder = "AFTER" }),
+			}))
+		]])
+		screen:update(child)
+		eq(screen_lines(screen, 3), { "one two", "three", "AFTER" })
+		run([[value("a  b\nc\nd"); reactive.flush()]])
+		screen:update(child)
+		eq(screen_lines(screen, 4), { "a  b", "c", "d", "AFTER" })
+
+		type_keys("<Tab>okay")
+		eq(child.lua_get("next_value()"), "okay")
+		eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
+		type_keys("<S-Tab>!")
+		eq(child.lua_get("value()"), "a  b\nc\nd!")
+		eq(child.lua_get("#vim.api.nvim_list_wins()"), 2)
+	end)
+end
+
+T["scroll"]["keeps every character visible as a wrapped field reaches its width"] = function()
+	with_screen(function(screen)
+		run([[
+			value = m.signal("1234567")
+			view:render(m.block({
+				m.flex({
+					align = "center",
+					m.input({
+						auto_focus = true, value = value, white_space = "pre-wrap",
+						width = 8, border = "single",
+					}),
+					m.loader({ name = "dots" }),
+				}),
+				m.block("AFTER"),
+			}))
+		]])
+
+		local function rows(expected)
+			screen:update(child)
+			for row, line in ipairs(expected) do
+				eq(screen:line(row):sub(1, #line), line)
+			end
+		end
+		screen:update(child)
+		eq(screen.cursor, { row = 2, col = 9 })
+		child.type_keys("8")
+		rows({
+			"┌────────┐",
+			"│12345678│",
+			"│        │",
+			"└────────┘",
+			"AFTER",
+		})
+		eq(screen.cursor, { row = 3, col = 2 })
+		child.type_keys("a")
+		rows({
+			"┌────────┐",
+			"│12345678│",
+			"│a       │",
+			"└────────┘",
+			"AFTER",
+		})
+		eq(screen.cursor, { row = 3, col = 3 })
+		child.type_keys("b")
+		rows({
+			"┌────────┐",
+			"│12345678│",
+			"│ab      │",
+			"└────────┘",
+			"AFTER",
+		})
+		eq(screen.cursor, { row = 3, col = 4 })
+		eq(child.lua_get("value()"), "12345678ab")
+		child.type_keys("<BS><BS>")
+		screen:update(child)
+		eq(screen.cursor, { row = 3, col = 2 })
+		eq(child.lua_get("value()"), "12345678")
+	end)
+end
+
+T["scroll"]["focuses a clicked wrapped row and cleans up when the view changes"] = function()
+	run([[
+		value = m.signal("one two three\nlast")
+		view:render(m.input({
+			value = value, white_space = "pre-wrap", width = 8, height = 4,
+			border = "single", ref = function(h) handle = h end,
+		}))
+		view:click({ line = 3, wincol = 4 })
+		reactive.flush()
+	]])
+	type_keys("X")
+	eq(child.lua_get("value()"), "one two thXree\nlast")
+	run([[view:render(m.block("replacement"))]])
+	eq(lines(), { "replacement" })
+	eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
+end
+
+T["scroll"]["keeps the window fixed while editing a value wider than the whole window"] = function()
+	run([[
+		vim.wo.wrap = false
+		val = m.signal("")
+		view:render(m.block({
+			m.block("HEADER"),
+			m.flex({
+				align = "center", gap = 1,
+				m.inline("Search:"),
+				m.input({ value = val, width = 8, border = "single", auto_focus = true }),
+				m.inline("RESULTS"),
+			}),
+			m.block("FOOTER"),
+		}))
+	]])
+	with_screen(function(screen)
+		local value = "abcdefgh" .. ("f"):rep(240) .. "0123456789"
+		type_keys(value)
+		screen:update(child)
+		eq(child.lua_get("val()"), value)
+		eq(screen_lines(screen, 5), {
+			"HEADER",
+			"        ┌────────┐",
+			"Search: │3456789 │ RESULTS",
+			"        └────────┘",
+			"FOOTER",
+		})
+		eq(screen.cursor, { row = 3, col = 17 })
+
+		type_keys("<Esc>v2h")
+		screen:update(child)
+		eq(child.fn.mode(), "v")
+		eq(screen_lines(screen, 5)[3], "Search: │23456789│ RESULTS")
+		eq(screen_lines(screen, 5)[5], "FOOTER")
+
+		type_keys("<Esc>0")
+		screen:update(child)
+		eq(screen_lines(screen, 5)[3], "Search: │abcdefgh│ RESULTS")
+		type_keys("<Esc>")
+		eq(child.lua_get("vim.wo.wrap"), false)
+	end)
+end
+
 T["scroll"]["scrolls smoothly past width and back without ever shifting right border or sibling"] = function()
 	run([[
 			val = m.signal("")
@@ -669,6 +933,49 @@ T["focus"]["click focuses, positions caret accurately, switches inputs, and clic
 		eq(child.lua_get("view.focused_input == nil"), true)
 		eq(child.lua_get("clicked_btn"), "abXcdef:Yxyz")
 	end)
+end
+
+T["focus"]["preserves zero-argument press callbacks for other elements"] = function()
+	run([[view:render(m.block({ "click", on_press = vim.cmd.nohlsearch }))]])
+	eq(child.lua_get("view:press()"), true)
+	eq(child.lua_get("view:click({ line = 1, wincol = 1 })"), true)
+end
+
+T["focus"]["j and k leave a wrapped input only after its first or last display row"] = function()
+	run([[
+		view:render(m.block({
+			m.block("above"),
+			m.input({
+				value = "one two\nend", white_space = "pre-wrap", width = 4,
+				ref = function(h) handle = h end,
+			}),
+			m.block("below"),
+			m.block("next"),
+		}))
+		handle.focus({ insert = false, cursor = 0 })
+	]])
+	type_keys("j")
+	eq(child.lua_get("handle.is_focused()"), true)
+	eq(child.lua_get("handle.cursor()"), 4)
+	type_keys("j")
+	eq(child.lua_get("handle.is_focused()"), true)
+	eq(child.lua_get("handle.cursor()"), 8)
+	type_keys("j")
+	eq(child.lua_get("handle.is_focused()"), false)
+	eq(child.lua_get("vim.api.nvim_get_current_line()"), "below")
+
+	run([[handle.focus({ insert = false, cursor = 8 })]])
+	type_keys("k")
+	eq(child.lua_get("handle.is_focused()"), true)
+	eq(child.lua_get("handle.cursor()"), 4)
+	type_keys("2k")
+	eq(child.lua_get("handle.is_focused()"), false)
+	eq(child.lua_get("vim.api.nvim_get_current_line()"), "above")
+
+	run([[handle.focus({ insert = false, cursor = 0 })]])
+	type_keys("4j")
+	eq(child.lua_get("handle.is_focused()"), false)
+	eq(child.lua_get("vim.api.nvim_get_current_line()"), "next")
 end
 
 T["focus"]["supports esc = 'blur', C-c cancel, Normal j/k blur, and rapid type_keys submit"] = function()
@@ -1013,6 +1320,33 @@ T["concurrent"]["syncs external controlled value updates while blurred and while
 	eq(child.lua_get("val()"), "externX")
 end
 
+T["concurrent"]["flattens multiline values before focus and external live updates"] = function()
+	run([[
+		val = m.signal("abc\ndef")
+		view:render(m.input({ value = val, auto_focus = true }))
+	]])
+	eq(lines(), { "abc def" })
+	run([[val("ghi\r\njkl"); reactive.flush()]])
+	eq(lines(), { "ghi jkl" })
+	type_keys("!")
+	eq(child.lua_get("val()"), "ghi jkl!")
+end
+
+T["concurrent"]["flattens multiline values returned by controlled getters after edits"] = function()
+	run([[
+		val = m.signal("abc")
+		view:render(m.input({
+			value = function() return val() end,
+			on_change = function(text) val((text:gsub(" ", "\n"))) end,
+			auto_focus = true,
+		}))
+	]])
+	type_keys(" def")
+	eq(lines(), { "abc def" })
+	type_keys("!")
+	eq(child.lua_get("val()"), "abc\ndef!")
+end
+
 T["concurrent"]["keeps editing state intact across window resize while focused"] = function()
 	run([[
 		-- Open a side split first so resizing win.win later does not trigger WinLeave.
@@ -1089,6 +1423,21 @@ T["concurrent"]["cleanly exits edit mode with zero leaks on m.show hide, unmount
 		),
 		false
 	)
+end
+
+T["concurrent"]["restores masked text when replacement paints the same row"] = function()
+	run([[
+		visible = m.signal(true)
+		view:render(m.show(visible, function()
+			return m.input({ value = "alpha", width = 5, mask = "*", auto_focus = true })
+		end, function()
+			return m.block("*****", { width = 5 })
+		end))
+	]])
+	eq(lines(), { "alpha" })
+	run([[visible(false); reactive.flush()]])
+	eq(child.lua_get("view.focused_input == nil"), true)
+	eq(lines(), { "*****" })
 end
 
 T["concurrent"]["works alongside a real m.loader spinning on the same row and view:render replacement"] = function()

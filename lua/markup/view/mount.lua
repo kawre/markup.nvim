@@ -1169,8 +1169,11 @@ function Input.mount(view, parent, before, props)
 	require("markup.view.input").mount(view, parent, before, props)
 end
 
---- A single-line text input edited directly inside the view buffer using
---- native Neovim modal editing, without opening a separate window.
+--- A text input with native Neovim modal editing. With `white_space = "pre-wrap"`,
+--- text wraps inside the content box and line breaks stay in the value. The
+--- default height then fits the text. Set `height` to keep the box a fixed size.
+--- In a wrapped input, Insert-mode Enter adds a newline. Normal-mode Enter or
+--- Insert-mode Ctrl-Enter submits.
 ---@param props? markup.input.props
 ---@param style? markup.factory.element.style
 ---@return markup.element
