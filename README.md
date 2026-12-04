@@ -49,10 +49,37 @@ docker panels, menus, pickers and popups.
 - **Building blocks**: windows and popups that can dim what is under them,
   animations, spinners, progress bars, slides, a canvas for drawing cell by
   cell, images and a fuzzy picker.
+- **A Rust engine**: layout, painting and diffing run natively, so it stays fast
+  with thousands of nodes, see [below](#written-in-rust-and-fast).
 - **A devkit**: an inspector that shows the element tree, box model and frame
   times of a view.
 - **Made for agents too**: a skill and an `llms.txt` that teach coding agents
   the whole API, see [below](#build-one-with-an-ai-agent).
+
+## Written in Rust, and fast
+
+Under the Lua API, markup.nvim is a native engine written in Rust. Lua owns
+reactivity and everything that talks to Neovim. The engine keeps the tree of
+elements and turns every change into patches for the buffer:
+
+```text
+commands -> tree -> layout -> paint -> diff -> patches
+```
+
+Only what changed is laid out, painted and written, so a signal that flips one
+label does not redraw the screen. The engine is loaded into Neovim as a native
+module, so there is no separate process and nothing is sent over a pipe. The
+fuzzy matching of the picker runs in Rust as well. You do not need Rust to use
+it: releases come with the engine built, and Rust is only needed to build it
+yourself.
+
+The repository has a stress test that runs many kinds of workloads through the
+engine, and `make bench` prints what each one costs. On a recent desktop CPU,
+the heaviest, which puts everything on screen at once, lays out about 3,400
+nodes and writes about 1,400 buffer lines every frame in under 7 ms. A frame at
+60 fps is 16.7 ms. Most workloads take 0.5 ms or less per frame. The times
+depend on your machine, but the amount of work does not, so CI fails when a
+workload starts doing more of it.
 
 ## Build one with an AI agent
 
