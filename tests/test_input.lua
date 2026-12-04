@@ -1593,6 +1593,32 @@ T["concurrent"]["moves live text when keyed inputs trade identical rendered rows
 	eq(child.api.nvim_win_get_cursor(0), { 2, 1 })
 end
 
+T["concurrent"]["refreshes inline framing when identical inputs swap horizontally on the same row"] = function()
+	with_screen(function(screen)
+		run([[
+			ids, handles = m.signal({ "one", "two" }), {}
+			view:render(m.flex({
+				gap = 1,
+				m.each(ids, function(item)
+					local name = item()
+					return m.input({
+						width = 4,
+						value = "same-" .. name,
+						ref = function(h) handles[name] = h end,
+					})
+				end),
+			}))
+			handles.one.focus({ insert = false, cursor = 7 })
+		]])
+		screen:update(child)
+		eq(screen_lines(screen, 1)[1], "-one same")
+
+		run([[ids({ "two", "one" }); reactive.flush()]])
+		screen:update(child)
+		eq(screen_lines(screen, 1)[1], "same -one")
+	end)
+end
+
 T["concurrent"]["keeps queued keys pending while a moving Visual selection is repaired"] = function()
 	run([[
 		banner, val = m.signal(false), m.signal("abcd")

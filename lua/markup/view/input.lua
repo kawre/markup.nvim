@@ -2224,8 +2224,8 @@ function M.mount(view, parent, before, props)
 		self:focus(event)
 	end, props.click)
 
-	-- Track layout content width changes (responsive flex/grid/resize).
-	local prev_w
+	-- Track layout content position and width changes (responsive flex/grid/resize/reorder).
+	local prev_x, prev_w
 	local autofocus = props.auto_focus
 	local unsubscribe_commit = view:on_commit(function()
 		if self.disposed then
@@ -2239,13 +2239,16 @@ function M.mount(view, parent, before, props)
 		elseif not wraps and self.view.focused_input == self then
 			self:schedule_overflow_editor()
 		end
-		if not wraps and self.content_width ~= prev_w then
-			prev_w = self.content_width
-			self.viewport_width(prev_w)
+		if not wraps and (self.content_width ~= prev_w or self.content_x ~= prev_x) then
+			local width_changed = self.content_width ~= prev_w
+			prev_x, prev_w = self.content_x, self.content_width
+			if width_changed then
+				self.viewport_width(prev_w)
+			end
 			if self.view.focused_input == self then
 				self:render_decorations()
 			end
-			if reactive.forced() then
+			if width_changed and reactive.forced() then
 				reactive.flush()
 			end
 		end
