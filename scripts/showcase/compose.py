@@ -230,6 +230,7 @@ def place_window(img, win, scale=1.0, alpha=1.0):
 # ---------- timeline ----------
 meta = scenes.META
 SCENES = [
+    ("wrapped", "Neovim 2026 Wrapped", scenes.CLIPS["clip_wrapped"]["end"] - 0.6),
     ("dash", "Welcome dashboard", 6.6),
     ("git", "Git client", 9.9),
     ("docker", "Docker manager", 8.6),

@@ -10,15 +10,16 @@ set -euo pipefail
 cd "$(dirname "$0")"
 media=../../media
 
-for name in clip_dash clip_git clip_docker cc_dash cc_git cc_docker; do
+for name in clip_wrapped clip_dash clip_git clip_docker cc_wrapped cc_dash cc_git cc_docker; do
 	python3 capture.py "$name"
 done
 python3 compose.py "$media/showcase.mp4"
 
 # The README GIF: only the window, without the title and end cards.
+read -r start length < <(python3 -c "import compose as c; print(c.TITLE, c.TOTAL - c.TITLE - c.END)")
 filters="fps=12,crop=1820:876:50:156,scale=1000:-1:flags=lanczos"
-ffmpeg -loglevel error -y -ss 2.8 -t 45.8 -i "$media/showcase.mp4" \
+ffmpeg -loglevel error -y -ss "$start" -t "$length" -i "$media/showcase.mp4" \
 	-vf "$filters,palettegen=max_colors=128:stats_mode=diff" out/palette.png
-ffmpeg -loglevel error -y -ss 2.8 -t 45.8 -i "$media/showcase.mp4" -i out/palette.png \
+ffmpeg -loglevel error -y -ss "$start" -t "$length" -i "$media/showcase.mp4" -i out/palette.png \
 	-lavfi "$filters [x]; [x][1:v] paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
 	"$media/showcase.gif"
