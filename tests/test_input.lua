@@ -769,12 +769,17 @@ T["scroll"]["keeps the window fixed while editing a value wider than the whole w
 	run([[
 		vim.wo.wrap = false
 		val = m.signal("")
+		focuses, blurs = 0, 0
 		view:render(m.block({
 			m.block("HEADER"),
 			m.flex({
 				align = "center", gap = 1,
 				m.inline("Search:"),
-				m.input({ value = val, width = 8, border = "single", auto_focus = true }),
+				m.input({
+					value = val, width = 8, border = "single", auto_focus = true,
+					on_focus = function() focuses = focuses + 1 end,
+					on_blur = function() blurs = blurs + 1 end,
+				}),
 				m.inline("RESULTS"),
 			}),
 			m.block("FOOTER"),
@@ -793,6 +798,7 @@ T["scroll"]["keeps the window fixed while editing a value wider than the whole w
 			"FOOTER",
 		})
 		eq(screen.cursor, { row = 3, col = 17 })
+		eq(child.lua_get("{focuses, blurs}"), { 1, 0 })
 
 		type_keys("<Esc>v2h")
 		screen:update(child)
@@ -803,8 +809,12 @@ T["scroll"]["keeps the window fixed while editing a value wider than the whole w
 		type_keys("<Esc>0")
 		screen:update(child)
 		eq(screen_lines(screen, 5)[3], "Search: │abcdefgh│ RESULTS")
+		type_keys("i!")
+		eq(child.lua_get("val()"), "!" .. value)
+		type_keys("<Esc>")
 		type_keys("<Esc>")
 		eq(child.lua_get("vim.wo.wrap"), false)
+		eq(child.lua_get("{focuses, blurs, #vim.api.nvim_list_wins()}"), { 1, 1, 1 })
 	end)
 end
 

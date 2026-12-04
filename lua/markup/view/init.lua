@@ -74,7 +74,7 @@ api.nvim_set_decoration_provider(api.nvim_create_namespace("markup_view_marks"),
 		if
 			view
 			and view.focused_input
-			and not view.focused_input.wraps
+			and not view.focused_input.edit_win
 			and view.focused_input.row == row
 		then
 			return
@@ -852,7 +852,7 @@ function M:apply(patches)
 	end
 
 	local focused = self.focused_input
-	if focused and focused.wraps then
+	if focused and focused.edit_win then
 		focused = nil
 	end
 	local old_row = focused and focused.row or nil
@@ -1112,7 +1112,7 @@ function M:apply(patches)
 
 	-- Keep the buffer locked for direct editing except while an `m.input` is focused.
 	local active = self.focused_input
-	vim.bo[buf].modifiable = active ~= nil and not active.wraps
+	vim.bo[buf].modifiable = active ~= nil and not active.edit_win
 
 	local count = api.nvim_buf_line_count(buf)
 	for win, view in pairs(windows) do
