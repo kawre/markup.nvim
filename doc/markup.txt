@@ -402,7 +402,7 @@ markup.border                                                  *markup.border*
     lua/markup/factory/element.lua
 
 >lua
-    markup.border = "single"|"rounded"|"double"|"heavy"|"half"|{ chars: string }
+    markup.border = "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
 <
 
 ==============================================================================
@@ -452,6 +452,7 @@ markup.canvas.context:rect()                    *markup.canvas.context:rect()*
        | "double"
        | "heavy"
        | "half"
+       | "none"
 <
 
 markup.canvas.context:resize()                *markup.canvas.context:resize()*
@@ -489,15 +490,15 @@ markup.canvas.props.basis                          *markup.canvas.props.basis*
     (fun():markup.length|markup.length)?
 
 markup.canvas.props.border                        *markup.canvas.props.border*
-    (markup.border)?
+    (fun():markup.border|false|markup.border|false)?
     drawn inside the box, around the padding
 
 markup.canvas.props.border_sides            *markup.canvas.props.border_sides*
-    ("bottom"|"left"|"right"|"top")[]?
+    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
     the sides to draw, all by default
 
 markup.canvas.props.border_style            *markup.canvas.props.border_style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     highlight of the border
 
 markup.canvas.props.bottom                        *markup.canvas.props.bottom*
@@ -525,7 +526,7 @@ markup.canvas.props.column_span              *markup.canvas.props.column_span*
     (integer|fun():integer)?
 
 markup.canvas.props.columns                      *markup.canvas.props.columns*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid columns, or how many equal ones
 
 markup.canvas.props.direction                  *markup.canvas.props.direction*
@@ -646,7 +647,7 @@ markup.canvas.props.padding_top              *markup.canvas.props.padding_top*
     (integer|fun():integer)?
 
 markup.canvas.props.position                    *markup.canvas.props.position*
-    ("absolute"|"fixed"|"relative"|"static")?
+    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
     `fixed` pins the element above the view, in a float of its own
 
 markup.canvas.props.retain                        *markup.canvas.props.retain*
@@ -670,7 +671,7 @@ markup.canvas.props.row_span                    *markup.canvas.props.row_span*
     (integer|fun():integer)?
 
 markup.canvas.props.rows                            *markup.canvas.props.rows*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid rows, or how many equal ones
 
 markup.canvas.props.shrink                        *markup.canvas.props.shrink*
@@ -1468,7 +1469,7 @@ markup.image.props                                        *markup.image.props*
     lua/markup/view/mount.lua
 
 markup.image.props.alt                                *markup.image.props.alt*
-    string?
+    (string|fun():string|markup.element|markup.element)?
     shown where images cannot be drawn
 
 markup.image.props.data                              *markup.image.props.data*
@@ -2032,15 +2033,15 @@ markup.node.props.basis                              *markup.node.props.basis*
     (fun():markup.length|markup.length)?
 
 markup.node.props.border                            *markup.node.props.border*
-    (markup.border)?
+    (fun():markup.border|false|markup.border|false)?
     drawn inside the box, around the padding
 
 markup.node.props.border_sides                *markup.node.props.border_sides*
-    ("bottom"|"left"|"right"|"top")[]?
+    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
     the sides to draw, all by default
 
 markup.node.props.border_style                *markup.node.props.border_style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     highlight of the border
 
 markup.node.props.bottom                            *markup.node.props.bottom*
@@ -2068,7 +2069,7 @@ markup.node.props.column_span                  *markup.node.props.column_span*
     (integer|fun():integer)?
 
 markup.node.props.columns                          *markup.node.props.columns*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid columns, or how many equal ones
 
 markup.node.props.direction                      *markup.node.props.direction*
@@ -2185,7 +2186,7 @@ markup.node.props.padding_top                  *markup.node.props.padding_top*
     (integer|fun():integer)?
 
 markup.node.props.position                        *markup.node.props.position*
-    ("absolute"|"fixed"|"relative"|"static")?
+    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
     `fixed` pins the element above the view, in a float of its own
 
 markup.node.props.reverse                          *markup.node.props.reverse*
@@ -2205,7 +2206,7 @@ markup.node.props.row_span                        *markup.node.props.row_span*
     (integer|fun():integer)?
 
 markup.node.props.rows                                *markup.node.props.rows*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid rows, or how many equal ones
 
 markup.node.props.shrink                            *markup.node.props.shrink*
@@ -3305,15 +3306,15 @@ markup.view.code.basis                                *markup.view.code.basis*
     (fun():markup.length|markup.length)?
 
 markup.view.code.border                              *markup.view.code.border*
-    (markup.border)?
+    (fun():markup.border|false|markup.border|false)?
     drawn inside the box, around the padding
 
 markup.view.code.border_sides                  *markup.view.code.border_sides*
-    ("bottom"|"left"|"right"|"top")[]?
+    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
     the sides to draw, all by default
 
 markup.view.code.border_style                  *markup.view.code.border_style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     highlight of the border
 
 markup.view.code.bottom                              *markup.view.code.bottom*
@@ -3341,7 +3342,7 @@ markup.view.code.column_span                    *markup.view.code.column_span*
     (integer|fun():integer)?
 
 markup.view.code.columns                            *markup.view.code.columns*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid columns, or how many equal ones
 
 markup.view.code.direction                        *markup.view.code.direction*
@@ -3462,7 +3463,7 @@ markup.view.code.padding_top                    *markup.view.code.padding_top*
     (integer|fun():integer)?
 
 markup.view.code.position                          *markup.view.code.position*
-    ("absolute"|"fixed"|"relative"|"static")?
+    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
     `fixed` pins the element above the view, in a float of its own
 
 markup.view.code.reverse                            *markup.view.code.reverse*
@@ -3482,7 +3483,7 @@ markup.view.code.row_span                          *markup.view.code.row_span*
     (integer|fun():integer)?
 
 markup.view.code.rows                                  *markup.view.code.rows*
-    (integer|markup.track[])?
+    (integer|fun():integer|markup.track[]|markup.track[])?
     grid rows, or how many equal ones
 
 markup.view.code.shrink                              *markup.view.code.shrink*
@@ -3548,7 +3549,11 @@ markup.view.commands:resize()                  *markup.view.commands:resize()*
     markup.view.commands:resize(width: any)
 
 markup.view.commands:set_border()          *markup.view.commands:set_border()*
-    markup.view.commands:set_border(id: any, preset: string|markup.view.border_preset, sides?: string[], hl_id: integer)
+    markup.view.commands:set_border(id: any, preset?: string|markup.view.border_preset|false, sides?: string[], hl_id: integer)
+>lua
+    preset:
+       | false
+<
 
 markup.view.commands:set_canvas()          *markup.view.commands:set_canvas()*
     markup.view.commands:set_canvas(id: any, width: any, height: any, count: any, runs: { count: integer[], ranges: string[], starts: integer[], texts: string[], widths: integer[], cells: string[] })
@@ -3564,7 +3569,7 @@ markup.view.commands:set_text()              *markup.view.commands:set_text()*
     markup.view.commands:set_text(id: any, text: any)
 
 markup.view.commands:set_tracks()          *markup.view.commands:set_tracks()*
-    markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks: integer|(string|integer)[])
+    markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer|(string|integer)[])
     A number makes that many equal tracks.
 
 >lua
@@ -3769,7 +3774,9 @@ markup.view.loader.pick                              *markup.view.loader.pick*
     which loaders the random one is drawn from
 
 markup.view.loader.style                            *markup.view.loader.style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+    names `color` and `background` for `fg` and `bg`.
 
 ==============================================================================
 markup.view.loader_def                                *markup.view.loader_def*
@@ -3897,11 +3904,11 @@ markup.view.progress                                    *markup.view.progress*
     lua/markup/view/components.lua
 
 markup.view.progress.style                        *markup.view.progress.style*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     color of the bar
 
 markup.view.progress.track                        *markup.view.progress.track*
-    string?
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
     background behind it
 
 markup.view.progress.value                        *markup.view.progress.value*
@@ -3909,7 +3916,7 @@ markup.view.progress.value                        *markup.view.progress.value*
     from 0 to 1
 
 markup.view.progress.width                        *markup.view.progress.width*
-    integer
+    integer|fun():integer
 
 ==============================================================================
 markup.view.protocol                                    *markup.view.protocol*

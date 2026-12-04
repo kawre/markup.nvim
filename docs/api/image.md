@@ -93,7 +93,7 @@ Source: `lua/markup/view/mount.lua`
 
 Fields:
 
-- `alt`: `string?` - shown where images cannot be drawn
+- `alt`: `(string|fun():string|markup.element|markup.element)?` - shown where images cannot be drawn
 - `data`: `string|fun():string|markup.image.frame[]|nil|markup.image.frame[]` - the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
 - `height`: `(integer|fun():integer)?` - cells, following the proportions of the image when missing
 - `width`: `(integer|fun():integer)?` - cells

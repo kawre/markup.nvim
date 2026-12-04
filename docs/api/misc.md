@@ -71,6 +71,7 @@ border:
    | "double"
    | "heavy"
    | "half"
+   | "none"
 ```
 
 ### markup.canvas.context:resize()
@@ -110,16 +111,16 @@ Fields:
 - `align_self`: `("auto"|fun():"auto"|markup.align|markup.align)?`
 - `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
 - `basis`: `(fun():markup.length|markup.length)?`
-- `border`: `(markup.border)?` - drawn inside the box, around the padding
-- `border_sides`: `("bottom"|"left"|"right"|"top")[]?` - the sides to draw, all by default
-- `border_style`: `string?` - highlight of the border
+- `border`: `(fun():markup.border|false|markup.border|false)?` - drawn inside the box, around the padding
+- `border_sides`: `(("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?` - the sides to draw, all by default
+- `border_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight of the border
 - `bottom`: `(integer|fun():integer)?`
 - `children`: `(markup.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
 - `click`: `("double"|"single"|false)?` - which click of the mouse presses it, single by default
 - `column`: `(integer|fun():integer)?` - grid column to start in
 - `column_gap`: `(integer|fun():integer)?`
 - `column_span`: `(integer|fun():integer)?`
-- `columns`: `(integer|markup.track[])?` - grid columns, or how many equal ones
+- `columns`: `(integer|fun():integer|markup.track[]|markup.track[])?` - grid columns, or how many equal ones
 - `direction`: `("column"|"row"|fun():"column"|"row")?` - Flex and grid
 - `display`: `("block"|"inline")?` - `inline` (the default) sits in a line, as an inline-block; `block` takes lines of its own
 - `draw`: `fun(ctx: markup.canvas.context)?` - called inside a reactive effect to paint the surface; redrawing runs no layout
@@ -154,14 +155,14 @@ Fields:
 - `padding_left`: `(integer|fun():integer)?`
 - `padding_right`: `(integer|fun():integer)?`
 - `padding_top`: `(integer|fun():integer)?`
-- `position`: `("absolute"|"fixed"|"relative"|"static")?` - `fixed` pins the element above the view, in a float of its own
+- `position`: `("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?` - `fixed` pins the element above the view, in a float of its own
 - `retain`: `boolean?` - keep previous cells between redraws instead of clearing first
 - `reverse`: `(boolean|fun():boolean)?`
 - `right`: `(integer|fun():integer)?`
 - `row`: `(integer|fun():integer)?` - grid row to start in
 - `row_gap`: `(integer|fun():integer)?`
 - `row_span`: `(integer|fun():integer)?`
-- `rows`: `(integer|markup.track[])?` - grid rows, or how many equal ones
+- `rows`: `(integer|fun():integer|markup.track[]|markup.track[])?` - grid rows, or how many equal ones
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children

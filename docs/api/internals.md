@@ -160,7 +160,12 @@ markup.view.commands:resize(width: any)
 ### markup.view.commands:set_border()
 
 ```lua
-markup.view.commands:set_border(id: any, preset: string|markup.view.border_preset, sides?: string[], hl_id: integer)
+markup.view.commands:set_border(id: any, preset?: string|markup.view.border_preset|false, sides?: string[], hl_id: integer)
+```
+
+```lua
+preset:
+   | false
 ```
 
 ### markup.view.commands:set_canvas()
@@ -189,7 +194,7 @@ markup.view.commands:set_text(id: any, text: any)
 ### markup.view.commands:set_tracks()
 
 ```lua
-markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks: integer|(string|integer)[])
+markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer|(string|integer)[])
 ```
 
 A number makes that many equal tracks.
