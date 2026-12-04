@@ -309,6 +309,9 @@ end
 --- Starts over from a blank buffer, which the engine's next frame then fills.
 function M:attach()
 	self.attached = true
+	if not self.focused_input and self.win:buf_valid() then
+		vim.bo[self.win.buf].modifiable = false
+	end
 	self.engine:reset_frame()
 	self:apply({ { 0, -1, lines = {}, marks = {} } })
 	-- A view made before its window opens only now knows how wide it is.
@@ -864,7 +867,6 @@ function M:apply(patches)
 		end
 	end
 
-	local modifiable = vim.bo[buf].modifiable
 	vim.bo[buf].modifiable = true
 
 	-- The highlights of each line, drawn only where Neovim draws: see
@@ -1089,9 +1091,8 @@ function M:apply(patches)
 		end
 	end
 
-	if self.focused_input == focused then
-		vim.bo[buf].modifiable = modifiable
-	end
+	-- Keep the buffer locked for direct editing except while an `m.input` is focused.
+	vim.bo[buf].modifiable = self.focused_input ~= nil
 
 	local count = api.nvim_buf_line_count(buf)
 	for win, view in pairs(windows) do

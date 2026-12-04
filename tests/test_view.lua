@@ -2165,16 +2165,16 @@ T["hooks"]["use_key lives as long as the component"] = function()
 	run([[
 		open, pressed = m.signal(true), 0
 		local Comp = m.component(function()
-			m.use_key("x", function() pressed = pressed + 1 end)
+			m.use_key("l", function() pressed = pressed + 1 end)
 			return m.block("x")
 		end)
 		view:render(m.show(open, function() return Comp() end))
 	]])
-	child.type_keys("x")
+	child.type_keys("l")
 	eq(child.lua_get("pressed"), 1)
 
 	run([[open(false); reactive.flush()]])
-	child.type_keys("x")
+	child.type_keys("l")
 	eq(child.lua_get("pressed"), 1)
 end
 
@@ -3413,6 +3413,21 @@ T["lifecycle"]["rendering again replaces everything"] = function()
 	]])
 	eq(lines(), { "new" })
 	eq(child.lua_get("runs"), 1)
+end
+
+T["lifecycle"]["locks its buffer from direct editing"] = function()
+	run([[view:render(m.block("read only"))]])
+	eq(child.lua_get("vim.bo[win.buf].modifiable"), false)
+
+	-- Stays locked across reactive updates too.
+	run([[
+		label = m.signal("one")
+		view:render(m.block(label))
+		label("two")
+		reactive.flush()
+	]])
+	eq(lines(), { "two" })
+	eq(child.lua_get("vim.bo[win.buf].modifiable"), false)
 end
 
 T["lifecycle"]["unmounting clears the buffer and the engine"] = function()

@@ -460,7 +460,6 @@ end
 ---@field _blurring? boolean
 ---@field augroup? integer
 ---@field saved_maps? table[]
----@field saved_modifiable? boolean
 ---@field saved_conceallevel? integer
 ---@field saved_concealcursor? string
 local Input = {}
@@ -1331,7 +1330,6 @@ function Input:focus(opts)
 	self.engine_line = all_lines[self.row + 1] or ""
 	self.engine_marks = self.view.row_marks and self.view.row_marks[self.row + 1] or nil
 
-	self.saved_modifiable = vim.bo[buf].modifiable
 	self.saved_conceallevel =
 		api.nvim_get_option_value("conceallevel", { scope = "local", win = win.win })
 	self.saved_concealcursor =
@@ -1454,8 +1452,8 @@ function Input:blur(opts)
 		end
 	end
 
-	if buf_valid and self.saved_modifiable ~= nil then
-		vim.bo[buf].modifiable = self.saved_modifiable
+	if buf_valid then
+		vim.bo[buf].modifiable = false
 	end
 	if win_valid then
 		if self.saved_conceallevel ~= nil then
