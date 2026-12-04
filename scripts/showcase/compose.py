@@ -229,10 +229,11 @@ def place_window(img, win, scale=1.0, alpha=1.0):
 
 # ---------- timeline ----------
 meta = scenes.META
+# The scenes of the video, in order. The git client (demos/git.lua) is not in it for
+# now: add ("git", "Git client", 9.9) back after the dashboard to show it.
 SCENES = [
     ("dash", "Welcome dashboard", 11.1),
-    ("git", "Git client", 9.9),
-    ("review", "Agent diff review", 11.8),
+    ("review", "Agent diff review", 15.8),
     ("docker", "Docker manager", 10.6),
 ]
 NV_START = 0.3
