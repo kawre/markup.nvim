@@ -2,6 +2,8 @@
 
 # markup.nvim
 
+**Reactive UIs and TUIs for Neovim, laid out like HTML and CSS.**
+
 <img src="media/showcase.gif" alt="A welcome dashboard, a git client and a docker manager built with markup.nvim, each described in a prompt to Claude Code with the markup-nvim skill" width="100%">
 
 Ask your coding agent for a UI with the [markup-nvim skill](#for-ai-agents), and
