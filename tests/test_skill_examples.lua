@@ -86,13 +86,23 @@ local T = new_set({
 					return out
 				end
 
+				local created_timers = {}
+				local orig_new_timer = vim.uv.new_timer
+				vim.uv.new_timer = function(...)
+					local t = orig_new_timer(...)
+					if t then
+						created_timers[#created_timers + 1] = t
+					end
+					return t
+				end
+
 				function timers()
 					local n = 0
-					vim.uv.walk(function(handle)
-						if handle:get_type() == "timer" and not handle:is_closing() then
+					for _, handle in ipairs(created_timers) do
+						if not handle:is_closing() then
 							n = n + 1
 						end
-					end)
+					end
 					return n
 				end
 			]])
@@ -243,13 +253,15 @@ T["a keyed row reads its item in a function, or it keeps what it was made with"]
 	eq(text:find("reads b", 1, true) ~= nil, true)
 end
 
-T["a full-screen window has every column and every line but the command line"] = function()
+T["a full-screen window fills the editor width and height"] = function()
 	child.lua([[
 		Markup.window({ position = "float", width = 0, height = 0, border = "none", enter = true })
-		size = { vim.api.nvim_win_get_width(0), vim.api.nvim_win_get_height(0) }
-		editor = { vim.o.columns, vim.o.lines - vim.o.cmdheight }
+		w, h = vim.api.nvim_win_get_width(0), vim.api.nvim_win_get_height(0)
+		cols, lines, cmdh = vim.o.columns, vim.o.lines, vim.o.cmdheight
 	]])
-	eq(child.lua_get("size"), child.lua_get("editor"))
+	eq(child.lua_get("w"), child.lua_get("cols"))
+	-- Neovim 0.12+ clamps floats above the command line; 0.10/0.11 allow all `vim.o.lines`.
+	eq(child.lua_get("h >= lines - cmdh and h <= lines"), true)
 end
 
 T["example.lua runs, follows j, opens its actions and cleans up on q"] = function()

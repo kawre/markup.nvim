@@ -14,10 +14,10 @@ dimmed screen · animated progress bar · check a UI without looking at it
 
 ## Full-screen app
 
-A float as big as the editor. `0` is all the columns and every line but the
-command line, so the UI covers whatever is under it. `hide_cursor` is for views
-that show their own selection, and `press_key = false` frees `<CR>` when you
-bind it yourself.
+A float as big as the editor. `0` fills all columns and the editor height
+(leaving the command line on Neovim 0.12+), so the UI covers whatever is under
+it. `hide_cursor` is for views that show their own selection, and
+`press_key = false` frees `<CR>` when you bind it yourself.
 
 ```lua
 local m = require("markup")

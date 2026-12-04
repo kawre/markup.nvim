@@ -165,9 +165,10 @@ Props (all of them are in `reference/elements.md` under `markup.node.props`):
   Prefer groups every colorscheme has (`Title`, `Comment`, `Visual`, `DiffAdd`).
 - A child's style adds to its parent's: a child that sets only `fg` keeps the
   parent's `bg`; one that sets `bg` replaces it under its text.
-- A full-screen float is `width = 0, height = 0`: every column and every line
-  but the command line. Content taller than the window is cut off at the
-  bottom, so count rows; a border adds two rows and two columns.
+- A full-screen float is `width = 0, height = 0`: every column and the full
+  editor height (leaving the command line on Neovim 0.12+). Content taller than
+  the window is cut off at the bottom, so count rows; a border adds two rows
+  and two columns.
 - Reserve the size of what appears later with `m.show(when, content,
   placeholder)`, so the layout does not jump.
 - Always render and inspect your UI headlessly after writing or changing it:
