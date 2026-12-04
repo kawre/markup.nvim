@@ -183,7 +183,8 @@ the engine with `cargo build --release`.
 {
   "kawre/markup.nvim",
   version = "*", -- releases, which come with a built engine
-  opts = {}, -- calls setup(), which adds the :Markup command
+  priority = 1000,
+  lazy = false,
 }
 ```
 
