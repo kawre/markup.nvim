@@ -444,37 +444,75 @@ value(0.7)
 
 ## Check a UI without looking at it
 
-You cannot see the screen, but the view is a buffer: render, apply the pending
-updates with `flush`, and read it. Colors are in `view:highlights()`. Change a
-signal, `flush` again and read again to check that the UI follows it. Run it
-with `nvim --headless -u NONE -l check.lua` from the plugin's folder, or put
-the plugin on the runtimepath.
+You cannot see the screen, but every view draws into a Neovim buffer: set a
+realistic terminal size, render, `flush`, and print every open view in
+`Markup.views` line by line along with overflow checks and `view:highlights()`.
+Then feed real keys with `nvim_feedkeys` and inspect again to verify state
+changes, popups and cleanup.
+
+Run it against the user's Neovim config with
+`nvim --headless -c 'luafile check.lua' -c 'qa!'` (or with
+`-u NONE --cmd 'set rtp+=.'` inside the plugin's own folder).
 
 ```lua
-vim.opt.rtp:prepend(vim.fn.getcwd())
 local m = require("markup")
+local reactive = require("markup.reactive")
+
+vim.o.columns, vim.o.lines = 100, 30
 
 local count = m.signal(0)
 
-local win = Markup.window({ position = "float", width = 30, height = 4, enter = true })
+local win = Markup.window({ position = "float", width = 30, height = 5, border = "rounded", enter = true })
 local view = Markup.view(win)
 view:render(m.block({
-  m.block({ m.inline("count: "), m.inline(count) }),
-  m.button({ "[ add ]", on_press = function() count(count() + 1) end }),
+  padding = { 0, 1 },
+  m.block({ m.inline("count: ", "Title"), m.inline(count, "Number") }),
+  m.button({
+    "[ add (+) ]",
+    style = "Visual",
+    on_press = function()
+      count(count() + 1)
+    end,
+  }),
 }))
+win:map("n", "+", function()
+  count(count() + 1)
+end)
 
-local function dump(label)
-  require("markup.reactive").flush()
-  local lines = vim.api.nvim_buf_get_lines(win.buf, 0, -1, false)
-  print(label .. ": " .. table.concat(lines, " | "))
+local function inspect(label)
+  reactive.flush()
+  print("=== " .. label .. " ===")
+  for v in pairs(Markup.views) do
+    local w, buf = v.win.win, v.win.buf
+    if vim.api.nvim_win_is_valid(w) then
+      local cols, rows = vim.api.nvim_win_get_width(w), vim.api.nvim_win_get_height(w)
+      local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+      print(string.format("-- view %dx%d (%d lines, %d highlights) --", cols, rows, #lines, #v:highlights()))
+      if #lines > rows then
+        print("WARN: clipped vertically (" .. #lines .. " > " .. rows .. ")")
+      end
+      for i, line in ipairs(lines) do
+        local dw = vim.fn.strdisplaywidth(line)
+        local flag = dw > cols and ("  <-- OVERFLOW (" .. dw .. " > " .. cols .. ")") or ""
+        print(string.format("%2d | %s%s", i, line, flag))
+      end
+      for _, mark in ipairs(v:highlights()) do
+        local line = lines[mark[2] + 1] or ""
+        local text = vim.trim(line:sub(mark[3] + 1, mark[4].end_col))
+        if text ~= "" then
+          print(string.format("   hl %-14s %q", mark[4].hl_group, text))
+        end
+      end
+    end
+  end
 end
 
-dump("first")
-count(3)
-dump("after count(3)")
-print(#view:highlights() .. " highlights")
+inspect("initial")
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("+++", true, false, true), "tx", false)
+inspect("after +++")
 ```
 
 A mistake in a prop, such as a function for `border_style`, stops
-`view:render` with an error and a traceback, so a script that gets as far as
-the dump has rendered. `:checkhealth markup` says whether the engine loads.
+`view:render` with an error and a traceback, so a script that reaches the dump
+has rendered cleanly. `:checkhealth markup` checks whether the engine loads,
+and `:MarkupInspect` opens the live element-tree inspector inside Neovim.

@@ -163,8 +163,8 @@ Props (all of them are in `reference/elements.md` under `markup.node.props`):
   bottom, so count rows; a border adds two rows and two columns.
 - Reserve the size of what appears later with `m.show(when, content,
   placeholder)`, so the layout does not jump.
-- To check a UI without a screen, render, `require("markup.reactive").flush()`,
-  and read the buffer and `view:highlights()`: the last recipe is a script.
+- Always render and inspect your UI headlessly after writing or changing it:
+  see *Verify and inspect your UI* below.
 
 ## Reactivity
 
@@ -234,6 +234,46 @@ windows relative to others. See `reference/window.md`.
 - `Markup.picker({ title, items = { { label, value } }, on_select })` is a
   fuzzy picker.
 - `Markup.animate.set_fps(n)` changes the frame rate (60 by default).
+
+## Verify and inspect your UI
+
+Always test and visually inspect a UI after writing or editing it — do not
+hand back code you have not rendered. Because markup.nvim draws into real
+Neovim buffers, you can inspect the exact rendered frame, highlights and key
+interactions headlessly:
+
+```sh
+# Against the user's Neovim config (loads lazy.nvim / vim.pack and lua/ui/*):
+nvim --headless -c 'luafile /tmp/check_ui.lua' -c 'qa!'
+```
+
+Do not pass `nvim -l` or `-u NONE` when testing a UI in the user's config, as
+those skip plugins. (Inside a plugin repo without user config, use
+`nvim --headless -u NONE --cmd 'set rtp+=.' -c 'luafile /tmp/check_ui.lua' -c 'qa!'`.)
+
+In the check script (see the full helper in `recipes.md`, last recipe):
+
+1. **Size the screen first:** set `vim.o.columns, vim.o.lines = 100, 30` before
+   opening the UI (and check a smaller size like `80, 24` for full-screen apps).
+2. **Dump every open view line by line:** call `require("markup.reactive").flush()`,
+   loop over `for view in pairs(Markup.views)`, and print `w x h` plus every
+   line of `vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)`. Read the
+   printed frame to check borders, alignment, padding, spacing and truncation.
+3. **Catch clipping and overflow:** check `#lines > h` (rows cut off at the
+   bottom) and `vim.fn.strdisplaywidth(line) > w` (lines overflowing right).
+4. **Inspect highlights:** read `view:highlights()` — each entry is
+   `{ id, row, col, { end_col, hl_group } }` (0-based) — and check that
+   selection (`Visual`), titles, borders and status styles land on the right
+   text.
+5. **Drive interactions:** send keys with
+   `vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("j<CR>", true, false, true), "tx", false)`,
+   flush and dump again. Use `vim.wait(ms, function() return false end)` to
+   check timers, toasts or animations.
+6. **Verify cleanup:** send the close key (such as `q`), then check that no
+   `Markup.views` remain open and no `vim.uv` timers leaked.
+
+For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
+`Markup.devkit.inspect()`) opens the live element tree and box model inspector.
 
 ## Pitfalls
 
