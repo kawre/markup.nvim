@@ -243,6 +243,10 @@ end
 --- never reaches the buffer.
 local TAB = (" "):rep(4)
 
+function M.expand_tabs(text)
+	return (text:gsub("\t", TAB))
+end
+
 local REPLACEMENT = "\u{fffd}"
 
 --- Text with every byte that is not part of a UTF-8 character replaced, as
@@ -306,7 +310,7 @@ M.style.text_overflow = {
 ---@param opcode integer
 local function write_text(self, opcode, id, text)
 	if text:find("\t", 1, true) then
-		text = text:gsub("\t", TAB)
+		text = M.expand_tabs(text)
 	end
 	if text:find("[\128-\255]") then
 		text = valid_utf8(text)

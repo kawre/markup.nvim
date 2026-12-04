@@ -72,7 +72,7 @@ function M.use_key(lhs, fn, opts)
 		end, opts)
 	end
 
-	local entry = { fn = fn }
+	local entry = { fn = fn, opts = opts }
 	table.insert(stack, entry)
 
 	reactive.on_cleanup(function()

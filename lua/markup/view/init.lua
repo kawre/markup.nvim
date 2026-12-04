@@ -317,14 +317,28 @@ end
 --- Starts over from a blank buffer, which the engine's next frame then fills.
 function M:attach()
 	self.attached = true
-	if not self.focused_input and self.win:buf_valid() then
-		vim.bo[self.win.buf].modifiable = false
+	local buf = self.win.buf
+	if buf and self.win:buf_valid() then
+		if self.locked_buf ~= buf then
+			self:restore_modifiable()
+			self.locked_buf, self.was_modifiable = buf, vim.bo[buf].modifiable
+		end
+		if not self.focused_input then
+			vim.bo[buf].modifiable = false
+		end
 	end
 	self.engine:reset_frame()
 	self:apply({ { 0, -1, lines = {}, marks = {} } })
 	-- A view made before its window opens only now knows how wide it is.
 	self:sync_width()
 	self:request_commit()
+end
+
+function M:restore_modifiable()
+	if self.locked_buf and api.nvim_buf_is_valid(self.locked_buf) then
+		vim.bo[self.locked_buf].modifiable = self.was_modifiable
+	end
+	self.locked_buf, self.was_modifiable = nil, nil
 end
 
 --- Keeps the cursor on interactive nodes.
@@ -728,6 +742,9 @@ function M:destroy()
 	end
 	self.hide_cursor = false
 	self:release_cursor()
+	if self.focused_input then
+		self.focused_input:blur({ unmounting = true })
+	end
 	-- What presses is bound on the window, which outlives the view: left there,
 	-- it would keep the view alive and press nothing.
 	for _, lhs in ipairs(self.press_keys or {}) do
@@ -737,11 +754,9 @@ function M:destroy()
 		end
 	end
 	self.press_keys = {}
-	if self.focused_input then
-		self.focused_input:blur({ unmounting = true })
-	end
 	self:unmount()
 	self:commit()
+	self:restore_modifiable()
 	self.destroyed = true
 	Markup.views[self] = nil
 end
@@ -839,7 +854,7 @@ function M:apply(patches)
 	local buf = self.win.buf
 	-- A closed window lets go of its buffer, though what is still running keeps
 	-- committing. Opening it again starts over from a blank buffer.
-	if #patches == 0 or not buf or not api.nvim_buf_is_valid(buf) then
+	if not buf or not api.nvim_buf_is_valid(buf) then
 		return 0
 	end
 
@@ -859,6 +874,9 @@ function M:apply(patches)
 	local new_row = old_row
 	if focused and focused:refresh_rect() then
 		new_row = focused.row
+	end
+	if #patches == 0 and old_row == new_row then
+		return 0
 	end
 
 	-- Neovim keeps a cursor at the same byte of its line when the line is
@@ -1071,13 +1089,13 @@ function M:apply(patches)
 						local line = api.nvim_buf_get_lines(buf, new_row, new_row + 1, false)[1]
 							or ""
 						local max_col = math.max(#line - 1, 0)
-						api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+						vim.cmd.normal({ "\27", bang = true })
 						pcall(
 							api.nvim_win_set_cursor,
 							self.win.win,
 							{ new_row + 1, math.min(math.max(visual.v_col - 1, 0), max_col) }
 						)
-						api.nvim_feedkeys(visual.mode, "nx", false)
+						vim.cmd.normal({ visual.mode, bang = true })
 						pcall(
 							api.nvim_win_set_cursor,
 							self.win.win,

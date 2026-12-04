@@ -20,6 +20,15 @@ pub mod matcher;
 unsafe extern "C" {}
 
 use mlua::prelude::*;
+use unicode_segmentation::UnicodeSegmentation;
+
+fn grapheme_ends(_: &Lua, text: LuaString) -> LuaResult<Option<Vec<usize>>> {
+    Ok(text.to_str().ok().map(|text| {
+        text.grapheme_indices(true)
+            .map(|(start, grapheme)| start + grapheme.len())
+            .collect()
+    }))
+}
 
 // NOTE: skip_memory_check greatly improves performance
 // https://github.com/mlua-rs/mlua/issues/318
@@ -37,5 +46,21 @@ fn markup_core(lua: &Lua) -> LuaResult<LuaTable> {
         "create_matcher",
         lua.create_function(matcher::create_matcher)?,
     )?;
+    exports.set("grapheme_ends", lua.create_function(grapheme_ends)?)?;
     Ok(exports)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn returns_byte_offsets_for_extended_graphemes() {
+        let lua = Lua::new();
+        let ends = lua.create_function(grapheme_ends).unwrap();
+        let offsets = ends.call::<Vec<usize>>("a🇺🇸e\u{301}").unwrap();
+        assert_eq!(offsets, [1, 9, 12]);
+        let invalid = lua.create_string([0xff]).unwrap();
+        assert_eq!(ends.call::<Option<Vec<usize>>>(invalid).unwrap(), None);
+    }
 }

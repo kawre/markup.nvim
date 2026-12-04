@@ -1,5 +1,6 @@
 ---@class markup.core
 ---@field create_engine fun(width: integer): markup.core.engine
+---@field grapheme_ends fun(text: string): integer[]?
 
 ---@class markup.core.engine
 ---@field commit fun(self: markup.core.engine, ops: any[], len: integer): table

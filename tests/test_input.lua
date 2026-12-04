@@ -480,6 +480,66 @@ T["unicode"]["allows gradual deletion after max_length decreases"] = function()
 	eq(child.lua_get("val()"), "a")
 end
 
+T["unicode"]["limits inserted graphemes without dropping existing text"] = function()
+	run([[
+		val = m.signal("abcd")
+		view:render(m.input({ value = val, max_length = 5, auto_focus = true }))
+		vim.fn.setreg("a", "XYZ")
+	]])
+	type_keys("<Home><Right><C-r>a")
+	eq(child.lua_get("val()"), "aXbcd")
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(0)[2]"), 2)
+end
+
+T["unicode"]["keeps an entire flag within a one-grapheme limit"] = function()
+	run([[
+		val = m.signal("")
+		view:render(m.input({ value = val, max_length = 1, auto_focus = true }))
+		vim.fn.setreg("a", "🇺🇸x")
+	]])
+	type_keys("<C-r>a")
+	eq(child.lua_get("val()"), "🇺🇸")
+end
+
+T["unicode"]["keeps combining labels intact and conceals characters wider than the viewport"] = function()
+	with_screen(function(screen)
+		run([[
+			view:render(m.flex({
+				m.inline("é"),
+				m.input({ value = "a", width = 2, ref = function(h) handle = h end }),
+			}))
+			handle.focus({ insert = false, cursor = 0 })
+		]])
+		screen:update(child)
+		eq(screen_lines(screen, 1)[1], "éa")
+
+		run([[
+			handle.blur()
+			view:render(m.input({
+				value = "a界", width = 1, border = "single",
+				ref = function(h) handle = h end,
+			}))
+			handle.focus({ insert = false, cursor = 1 })
+		]])
+		screen:update(child)
+		eq(screen_lines(screen, 3), { "┌─┐", "│ │", "└─┘" })
+	end)
+end
+
+T["unicode"]["expands tabs the same way when painting and editing"] = function()
+	with_screen(function(screen)
+		run([[
+			val = m.signal("a\tb")
+			view:render(m.input({ value = val, width = 6, border = "single", ref = function(h) handle = h end }))
+		]])
+		eq(lines()[2], "│a    b│")
+		run([[handle.focus({ insert = false, cursor = 1 }); reactive.flush()]])
+		screen:update(child)
+		eq(screen_lines(screen, 3)[2], "│a    b│")
+		eq(child.lua_get("handle.value()"), "a    b")
+	end)
+end
+
 T["unicode"]["scrolls wide CJK characters cleanly on Screen without splitting or shifting borders"] = function()
 	run([[
 			val = m.signal("")
@@ -512,6 +572,19 @@ end
 -- =============================================================================
 
 T["mask"] = new_set()
+
+T["mask"]["keeps plaintext out of shared splits even with invalid custom masks"] = function()
+	run([[
+		other = vim.api.nvim_open_win(win.buf, false, { split = "right", win = win.win })
+		mask = m.signal("\t")
+		view:render(m.input({ value = "sample", mask = mask, width = 8, auto_focus = true }))
+	]])
+	eq(lines(), { "••••••" })
+	eq(child.lua_get("vim.api.nvim_win_get_buf(other) == win.buf"), true)
+	eq(child.lua_get("vim.api.nvim_get_current_buf() ~= win.buf"), true)
+	run([[mask("界"); reactive.flush()]])
+	eq(lines(), { "••••••" })
+end
 
 T["mask"]["masks display with default bullet and custom char while editing real underlying value"] = function()
 	run([[
@@ -765,9 +838,24 @@ T["scroll"]["focuses a clicked wrapped row and cleans up when the view changes"]
 	eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
 end
 
+T["scroll"]["places the editor at the visible column in a horizontally scrolled view"] = function()
+	run([[
+		vim.wo.wrap = false
+		view:render(m.input({
+			value = "example", position = "absolute", left = 8, top = 0,
+			white_space = "pre-wrap", width = 12, ref = function(h) handle = h end,
+		}))
+		vim.api.nvim_win_set_cursor(win.win, { 1, 12 })
+		vim.fn.winrestview({ leftcol = 4 })
+		handle.focus({ insert = false })
+	]])
+	eq(child.lua_get("vim.api.nvim_win_get_config(view.focused_input.edit_win).col"), 4)
+end
+
 T["scroll"]["keeps the window fixed while editing a value wider than the whole window"] = function()
 	run([[
 		vim.wo.wrap = false
+		vim.keymap.set("i", "<F6>", "!", { buffer = win.buf })
 		val = m.signal("")
 		focuses, blurs = 0, 0
 		view:render(m.block({
@@ -786,6 +874,9 @@ T["scroll"]["keeps the window fixed while editing a value wider than the whole w
 		}))
 	]])
 	with_screen(function(screen)
+		type_keys("<F6>")
+		eq(child.lua_get("val()"), "!")
+		type_keys("<BS>")
 		local value = "abcdefgh" .. ("f"):rep(240) .. "0123456789"
 		type_keys(value)
 		screen:update(child)
@@ -809,7 +900,7 @@ T["scroll"]["keeps the window fixed while editing a value wider than the whole w
 		type_keys("<Esc>0")
 		screen:update(child)
 		eq(screen_lines(screen, 5)[3], "Search: │abcdefgh│ RESULTS")
-		type_keys("i!")
+		type_keys("i<F6>")
 		eq(child.lua_get("val()"), "!" .. value)
 		type_keys("<Esc>")
 		type_keys("<Esc>")
@@ -949,6 +1040,42 @@ T["focus"]["preserves zero-argument press callbacks for other elements"] = funct
 	run([[view:render(m.block({ "click", on_press = vim.cmd.nohlsearch }))]])
 	eq(child.lua_get("view:press()"), true)
 	eq(child.lua_get("view:click({ line = 1, wincol = 1 })"), true)
+end
+
+T["focus"]["keeps Escape mapped when a component unmounts during focus"] = function()
+	run([[
+		visible = m.signal(true)
+		local Comp = m.component(function()
+			m.use_key("<Esc>", function() error("unmounted binding") end)
+			return m.block("conditional")
+		end)
+		view:render(m.block({
+			m.input({ auto_focus = true }),
+			m.show(visible, function() return Comp() end),
+		}))
+		visible(false)
+		reactive.flush()
+	]])
+	type_keys("<Esc><Esc>")
+	eq(child.lua_get("view.focused_input == nil"), true)
+	eq(child.lua_get("vim.fn.maparg('<Esc>', 'n')"), "")
+end
+
+T["focus"]["waits for a hidden view and cleans up after a throwing ref"] = function()
+	run([[
+		hidden = Markup.window({ position = "float", show = false, width = 30, height = 5, enter = false })
+		later = Markup.view(hidden)
+		rendered = pcall(later.render, later, m.input({ ref = function() error("ref failed") end }))
+		remaining = #later.inputs + #later.commit_listeners + vim.tbl_count(later.handlers)
+		later:render(m.input({ auto_focus = true }))
+		before_show = later.focused_input ~= nil
+		hidden:show()
+		reactive.flush()
+	]])
+	eq(
+		child.lua_get("{ rendered, remaining, before_show, later.focused_input ~= nil }"),
+		{ false, 0, false, true }
+	)
 end
 
 T["focus"]["j and k leave a wrapped input only after its first or last display row"] = function()
@@ -1253,9 +1380,9 @@ T["concurrent"]["survives live timers and loaders on the SAME row and OTHER rows
 		run([[vim.wait(40, function() return ticks() >= 6 end, 5); reactive.flush()]])
 		screen:update(child)
 
-		local t = child.lua_get("ticks()")
-		local expected_frame = ({ "⠋", "⠙", "⠹", "⠸", "⠼", "⠴" })[(t % 6) + 1]
 		local row2 = screen_lines(screen, 4)[2]
+		local t = assert(tonumber(row2:match("#(%d+)$")))
+		local expected_frame = ({ "⠋", "⠙", "⠹", "⠸", "⠼", "⠴" })[(t % 6) + 1]
 		-- Input is width 10, "hello markup" (12 chars) in Normal mode at end shows "llo markup"
 		eq(row2, ("│llo markup│ %s #%d"):format(expected_frame, t))
 		eq(child.lua_get("val()"), "hello markup")
@@ -1424,7 +1551,8 @@ T["concurrent"]["cleanly exits edit mode with zero leaks on m.show hide, unmount
 	run([[view:destroy(); reactive.flush()]])
 	eq(child.fn.mode(), "n")
 	eq(child.lua_get("view.focused_input == nil"), true)
-	eq(child.lua_get("vim.bo[win.buf].modifiable"), false)
+	eq(child.lua_get("vim.bo[win.buf].modifiable"), true)
+	eq(child.lua_get("vim.fn.maparg('<CR>', 'n', false, true)"), vim.empty_dict())
 	eq(child.lua_get("vim.tbl_count(Markup.views)"), 0)
 	-- Verify no lingering markup_input augroup (nvim_get_autocmds errors when deleted)
 	eq(
@@ -1444,10 +1572,59 @@ T["concurrent"]["restores masked text when replacement paints the same row"] = f
 			return m.block("*****", { width = 5 })
 		end))
 	]])
-	eq(lines(), { "alpha" })
+	eq(lines(), { "*****" })
 	run([[visible(false); reactive.flush()]])
 	eq(child.lua_get("view.focused_input == nil"), true)
 	eq(lines(), { "*****" })
+end
+
+T["concurrent"]["moves live text when keyed inputs trade identical rendered rows"] = function()
+	run([[
+		ids, handles = m.signal({ "one", "two" }), {}
+		view:render(m.each(ids, function(item)
+			local name = item()
+			return m.input({ width = 4, value = "same-" .. name, ref = function(h) handles[name] = h end })
+		end))
+		handles.one.focus({ insert = false, cursor = 1 })
+		ids({ "two", "one" })
+		reactive.flush()
+	]])
+	eq(lines(), { "same", "same-one" })
+	eq(child.api.nvim_win_get_cursor(0), { 2, 1 })
+end
+
+T["concurrent"]["keeps queued keys pending while a moving Visual selection is repaired"] = function()
+	run([[
+		banner, val = m.signal(false), m.signal("abcd")
+		view:render(m.block({
+			m.show(banner, function() return m.block("above") end),
+			m.input({ value = val, auto_focus = true }),
+			m.block("below"),
+		}))
+	]])
+	type_keys("<Esc>0vl")
+	run([[
+		vim.api.nvim_feedkeys("d", "n", false)
+		banner(true)
+		reactive.flush()
+		pending = vim.fn.getchar(0)
+	]])
+	eq(child.lua_get("pending"), string.byte("d"))
+	type_keys("d")
+	eq(child.lua_get("val()"), "cd")
+	eq(lines(), { "above", "cd", "below" })
+end
+
+T["vim"]["preserves the caret and suffix after a multiline paste"] = function()
+	run([[
+		val = m.signal("abcd")
+		view:render(m.input({ value = val, auto_focus = true }))
+		vim.fn.setreg("a", "X\nY", "c")
+	]])
+	type_keys("<Home><Right><Right><C-r>a")
+	eq(child.lua_get("val()"), "abX Ycd")
+	type_keys("!")
+	eq(child.lua_get("val()"), "abX Y!cd")
 end
 
 T["concurrent"]["works alongside a real m.loader spinning on the same row and view:render replacement"] = function()

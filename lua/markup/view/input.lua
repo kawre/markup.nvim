@@ -12,11 +12,11 @@
 --- Known limitations of sharing a live-rendering view buffer:
 --- - Single-line inputs flatten newlines. Inputs with `white_space = "pre-wrap"`
 ---   edit in a window over the content box so wrapped screen lines stay inside it.
----   Older Neovim versions also need this window for very long single-line values.
+---   Masked inputs and very long single-line values on older Neovim also use it.
 --- - View buffers run with `undolevels = -1` so background frame renders never
 ---   grow undo history or let `u` undo unrelated view patches.
 --- - Password masking relies on `conceallevel = 2` / `concealcursor = "nvic"`
----   while focused; the underlying buffer temporarily holds the real text so
+---   while focused; the editor's scratch buffer holds the real text so
 ---   native Vim motions and operators work on it.
 
 local ffi = require("ffi")
@@ -82,8 +82,6 @@ local function utf8_len(text, offset)
 	return 1
 end
 
-local ZWJ = "\226\128\141"
-
 --- Splits `text` into display grapheme clusters with 0-indexed byte ranges.
 ---@param text string
 ---@return markup.input.cluster[]
@@ -106,34 +104,23 @@ local function split_clusters(text)
 		return clusters
 	end
 
-	local at = 1
-	local join_next = false
-	while at <= len do
-		local size = utf8_len(text, at)
-		if at + size - 1 > len then
-			size = 1
+	local ends = Markup.core.grapheme_ends(text)
+	if not ends then
+		ends = {}
+		for i = 1, len do
+			ends[i] = i
 		end
-		local ch = sub(text, at, at + size - 1)
-		local b0 = at - 1
-		local b1 = at + size - 1
-		at = at + size
-
-		local cw = size == 1 and byte(ch, 1) < 128 and 1 or protocol.char_width(ch)
-		local prev = clusters[#clusters]
-		if prev and (join_next or cw == 0) then
-			prev.text = prev.text .. ch
-			prev.byte_end = b1
-			prev.width = math.max(vim.fn.strdisplaywidth(prev.text), 1)
-			join_next = ch == ZWJ
-		else
-			clusters[#clusters + 1] = {
-				text = ch,
-				byte_start = b0,
-				byte_end = b1,
-				width = math.max(cw, 1),
-			}
-			join_next = ch == ZWJ
-		end
+	end
+	local start = 0
+	for i, finish in ipairs(ends) do
+		local grapheme = sub(text, start + 1, finish)
+		clusters[i] = {
+			text = grapheme,
+			byte_start = start,
+			byte_end = finish,
+			width = math.max(vim.fn.strdisplaywidth(grapheme), 1),
+		}
+		start = finish
 	end
 	return clusters
 end
@@ -264,10 +251,10 @@ local function slice_line_chunks(line, marks, from_cell, to_cell, pad_to)
 		local ch = sub(line, at, at + size - 1)
 		local cw = size == 1 and byte(ch, 1) < 128 and 1 or math.max(protocol.char_width(ch), 0)
 
-		if not start_byte and cell >= from_cell then
+		if cw > 0 and not start_byte and cell >= from_cell then
 			start_byte = at - 1
 		end
-		if cell >= to_cell then
+		if cw > 0 and cell >= to_cell then
 			end_byte = at - 1
 			break
 		end
@@ -280,9 +267,6 @@ local function slice_line_chunks(line, marks, from_cell, to_cell, pad_to)
 
 		cell = cell + cw
 		at = at + size
-		if not start_byte and cell >= from_cell then
-			start_byte = at - 1
-		end
 	end
 
 	start_byte = start_byte or len
@@ -383,7 +367,17 @@ local function save_and_map(saved, buf, mode, lhs, rhs, opts)
 		return vim.fn.maparg(lhs, mode, false, true)
 	end)
 	local prev = (type(existing) == "table" and existing.buffer == 1) and existing or nil
-	saved[#saved + 1] = { mode = mode, lhs = lhs, prev = prev }
+	local entry = { mode = mode, lhs = lhs, prev = prev }
+	saved[#saved + 1] = entry
+	if saved.view then
+		local id = mode .. " " .. lhs
+		local stack = saved.view.key_stacks[id]
+		entry.had_stack = stack ~= nil
+		entry.stack = stack or {}
+		saved.view.key_stacks[id] = entry.stack
+		-- Keep the component dispatcher registered while the input owns this key.
+		table.insert(entry.stack, entry)
+	end
 
 	local map_opts = vim.tbl_extend("force", {
 		buffer = buf,
@@ -395,15 +389,39 @@ end
 
 --- Removes focus-scoped buffer mappings and restores any prior buffer mappings.
 ---@param saved table[]
----@param buf integer
-local function restore_maps(saved, buf)
-	if not api.nvim_buf_is_valid(buf) then
-		return
-	end
+local function restore_maps(saved)
+	local buf = saved.buf
+	local valid = api.nvim_buf_is_valid(buf)
 	for i = #saved, 1, -1 do
 		local entry = saved[i]
-		pcall(vim.keymap.del, entry.mode, entry.lhs, { buffer = buf })
-		if entry.prev then
+		local view, stack = saved.view, entry.stack
+		local remove = true
+		if stack then
+			for j, item in ipairs(stack) do
+				if item == entry then
+					table.remove(stack, j)
+					break
+				end
+			end
+			if #stack == 0 then
+				view.key_stacks[entry.mode .. " " .. entry.lhs] = nil
+				if entry.had_stack then
+					view.win:unmap(entry.mode, entry.lhs)
+					entry.prev = nil
+					remove = false
+				end
+			elseif not entry.had_stack then
+				view.win:map(entry.mode, entry.lhs, function()
+					stack[#stack].fn()
+				end, stack[1].opts)
+				entry.prev = nil
+				remove = false
+			end
+		end
+		if remove and valid then
+			pcall(vim.keymap.del, entry.mode, entry.lhs, { buffer = buf })
+		end
+		if entry.prev and valid then
 			pcall(api.nvim_buf_call, buf, function()
 				vim.fn.mapset(entry.mode, false, entry.prev)
 			end)
@@ -470,7 +488,7 @@ end
 ---@field disposed boolean
 ---@field _internal_edit? boolean
 ---@field _blurring? boolean
----@field checked_tick? integer
+---@field buffer_changes? { first?: integer, last?: integer, all?: boolean }
 ---@field augroup? integer
 ---@field saved_maps? table[]
 ---@field saved_conceallevel? integer
@@ -496,15 +514,23 @@ end
 ---@return string?
 function Input:mask_char()
 	local mask = read_prop(self.props.mask)
-	if mask == true then
-		return "•"
-	elseif type(mask) == "string" and #mask > 0 then
-		return (first_grapheme(mask))
+	if type(mask) == "string" and #mask > 0 then
+		local glyph = first_grapheme(mask)
+		if
+			vim.fn.strchars(glyph) == 1
+			and vim.fn.strdisplaywidth(glyph) == 1
+			and not glyph:find("%c")
+		then
+			return glyph
+		end
+	elseif mask ~= true then
+		return nil
 	end
-	return nil
+	return vim.fn.strdisplaywidth("•") == 1 and "•" or "*"
 end
 
 function Input:normalize(text)
+	text = protocol.expand_tabs(text)
 	if self.wraps then
 		return (text:gsub("\r\n", "\n"):gsub("\r", "\n"))
 	end
@@ -631,8 +657,12 @@ function Input:editor_config()
 		return nil
 	end
 	local row = self.row - (info.topline - 1)
-	local col = self.content_x + info.textoff
-	local width = math.min(self.content_width, info.width - col)
+	local leftcol = api.nvim_win_call(parent, function()
+		return vim.fn.winsaveview().leftcol
+	end)
+	local start = self.content_x + info.textoff - leftcol
+	local col = math.max(info.textoff, start)
+	local width = math.min(start + self.content_width, info.width) - col
 	local height = math.min(self.wraps and self.content_height or 1, info.height - row)
 	if row < 0 or width <= 0 or height <= 0 then
 		return nil
@@ -690,6 +720,9 @@ end
 
 --- Legacy redraw wraps concealed columns along with the visible input row.
 function Input:needs_editor(text)
+	if type(self.props.mask) == "function" or self:mask_char() then
+		return true
+	end
 	if not legacy_conceal_wrap or #text == 0 then
 		return false
 	end
@@ -712,7 +745,7 @@ function Input:editor_cursor()
 	local cursor = api.nvim_win_get_cursor(self.edit_win)
 	local prefix = api.nvim_buf_get_lines(self.edit_buf, 0, cursor[1], false)
 	prefix[cursor[1]] = prefix[cursor[1]]:sub(1, cursor[2])
-	return #split_clusters(table.concat(prefix, "\n"))
+	return #split_clusters(self:normalize(table.concat(prefix, "\n")))
 end
 
 function Input:set_editor_cursor(pos)
@@ -731,7 +764,10 @@ end
 function Input:editor_position_at(row, col)
 	local screen = vim.fn.win_screenpos(self.edit_win)
 	local target_row = screen[1] + math.max(row - self.row, 0)
-	local target_col = screen[2] + math.max(col - self.content_x, 0)
+	local leftcol = api.nvim_win_call(self.view.win.win, function()
+		return vim.fn.winsaveview().leftcol
+	end)
+	local target_col = screen[2] + math.max(col - math.max(self.content_x, leftcol), 0)
 	local offset = 0
 	local last = 0
 	for lnum, line in ipairs(api.nvim_buf_get_lines(self.edit_buf, 0, -1, false)) do
@@ -967,16 +1003,15 @@ function Input:render_decorations()
 		})
 	end
 
-	if vis_start > 1 and clusters[vis_start] then
+	if vis_end < vis_start then
 		api.nvim_buf_set_extmark(buf, ns, self.row, 0, {
-			end_col = clusters[vis_start].byte_start,
+			end_col = #line,
 			conceal = "",
 			priority = 200,
 		})
-	elseif vis_end < vis_start then
-		-- Zero-width viewport: conceal everything.
+	elseif vis_start > 1 and clusters[vis_start] then
 		api.nvim_buf_set_extmark(buf, ns, self.row, 0, {
-			end_col = #line,
+			end_col = clusters[vis_start].byte_start,
 			conceal = "",
 			priority = 200,
 		})
@@ -1038,6 +1073,28 @@ function Input:render_decorations()
 	end
 end
 
+--- Tracks physical rows touched by native editing while the view buffer is live.
+function Input:track_buffer_changes(buf)
+	local changes = {}
+	self.buffer_changes = changes
+	api.nvim_buf_attach(buf, false, {
+		on_lines = function(_, _, _, first, old_last, new_last)
+			if self.buffer_changes ~= changes then
+				return true
+			end
+			if self._internal_edit then
+				if changes.first and old_last ~= new_last then
+					changes.all = true
+				end
+				return
+			end
+			changes.first = math.min(changes.first or first, first)
+			changes.last = math.max(changes.last or new_last, new_last)
+			changes.all = changes.all or old_last ~= new_last
+		end,
+	})
+end
+
 --- Restores surrounding view lines after an edit crosses the input row.
 ---@return string? recovered_value
 function Input:enforce_line_invariant()
@@ -1053,18 +1110,26 @@ function Input:enforce_line_invariant()
 	end
 	local cur_count = api.nvim_buf_line_count(buf)
 	local expected = #shadow
+	local changes = self.buffer_changes
+	local first = changes and changes.first
+	local last = changes and changes.last
+	if changes then
+		if changes.all then
+			first, last = 0, cur_count
+		end
+		changes.first, changes.last, changes.all = nil, nil, nil
+	end
 	if cur_count == expected then
-		local tick = api.nvim_buf_get_changedtick(buf)
-		if self.checked_tick ~= tick then
-			local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+		if first and (first ~= row or last ~= row + 1) then
+			local lines = api.nvim_buf_get_lines(buf, first, last, false)
 			self._internal_edit = true
-			for i, line in ipairs(lines) do
+			for offset, line in ipairs(lines) do
+				local i = first + offset
 				if i ~= row + 1 and line ~= shadow[i] then
 					api.nvim_buf_set_lines(buf, i - 1, i, false, { shadow[i] })
 				end
 			end
 			self._internal_edit = false
-			self.checked_tick = api.nvim_buf_get_changedtick(buf)
 		end
 		return nil
 	end
@@ -1077,11 +1142,17 @@ function Input:enforce_line_invariant()
 		local first = math.min(row, cur_count - 1)
 		local last = math.min(row + delta + 1, cur_count)
 		local inserted = api.nvim_buf_get_lines(buf, first, last, false)
-		local parts = {}
-		for _, part in ipairs(inserted) do
+		local cursor = api.nvim_win_get_cursor(win)
+		local parts, bytes, caret = {}, 0, nil
+		for i, part in ipairs(inserted) do
 			if #part > 0 then
+				bytes = bytes + (#parts > 0 and 1 or 0)
 				parts[#parts + 1] = part
 			end
+			if cursor[1] == first + i then
+				caret = bytes + math.min(cursor[2], #part)
+			end
+			bytes = bytes + #part
 		end
 		local joined = table.concat(parts, " ")
 		-- Restore all surrounding lines cleanly around `row` in case `O` inserted above.
@@ -1090,7 +1161,7 @@ function Input:enforce_line_invariant()
 			rebuilt[i] = i == row + 1 and joined or shadow[i]
 		end
 		api.nvim_buf_set_lines(buf, 0, -1, false, rebuilt)
-		pcall(api.nvim_win_set_cursor, win, { row + 1, math.min(#joined, #joined) })
+		pcall(api.nvim_win_set_cursor, win, { row + 1, caret or #joined })
 		self._internal_edit = false
 		return joined
 	else
@@ -1139,14 +1210,28 @@ function Input:limit_edit(text)
 	if #clusters <= max_len then
 		return text, false
 	end
-	local previous_length = #split_clusters(self.last_synced)
+	local previous = split_clusters(self.last_synced)
+	local previous_length = #previous
 	if previous_length >= max_len then
 		if #clusters < previous_length then
 			return text, false
 		end
 		return self.last_synced, true
 	end
-	return text:sub(1, max_len == 0 and 0 or clusters[max_len].byte_end), false
+	local prefix = 0
+	while prefix < previous_length and previous[prefix + 1].text == clusters[prefix + 1].text do
+		prefix = prefix + 1
+	end
+	local suffix = 0
+	while
+		suffix < previous_length - prefix
+		and previous[previous_length - suffix].text == clusters[#clusters - suffix].text
+	do
+		suffix = suffix + 1
+	end
+	local kept = clusters[max_len - suffix].byte_end
+	local tail = suffix > 0 and text:sub(clusters[#clusters - suffix + 1].byte_start + 1) or ""
+	return text:sub(1, kept) .. tail, false, kept
 end
 
 function Input:replace_editor_value(text, pos)
@@ -1170,9 +1255,12 @@ function Input:sync_editor()
 		return
 	end
 	local raw = self:editor_value()
-	local text = self:limit_edit(self:normalize(raw))
+	local text, _, caret = self:limit_edit(self:normalize(raw))
 	if text ~= raw then
-		self:replace_editor_value(text, self:editor_cursor())
+		self:replace_editor_value(
+			text,
+			caret and #split_clusters(text:sub(1, caret)) or self:editor_cursor()
+		)
 	end
 	if text ~= self.last_synced then
 		self.last_synced = text
@@ -1238,14 +1326,15 @@ function Input:sync_from_buffer()
 	end
 
 	local raw = api.nvim_buf_get_lines(buf, self.row, self.row + 1, false)[1] or ""
-	local final_text, reverted = self:limit_edit(self:normalize(raw))
+	local final_text, reverted, caret = self:limit_edit(self:normalize(raw))
 
 	if final_text ~= raw then
 		local cursor = api.nvim_win_get_cursor(win.win)
 		self._internal_edit = true
 		api.nvim_buf_set_lines(buf, self.row, self.row + 1, false, { final_text })
 		local col = reverted and math.min(self.last_cursor_byte or #final_text, #final_text)
-			or math.min(cursor[2], #final_text)
+			or caret
+			or math.min(#self:normalize(raw:sub(1, cursor[2])), #final_text)
 		pcall(api.nvim_win_set_cursor, win.win, { self.row + 1, col })
 		self._internal_edit = false
 	end
@@ -1542,7 +1631,7 @@ function Input:attach_focus_handlers()
 		})
 	end
 
-	local saved = {}
+	local saved = { buf = buf, view = not self.edit_win and self.view or nil }
 	self.saved_maps = saved
 
 	local function submit()
@@ -1653,6 +1742,16 @@ function Input:focus_editor(opts, transfer)
 		})
 	)
 	self.edit_buf, self.edit_win, self.edit_config = buf, editor, config
+	for _, mode in ipairs({ "n", "i", "v", "x", "s", "o" }) do
+		local maps = api.nvim_buf_get_keymap(self.view.win.buf, mode)
+		api.nvim_buf_call(buf, function()
+			for _, map in ipairs(maps) do
+				if not self.view.key_stacks[mode .. " " .. map.lhs] then
+					vim.fn.mapset(mode, false, map)
+				end
+			end
+		end)
+	end
 	local wo = vim.wo[editor]
 	wo.wrap, wo.linebreak, wo.breakindent = self.wraps, self.wraps, false
 	wo.showbreak = ""
@@ -1841,6 +1940,7 @@ function Input:focus(opts)
 	self.last_synced = current
 	self.view.focused_input = self
 	self.focused(true)
+	self:track_buffer_changes(buf)
 
 	-- Swap only this row to hold the live editable text.
 	self._internal_edit = true
@@ -1916,13 +2016,14 @@ function Input:blur(opts)
 		pcall(api.nvim_del_augroup_by_id, self.augroup)
 		self.augroup = nil
 	end
-	if self.saved_maps and (self.edit_buf or buf_valid) then
-		restore_maps(self.saved_maps, self.edit_buf or buf --[[@as integer]])
+	if self.saved_maps then
+		restore_maps(self.saved_maps)
 	end
 	self.saved_maps = nil
 
 	self.view.focused_input = nil
 	self.view.shadow_lines = nil
+	self.buffer_changes = nil
 
 	if buf_valid then
 		---@cast buf integer
@@ -1940,7 +2041,7 @@ function Input:blur(opts)
 		if m0 == "i" or m0 == "R" then
 			vim.cmd.stopinsert()
 		elseif m0 == "v" or m0 == "V" or m0 == "\22" then
-			api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+			vim.cmd.normal({ "\27", bang = true })
 		end
 	end
 
@@ -2125,6 +2226,7 @@ function M.mount(view, parent, before, props)
 
 	-- Track layout content width changes (responsive flex/grid/resize).
 	local prev_w
+	local autofocus = props.auto_focus
 	local unsubscribe_commit = view:on_commit(function()
 		if self.disposed then
 			return
@@ -2146,6 +2248,25 @@ function M.mount(view, parent, before, props)
 			if reactive.forced() then
 				reactive.flush()
 			end
+		end
+		if autofocus and view.win:valid() then
+			autofocus = false
+			self:focus()
+		end
+	end)
+
+	reactive.on_cleanup(function()
+		self.disposed = true
+		unsubscribe_commit()
+		view:set_handler(id, nil)
+		for i, other in ipairs(view.inputs) do
+			if other == self then
+				table.remove(view.inputs, i)
+				break
+			end
+		end
+		if view.focused_input == self then
+			self:blur({ unmounting = true })
 		end
 	end)
 
@@ -2351,30 +2472,6 @@ function M.mount(view, parent, before, props)
 		}
 		props.ref(handle)
 	end
-
-	-- Auto-focus after the initial commit lays out the box.
-	if props.auto_focus then
-		view:after_commit(function()
-			if not self.disposed and not self:is_disabled() then
-				self:focus()
-			end
-		end)
-	end
-
-	reactive.on_cleanup(function()
-		self.disposed = true
-		unsubscribe_commit()
-		view:set_handler(id, nil)
-		for i, other in ipairs(view.inputs) do
-			if other == self then
-				table.remove(view.inputs, i)
-				break
-			end
-		end
-		if view.focused_input == self then
-			self:blur({ unmounting = true })
-		end
-	end)
 end
 
 return M
