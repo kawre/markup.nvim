@@ -12,6 +12,9 @@ Fields:
 
 - `CONTEXT`: `string` - Context key that holds the view of the current component.
 - `RESIZE_MS`: `integer` - When Neovim last drew the screen. It draws once its queue of events runs dry, which a busy enough UI never lets happen: frames would keep coming and none would show. Views then ask for the screen themselves. How often a window being resized, as when dragging its edge, is laid out again: at once, then at most once in this many ms, and once more at the end.
+- `devtool`: `boolean?` - a view of the devkit's own, which `find` passes over
+- `images`: `table<integer, markup.view.image>` - by the id of their element
+- `owner`: `(markup.reactive.owner)?` - what the last `render` mounted
 
 ### markup.view:after_commit()
 
@@ -261,7 +264,7 @@ markup.view:set_hover_handler(id: integer, handler?: fun(hovered: boolean))
 ### markup.view:set_image()
 
 ```lua
-markup.view:set_image(id: integer, image?: { data: string, width: integer, height: integer })
+markup.view:set_image(id: integer, image?: markup.view.image)
 ```
 
 ### markup.view:snap_cursor()
@@ -319,6 +322,16 @@ markup.view:width()
 
 Width to lay out at, which hidden windows can only estimate.
 
+## markup.view.border_preset
+
+Source: `lua/markup/view/protocol.lua`
+
+Fields:
+
+- `chars`: `string` - top left, top, top right, right, bottom right, bottom, bottom left, left
+- `outside_background`: `boolean?` - drawn in the background outside the box, as a half border is
+- `sides`: `("bottom"|"left"|"right"|"top")[]?` - the sides it draws unless told, all by default
+
 ## markup.view.canvas
 
 Source: `lua/markup/view/canvas.lua`
@@ -348,7 +361,7 @@ Fields:
 - `border_sides`: `("bottom"|"left"|"right"|"top")[]?` - the sides to draw, all by default
 - `border_style`: `string?` - highlight of the border
 - `bottom`: `(integer|fun():integer)?`
-- `children`: `(markup.factory.element.children)?`
+- `children`: `(markup.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
 - `click`: `("double"|"single"|false)?` - which click of the mouse presses it, single by default
 - `column`: `(integer|fun():integer)?` - grid column to start in
 - `column_gap`: `(integer|fun():integer)?`
@@ -398,7 +411,7 @@ Fields:
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children
-- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one
+- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
 - `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
@@ -513,6 +526,10 @@ markup.view.fixed:new(parent: markup.view, spacer?: integer, content: any, style
 ```
 
 ```lua
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
 style:
    | false
 ```
@@ -555,9 +572,25 @@ function markup.view.fixed.winhighlight(parent: markup.view, style?: markup.fact
 ```
 
 ```lua
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
 style:
    | false
 ```
+
+## markup.view.image
+
+Source: `lua/markup/view/init.lua`
+
+Fields:
+
+- `at`: `string?` - where it was placed, to tell when it moved
+- `data`: `string` - the bytes of a PNG
+- `height`: `integer` - cells
+- `placed`: `integer?` - the backend's id for it while it shows
+- `width`: `integer` - cells
 
 ## markup.view.loader
 
@@ -566,7 +599,7 @@ Source: `lua/markup/view/components.lua`
 Fields:
 
 - `interval`: `integer?` - ms per frame
-- `name`: `string?` - one of `loaders`, a random one by default
+- `name`: `(markup.view.loader_name)?` - one of `loaders`, a random one by default
 - `pick`: `(markup.view.loader_pick)?` - which loaders the random one is drawn from
 - `style`: `string?`
 
@@ -580,13 +613,40 @@ Fields:
 - `interval`: `integer` - ms per frame
 - `nerd_font`: `true?` - needs a Nerd Font to show
 
+## markup.view.loader_name
+
+Source: `lua/markup/view/components.lua`
+
+```lua
+---@alias markup.view.loader_name
+---| "bloom"
+---| "bounce"
+---| "dots"
+---| "fill"
+---| "flip"
+---| "grow"
+---| "hourglass"
+---| "moon"
+---| "moon_alt"
+---| "orbit"
+---| "poppy"
+---| "pulse"
+---| "quadrant"
+---| "ripple"
+---| "sand"
+---| "shade"
+---| "snake"
+---| "sprout"
+---| "twinkle"
+```
+
 ## markup.view.loader_pick
 
 Source: `lua/markup/view/components.lua`
 
 Fields:
 
-- `names`: `string[]?` - only these loaders
+- `names`: `markup.view.loader_name[]?` - only these loaders
 - `nerd_font`: `boolean?` - true for only the loaders that need a Nerd Font, false for only those that do not
 - `width`: `integer?` - only the loaders this many cells wide
 

@@ -6,24 +6,24 @@ One file per topic. Every class with its fields and functions, the full
 signatures and types, from the LuaCATS annotations in `lua/`.
 
 - [elements.md](elements.md): require("markup"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.
-  Classes: `markup`, `markup.align`, `markup.border`, `markup.edges`, `markup.element`, `markup.element.typeof`, `markup.factory`, `markup.factory.element`, `markup.factory.element.children`, `markup.factory.element.children.dynamic`, `markup.factory.element.fragment.props`, `markup.factory.element.new`, `markup.factory.element.props`, `markup.factory.element.style`, `markup.justify`, `markup.length`, `markup.node.props`, `markup.track`
+  Classes: `markup`, `markup.align`, `markup.border`, `markup.edges`, `markup.element`, `markup.element.typeof`, `markup.factory`, `markup.factory.element`, `markup.factory.element.children`, `markup.factory.element.fragment.props`, `markup.factory.element.new`, `markup.factory.element.props`, `markup.factory.element.style`, `markup.justify`, `markup.length`, `markup.node.props`, `markup.track`
 - [reactive.md](reactive.md): Signals, memos, effects, owners and scopes: what makes a view update.
   Classes: `markup.reactive`, `markup.reactive.computation`, `markup.reactive.owner`
 - [view.md](view.md): `Markup.view`: drawing elements in a window, pressing, components, loaders and progress bars.
-  Classes: `markup.view`, `markup.view.canvas`, `markup.view.code`, `markup.view.components`, `markup.view.fixed`, `markup.view.loader`, `markup.view.loader_def`, `markup.view.loader_pick`, `markup.view.opts`, `markup.view.progress`
+  Classes: `markup.view`, `markup.view.border_preset`, `markup.view.canvas`, `markup.view.code`, `markup.view.components`, `markup.view.fixed`, `markup.view.image`, `markup.view.loader`, `markup.view.loader_def`, `markup.view.loader_name`, `markup.view.loader_pick`, `markup.view.opts`, `markup.view.progress`
 - [window.md](window.md): `Markup.window`: floats and splits, their options, backdrop and dimming, keys and events.
   Classes: `markup.window`, `markup.window.Action`, `markup.window.Action.fn`, `markup.window.Action.spec`, `markup.window.Backdrop`, `markup.window.config`, `markup.window.Dim`, `markup.window.Event`, `markup.window.Keys`
 - [animate.md](animate.md): `Markup.animate`: animated values, frames, the clock and easings.
-  Classes: `markup.animate`, `markup.animate.opts`, `markup.animation`, `markup.easing`
+  Classes: `markup.animate`, `markup.animate.opts`, `markup.animate.value_opts`, `markup.animation`, `markup.easing`
 - [picker.md](picker.md): `Markup.picker`: a fuzzy picker in a popup.
-  Classes: `markup.picker`, `markup.picker.core_opts`, `markup.picker.entry`, `markup.picker.instance`, `markup.picker.item`, `markup.picker.key`, `markup.picker.opts`, `markup.picker.render`, `markup.picker.row_context`, `markup.picker.span`
+  Classes: `markup.picker`, `markup.picker.core_opts`, `markup.picker.entry`, `markup.picker.found`, `markup.picker.instance`, `markup.picker.item`, `markup.picker.key`, `markup.picker.opts`, `markup.picker.render`, `markup.picker.row_context`, `markup.picker.span`
 - [image.md](image.md): Images in views, and the backends that draw them.
-  Classes: `markup.image`, `markup.image.backend`, `markup.image.frame`
+  Classes: `markup.image`, `markup.image.backend`, `markup.image.frame`, `markup.image.props`
 - [layout.md](layout.md): `Markup.layout`: windows arranged in boxes.
   Classes: `markup.layout`, `markup.layout.box`, `markup.layout.config`, `markup.layout.widget`, `markup.layout.window`
 - [misc.md](misc.md): Setup and config, commands, logging, lists and utilities.
-  Classes: `markup.canvas.context`, `markup.canvas.props`, `markup.cmd`, `markup.config`, `markup.list`, `markup.logger`, `markup.overflow`, `markup.util`
+  Classes: `markup.canvas.context`, `markup.canvas.props`, `markup.cmd`, `markup.config`, `markup.highlight`, `markup.list`, `markup.logger`, `markup.overflow`, `markup.signal`, `markup.slide.opts`, `markup.util`
 - [devkit.md](devkit.md): Tools for working on markup.nvim: the inspector, the stress test and the playground.
-  Classes: `markup.devkit`, `markup.devkit.part`, `markup.devkit.tree`, `markup.playground`, `markup.playground.opts`
+  Classes: `markup.devkit`, `markup.devkit.part`, `markup.devkit.stress.timer`, `markup.devkit.tree`, `markup.devkit.tree.option`, `markup.playground`, `markup.playground.opts`
 - [internals.md](internals.md): What the view, the engine and the object system use inside. Plugins built on markup.nvim do not need these.
-  Classes: `markup.core`, `markup.core.engine`, `markup.core.node`, `markup.global`, `markup.object`, `markup.object.type`, `markup.view.commands`, `markup.view.hl`, `markup.view.mount`, `markup.view.protocol`, `markup.view.stats`
+  Classes: `markup.core`, `markup.core.children`, `markup.core.engine`, `markup.core.node`, `markup.global`, `markup.object`, `markup.object.type`, `markup.view.commands`, `markup.view.hl`, `markup.view.mount`, `markup.view.protocol`, `markup.view.stats`

@@ -33,16 +33,35 @@ Source: `lua/markup/devkit/tree.lua`
 ---@alias markup.devkit.part [string, string?]
 ```
 
+## markup.devkit.stress.timer
+
+Source: `lua/markup/devkit/stress.lua`
+
+Fields:
+
+- `fn`: `fun()`
+- `ms`: `number|fun():number`
+- `stopped`: `boolean?`
+- `waited`: `number` - ms since it last ran
+
 ## markup.devkit.tree
 
 Source: `lua/markup/devkit/tree.lua`
 
 Fields:
 
+- `follow`: `boolean` - select the element under the view's cursor
 - `fps_steps`: `table` - Steps of the frame rate slider, the last one for no cap at all.
+- `geometry`: `boolean` - position and size on every row
+- `guides`: `boolean` - lines joining nested elements
+- `hl_names`: `boolean` - highlight groups on every row
+- `leftcol`: `integer?` - how far the marked window is scrolled sideways
+- `live`: `boolean` - refresh the tree as the view changes
+- `mark`: `boolean` - highlight the selected element in the view
 - `offsets`: `table<integer, integer>` - first child shown per parent
-- `options`: `{ key: string, label: string, desc: string, shortcut: string, default: boolean }[]` - What the options popup lists, in order.
+- `options`: `markup.devkit.tree.option[]` - What the options popup lists, in order.
 - `samples`: `{ at: number, ms: number }[]` - the last frames of the target, oldest first
+- `show_groups`: `boolean` - list the nodes components wrap content in
 - `stamps`: `table` - When each frame of the last second came, oldest at `first`. Separate from `samples`, which only keeps enough frames for the sparkline.
 - `timer`: `unknown` - Frames per second fall back to zero once the target goes quiet, which no commit would ever tell.
 
@@ -308,6 +327,20 @@ markup.devkit.tree:update_winbar()
 
 The tree's title, with the flags, stays put while the tree scrolls.
 
+## markup.devkit.tree.option
+
+Source: `lua/markup/devkit/tree.lua`
+
+Fields:
+
+- `default`: `boolean`
+- `desc`: `string`
+- `get`: `(fun():boolean)?` - for an option kept elsewhere, its value
+- `key`: `string`
+- `label`: `string`
+- `set`: `fun(enabled: boolean)?`
+- `shortcut`: `string?`
+
 ## markup.playground
 
 Source: `lua/markup/playground.lua`
@@ -340,7 +373,7 @@ Runs the playground file the tab shows.
 
 ```lua
 function markup.playground.stress_test()
-  -> unknown
+  -> markup.view
 ```
 
 Opens a view that keeps markup busy, with the inspector beside it.

@@ -15,7 +15,8 @@ Fields:
 ### markup.animated()
 
 ```lua
-function markup.animated(...any)
+function markup.animated(initial: number, defaults?: markup.animate.value_opts)
+  -> fun(target?: number, opts?: markup.animate.value_opts):number
 ```
 
 A number that animates towards the values written to it.
@@ -24,21 +25,22 @@ See: `markup.animate.value`
 ### markup.block()
 
 ```lua
-function markup.factory.element.block(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.block(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
 ### markup.call()
 
 ```lua
-function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style)
+function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
 ### markup.canvas()
 
 ```lua
-function markup.canvas(...any)
+function markup.canvas(props: markup.canvas.props)
+  -> markup.element
 ```
 
 A 2D cell surface drawn directly, independent of the layout engine.
@@ -63,8 +65,12 @@ See: `markup.view.components.code`
 ### markup.collapse()
 
 ```lua
-function markup.collapse(...any)
+function markup.collapse(when: fun():any, content: any, opts?: { duration: number })
+  -> markup.element
 ```
+
+Like `show`, but the height animates and hidden content unmounts afterwards.
+See: `markup.view.mount.collapse`
 
 ### markup.component()
 
@@ -86,7 +92,7 @@ to follow replacements and reorders while keeping row-local state.
 ### markup.flex()
 
 ```lua
-function markup.factory.element.flex(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.flex(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
@@ -100,7 +106,8 @@ function markup.factory.element.fragment(props?: markup.factory.element.fragment
 ### markup.frames()
 
 ```lua
-function markup.frames(...any)
+function markup.frames(values: <T>[], opts?: { interval: number })
+  -> fun():<T>
 ```
 
 Cycles through values, such as a loader.
@@ -109,7 +116,8 @@ See: `markup.animate.frames`
 ### markup.image()
 
 ```lua
-function markup.image(...any)
+function markup.image(props: markup.image.props)
+  -> markup.element
 ```
 
 An image, drawn over its box in the layout.
@@ -118,21 +126,22 @@ See: `markup.view.mount.image`
 ### markup.inblock()
 
 ```lua
-function markup.factory.element.inblock(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.inblock(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
 ### markup.inline()
 
 ```lua
-function markup.factory.element.inline(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.inline(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
 ### markup.loader()
 
 ```lua
-function markup.loader(...any)
+function markup.loader(props?: markup.view.loader)
+  -> markup.element
 ```
 
 An animated mark for work in progress, a random one unless named.
@@ -148,7 +157,8 @@ function markup.factory.element.newl()
 ### markup.progress()
 
 ```lua
-function markup.progress(...any)
+function markup.progress(props: markup.view.progress)
+  -> markup.element
 ```
 
 A bar with eighths of a cell of precision.
@@ -157,19 +167,27 @@ See: `markup.view.components.progress`
 ### markup.show()
 
 ```lua
-function markup.show(...any)
+function markup.show(when: fun():any, content: any, fallback?: any)
+  -> markup.element
 ```
+
+Renders `content` while `when()` is truthy, and `fallback` otherwise.
+See: `markup.view.mount.show`
 
 ### markup.slide()
 
 ```lua
-function markup.slide(...any)
+function markup.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: markup.slide.opts)
+  -> markup.element
 ```
+
+Shows the page for `key()`, sliding sideways whenever it changes.
+See: `markup.view.mount.slide`
 
 ### markup.text()
 
 ```lua
-function markup.factory.element.text(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.text(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
@@ -262,14 +280,14 @@ Source: `lua/markup/factory/element.lua`
 ### markup.factory.element.block()
 
 ```lua
-function markup.factory.element.block(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.block(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
 ### markup.factory.element.call()
 
 ```lua
-function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style)
+function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
@@ -290,7 +308,7 @@ function markup.factory.element.component(fn: fun(props?: <T>):any)
 ### markup.factory.element.flex()
 
 ```lua
-function markup.factory.element.flex(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.flex(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
@@ -304,14 +322,14 @@ function markup.factory.element.fragment(props?: markup.factory.element.fragment
 ### markup.factory.element.inblock()
 
 ```lua
-function markup.factory.element.inblock(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.inblock(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
 ### markup.factory.element.inline()
 
 ```lua
-function markup.factory.element.inline(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.inline(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
@@ -325,7 +343,7 @@ function markup.factory.element.newl()
 ### markup.factory.element.text()
 
 ```lua
-function markup.factory.element.text(props: markup.factory.element.props, style: markup.factory.element.style)
+function markup.factory.element.text(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
   -> markup.element
 ```
 
@@ -334,16 +352,8 @@ function markup.factory.element.text(props: markup.factory.element.props, style:
 Source: `lua/markup/factory/element.lua`
 
 ```lua
----@alias markup.factory.element.children number|string|table|markup.factory.element.children.dynamic
+---@alias markup.factory.element.children number|string|table|fun(): any
 ```
-
-## markup.factory.element.children.dynamic
-
-Source: `lua/markup/factory/element.lua`
-
-Fields:
-
-- `[number]`: `markup.factory.element.children`
 
 ## markup.factory.element.fragment.props
 
@@ -361,7 +371,7 @@ Source: `lua/markup/factory/element.lua`
 
 ```lua
 ---@alias markup.factory.element.new
----| fun(props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+---| fun(props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 ```
 
 ## markup.factory.element.props
@@ -379,8 +389,10 @@ Source: `lua/markup/factory/element.lua`
 
 Source: `lua/markup/factory/element.lua`
 
+highlight group, or attributes of one
+
 ```lua
----@alias markup.factory.element.style string|vim.api.keyset.highlight
+---@alias markup.factory.element.style string|markup.highlight
 ```
 
 ## markup.justify
@@ -419,7 +431,7 @@ Fields:
 - `border_sides`: `("bottom"|"left"|"right"|"top")[]?` - the sides to draw, all by default
 - `border_style`: `string?` - highlight of the border
 - `bottom`: `(integer|fun():integer)?`
-- `children`: `(markup.factory.element.children)?`
+- `children`: `(markup.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
 - `click`: `("double"|"single"|false)?` - which click of the mouse presses it, single by default
 - `column`: `(integer|fun():integer)?` - grid column to start in
 - `column_gap`: `(integer|fun():integer)?`
@@ -468,7 +480,7 @@ Fields:
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children
-- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one
+- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
 - `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`

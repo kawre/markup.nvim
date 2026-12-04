@@ -114,7 +114,7 @@ Fields:
 - `border_sides`: `("bottom"|"left"|"right"|"top")[]?` - the sides to draw, all by default
 - `border_style`: `string?` - highlight of the border
 - `bottom`: `(integer|fun():integer)?`
-- `children`: `(markup.factory.element.children)?`
+- `children`: `(markup.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
 - `click`: `("double"|"single"|false)?` - which click of the mouse presses it, single by default
 - `column`: `(integer|fun():integer)?` - grid column to start in
 - `column_gap`: `(integer|fun():integer)?`
@@ -165,7 +165,7 @@ Fields:
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children
-- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one
+- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
 - `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
@@ -235,6 +235,18 @@ function markup.config.supports(spec: string)
 
 Whether the installed markup.nvim release satisfies a vim.version.range spec.
 Can be called before loading the UI or the native engine.
+
+## markup.highlight
+
+Source: `lua/markup/factory/element.lua`
+
+Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+names `color` and `background` for `fg` and `bg`.
+
+Fields:
+
+- `background`: `(string|integer)?` - as `bg`
+- `color`: `(string|integer)?` - as `fg`
 
 ## markup.list
 
@@ -449,6 +461,27 @@ Source: `lua/markup/factory/element.lua`
 ```lua
 ---@alias markup.overflow "visible"|"hidden"|"clip"
 ```
+
+## markup.signal
+
+Source: `lua/markup/reactive.lua`
+
+```lua
+---@alias markup.signal fun(value?: T|fun(previous: T): T): T
+```
+
+## markup.slide.opts
+
+Source: `lua/markup/view/mount.lua`
+
+Shows the page for `key()`, sliding sideways whenever it changes. The page
+moving away unmounts once it is gone, and the cursor returns to where it was
+when coming back to a page.
+
+Fields:
+
+- `duration`: `number?` - ms the slide takes
+- `forward`: `(fun(from: any, to: any):boolean)?` - whether the new page comes in from the right, which it does by default
 
 ## markup.util
 
