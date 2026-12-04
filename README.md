@@ -10,7 +10,7 @@
 
 https://github.com/user-attachments/assets/be2f6420-1b1f-4ef8-a71d-b4596f9f40a3
 
-[Install](#installation) · [Build one with an AI agent](#build-one-with-an-ai-agent) · [A taste of the API](#a-taste-of-the-api) · [Docs](#docs)
+[Install](#-installation) · [Build one with an AI agent](#-build-one-with-an-ai-agent) · [A taste of the API](#-a-taste-of-the-api) · [Docs](#docs)
 
 </div>
 
@@ -20,13 +20,13 @@ https://github.com/user-attachments/assets/be2f6420-1b1f-4ef8-a71d-b4596f9f40a3
 > the [migration notes](skills/build/reference/migration.md) say what code
 > written for an older release has to change.
 
-## Hi, what is this?
+## 👋 Hi, what is this?
 
-markup.nvim lets you build real interfaces inside Neovim the way you would
-build a web page. You describe the UI as elements, such as blocks, text, flex
-rows and grids, with CSS-like props. A layout engine written in Rust lays them
-out and draws them into a buffer. When your data changes, only the parts that
-read it update.
+Ever wished building a Neovim UI felt like building a web page? That is the
+idea. You describe the interface as elements, such as blocks, text, flex rows
+and grids, give them CSS-like props, and a layout engine written in Rust lays
+them out and draws them into a buffer. When your data changes, only the parts
+that read it update. No redrawing by hand.
 
 It follows the CSS and HTML specs closely, so what you know from the web
 carries over. Boxes use the CSS box model, flexbox and grid lay out as they do
@@ -34,12 +34,12 @@ in a browser, vertical margins collapse, and `overflow`, `white-space` and
 `text-overflow` mean what they mean in CSS. The tests can compare views against
 Chromium, to keep it that way.
 
-Everything in the video above is built with it: a welcome dashboard with a
-Jira board behind it, a screen to review the changes an AI agent made, and a
-docker manager. It suits anything you would call a TUI: dashboards, git and
-docker panels, menus, pickers and popups.
+Everything in the video above is built with markup.nvim: a welcome dashboard
+with a Jira board behind it, a screen to review what an AI agent changed, and a
+docker manager. Dashboards, git and docker panels, menus, pickers, popups: if
+you would call it a TUI, you can build it.
 
-## What you get
+## ✨ What you get
 
 - **Layout you already know**: blocks, inline text, flexbox, grid, absolute and
   fixed positioning, padding, margin, borders and text wrapping, with exact
@@ -50,13 +50,13 @@ docker panels, menus, pickers and popups.
   animations, spinners, progress bars, slides, a canvas for drawing cell by
   cell, images and a fuzzy picker.
 - **A Rust engine**: layout, painting and diffing run natively, so it stays fast
-  with thousands of nodes, see [below](#written-in-rust-and-fast).
+  with thousands of nodes, see [below](#-written-in-rust-and-fast).
 - **A devkit**: an inspector that shows the element tree, box model and frame
   times of a view.
 - **Made for agents too**: a skill and an `llms.txt` that teach coding agents
-  the whole API, see [below](#build-one-with-an-ai-agent).
+  the whole API, see [below](#-build-one-with-an-ai-agent).
 
-## Written in Rust, and fast
+## ⚡ Written in Rust, and fast
 
 Under the Lua API, markup.nvim is a native engine written in Rust. Lua owns
 reactivity and everything that talks to Neovim. The engine keeps the tree of
@@ -81,11 +81,11 @@ nodes and writes about 1,400 buffer lines every frame in under 7 ms. A frame at
 depend on your machine, but the amount of work does not, so CI fails when a
 workload starts doing more of it.
 
-## Build one with an AI agent
+## 🤖 Build one with an AI agent
 
 markup.nvim comes with an [Agent Skill](https://agentskills.io) that teaches
-coding agents how to build UIs with it. Install it once, then describe what you
-want in your own words.
+coding agents how to build UIs with it. Install it once, then just say what you
+want, in your own words.
 
 For Claude Code, install it as a plugin. Run these inside Claude Code:
 
@@ -177,7 +177,7 @@ npx skills remove --global build  # take it out again
 
 Run `:checkhealth markup` to check them, and that the engine matches the plugin.
 
-## Installation
+## 📦 Installation
 
 The plugin runs `build.lua` on install and update. On a release it downloads
 the engine for your platform (Linux and macOS on x86_64 and arm64, Windows on
@@ -220,7 +220,7 @@ vim.pack.add({
 Run `nvim -l build.lua` in the plugin's directory after installing or updating
 it.
 
-## A taste of the API
+## 🧪 A taste of the API
 
 A counter with a button, in a floating window:
 
@@ -292,3 +292,8 @@ Coverage checks both the overall line coverage and the coverage of added or modi
 
 The video and the GIF above are recorded by `scripts/showcase`: run
 `scripts/showcase/record.sh` to make them again.
+
+## 💬 Say hi
+
+Found a bug, or built something you like with it? Open an issue or start a
+discussion, and show it off.
