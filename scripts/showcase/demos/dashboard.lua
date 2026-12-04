@@ -1,6 +1,6 @@
 -- Welcome dashboard: a bar of navigation buttons, each focused by its key,
 -- over tiles for recent projects, pull requests with CI and activity, and
--- today's agenda. Focusing a button lights up the tile it belongs to.
+-- today's agenda with your Jira sprint. Focusing a button lights up the tile it belongs to.
 --
 -- Keys: the letter on a button focuses it, h / l / <Tab> move the focus,
 -- <CR> opens the focused one.
@@ -198,14 +198,36 @@ local TODAY = {
 	{ "14:30", "Review #48", "Xyellow" },
 	{ "17:00", "Ship v0.9.0", "Xgreen" },
 }
-local TODOS = {
-	{ "Fix picker match", true },
-	{ "Write dashboard tests", false },
-	{ "Answer issue #61", false },
-	{ "Update the README GIF", true },
+-- Sample issues assigned to you in the current sprint.
+local JIRA = {
+	{ "MKP-142", "Nav buttons", "prog", "high" },
+	{ "MKP-138", "Picker row match", "review", "medium" },
+	{ "MKP-151", "Text run cache", "todo", "high" },
+	{ "MKP-133", "Font fallback", "todo", "low" },
+	{ "MKP-127", "Agent recipes", "done", "low" },
+}
+local JIRA_STATUS = {
+	prog = { " IN PROG ", "XJiraProg" },
+	review = { " REVIEW  ", "XJiraReview" },
+	todo = { " TO DO   ", "XJiraTodo" },
+	done = { " DONE    ", "XJiraDone" },
+}
+local PRIORITY = {
+	high = { ic(0xf062), "Xred" },
+	medium = { ic(0xf068), "Xyellow" },
+	low = { ic(0xf063), "Xblue" },
 }
 
-local function Today(card_props)
+local function jira_highlights()
+	local c = T.c
+	vim.api.nvim_set_hl(0, "XJiraProg", { fg = c.crust, bg = c.blue, bold = true })
+	vim.api.nvim_set_hl(0, "XJiraReview", { fg = c.crust, bg = c.mauve, bold = true })
+	vim.api.nvim_set_hl(0, "XJiraTodo", { fg = c.subtext, bg = c.surface1, bold = true })
+	vim.api.nvim_set_hl(0, "XJiraDone", { fg = c.crust, bg = c.green, bold = true })
+	vim.api.nvim_set_hl(0, "XJiraKey", { fg = c.sapphire, bold = true })
+end
+
+local function Today(card_props, sprint)
 	local agenda = {}
 	for _, t in ipairs(TODAY) do
 		agenda[#agenda + 1] = m.block({
@@ -214,25 +236,51 @@ local function Today(card_props)
 			m.inline(t[2], "Xtext"),
 		})
 	end
-	local todos = {}
-	for _, t in ipairs(TODOS) do
-		todos[#todos + 1] = m.block({
-			m.inline(
-				t[2] and (ic(0xf14a) .. "  ") or (ic(0xf096) .. "  "),
-				t[2] and "Xgreen" or "XMuted"
-			),
-			m.inline(t[1], t[2] and "XDone" or "Xtext"),
+	local issues = {}
+	for _, j in ipairs(JIRA) do
+		local status, prio = JIRA_STATUS[j[3]], PRIORITY[j[4]]
+		issues[#issues + 1] = m.flex({
+			gap = 1,
+			m.inline({ m.inline(prio[1] .. " ", prio[2]), m.inline(j[1], "XJiraKey") }),
+			m.block({
+				j[2],
+				style = j[3] == "done" and "XDone" or "Xtext",
+				grow = 1,
+				basis = 0,
+				white_space = "nowrap",
+				overflow_x = "hidden",
+				text_overflow = "…",
+			}),
+			m.inline(status[1], status[2]),
 		})
 	end
 	return T.card(m, "Today", ic(0xf073), "Xpeach", {
 		agenda,
-		m.newl(),
 		m.flex({
+			margin_top = 1,
 			justify = "between",
-			m.inline("Todo", "XCardTitle"),
-			m.inline("2 / 4 done", "XMuted"),
+			m.inline({
+				m.inline(ic(0xe75c) .. " ", "Xblue"),
+				m.inline("Jira", "XCardTitle"),
+				m.inline(" · Sprint 14", "XMuted"),
+			}),
+			m.inline("3 days left", "XMuted"),
 		}),
-		todos,
+		m.flex({
+			gap = 1,
+			m.progress({
+				value = function()
+					return sprint()
+				end,
+				width = 28,
+				style = "Xblue",
+				track = "XTrack",
+			}),
+			m.inline(function()
+				return ("%d%%"):format(math.floor(sprint() * 100 + 0.5))
+			end, "Xbblue"),
+		}),
+		m.block({ margin_top = 1, issues }),
 	}, card_props)
 end
 
@@ -327,6 +375,7 @@ end
 function M.open(opts)
 	opts = opts or {}
 	T.setup()
+	jira_highlights()
 	local view, win = T.screen({ snap = false, press_key = false })
 	local header = m.signal(0)
 	local cards = m.signal(0)
@@ -336,6 +385,7 @@ function M.open(opts)
 	local heat = heat_levels(17, 7)
 	local reveal = m.animated(0, { duration = 1400, easing = "out_cubic" })
 	local ms = m.animated(0, { duration = 900, easing = "out_cubic" })
+	local sprint = m.animated(0, { duration = 1400, easing = "out_cubic" })
 	local projects = M.projects(opts.real)
 
 	local function activate()
@@ -396,7 +446,9 @@ function M.open(opts)
 			tile(2, "prs", function(p)
 				return PullRequests(heat, reveal, p)
 			end),
-			tile(3, "today", Today),
+			tile(3, "today", function(p)
+				return Today(p, sprint)
+			end),
 		}),
 		m.show(
 			function()
@@ -453,6 +505,7 @@ function M.open(opts)
 	T.after(1000, function()
 		reveal(17)
 		ms(214)
+		sprint(0.62)
 	end)
 
 	local A = {}
