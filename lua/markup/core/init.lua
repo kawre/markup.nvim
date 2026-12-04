@@ -10,8 +10,12 @@
 ---@field visible_rect fun(self: markup.core.engine, id: integer): integer?, integer?, integer?, integer?, boolean?
 ---@field path_at fun(self: markup.core.engine, row: integer, col: integer): integer[]
 ---@field describe fun(self: markup.core.engine, id: integer): markup.core.node
----@field children fun(self: markup.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean): markup.core.node[]
+---@field children fun(self: markup.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean): markup.core.children
 ---@field child_position fun(self: markup.core.engine, id: integer, flatten: boolean): integer?
+
+---@class markup.core.children
+---@field [integer] markup.core.node
+---@field total integer children there are in all, past `limit` too
 
 ---@class markup.core.node
 ---@field id integer

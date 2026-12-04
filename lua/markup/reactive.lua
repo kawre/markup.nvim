@@ -140,7 +140,7 @@ local function reset(target)
 	end
 end
 
----@param target markup.reactive.owner
+---@param target markup.reactive.owner|markup.reactive.computation
 function M.dispose(target)
 	if target.disposed then
 		return
@@ -208,6 +208,11 @@ local function run(computation)
 end
 
 local signals = setmetatable({}, { __mode = "k" })
+
+--- A signal: called with nothing it reads the value, and with a value, or a
+--- function of the one before, it writes it. For declaring one, as in
+--- `local name = m.signal(nil) ---@type markup.signal<string?>`.
+---@alias markup.signal<T> fun(value?: T|fun(previous: T): T): T
 
 ---@generic T
 ---@param initial T
@@ -298,7 +303,7 @@ end
 --- effect disposes what it owns before each rerun, so `show` and `each` hang
 --- their contents off the owner around their effect.
 ---@generic T
----@param fn fun(owner: markup.reactive.owner): T
+---@param fn fun(owner: markup.reactive.owner): T?
 ---@param parent? markup.reactive.owner
 ---@return T, markup.reactive.owner
 function M.scope(fn, parent)
@@ -317,7 +322,7 @@ end
 
 --- Runs `fn` without subscribing to what it reads.
 ---@generic T
----@param fn fun(): T
+---@param fn fun(): T?
 ---@return T
 function M.untrack(fn)
 	local previous = observer

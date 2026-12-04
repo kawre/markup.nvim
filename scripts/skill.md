@@ -13,6 +13,59 @@ A Neovim plugin for building reactive UIs. You describe the UI as elements
 with CSS-like props. A layout engine in Rust lays them out and draws them into
 a buffer. Signals update only the parts that read them.
 
+## Before you build
+
+### 1. Check that `markup.nvim` is installed
+
+Before writing a UI, inspect the user's Neovim config files first
+(`vim.fn.stdpath("config")`, usually `~/.config/nvim` — check `init.lua` and
+`lua/plugins/`). Do this **before** running a headless Neovim command, because
+starting Neovim against a `lazy.nvim` config can auto-clone missing specs and
+write `lazy-lock.json`.
+
+If `markup.nvim` is **not** in their config:
+
+- Tell the user it is missing, offer to add it using whichever plugin manager
+  their config already uses, and **wait for confirmation before installing or
+  writing UI code**:
+  - **lazy.nvim**: `{ "kawre/markup.nvim", version = "*" }` (lazy.nvim runs
+    `build.lua` automatically to download the release engine).
+  - **vim.pack (Neovim 0.12+)**: add a `PackChanged` autocmd that runs
+    `vim.system({ "nvim", "-l", "build.lua" }, { cwd = ev.data.path }):wait()`
+    when `ev.data.spec.name == "markup.nvim"` and `ev.data.kind ~= "delete"`,
+    before `vim.pack.add({ { src = "https://github.com/kawre/markup.nvim", version = vim.version.range("*") } })`.
+  - **Other plugin managers**: add `kawre/markup.nvim` and run
+    `nvim -l build.lua` in the plugin directory.
+
+Once `markup.nvim` is configured, verify that both the plugin and its native
+engine load (without `-u NONE`, so plugins load):
+
+```sh
+nvim --headless -c 'lua local ok, err = pcall(function() require("markup"); require("markup.core") end); print(ok and "OK" or err)' -c q
+```
+
+If `markup` loads but `markup.core` fails, the native engine has not been
+fetched or built yet: tell the user to run `nvim -l build.lua` in the plugin
+directory (or `:Lazy build markup.nvim`) and check with `:checkhealth markup`.
+
+### 2. Decide where the UI files go
+
+Do not drop Neovim UI files into an unrelated project's working directory. Pick
+the directory from what the user is building:
+
+- **Personal Neovim UI** (dashboard, git/docker TUI, menu, launcher — even when
+  invoked from another repo): place the module in `<config>/lua/ui/<name>.lua`
+  (where `<config>` is `vim.fn.stdpath("config")`, usually `~/.config/nvim`;
+  follow an existing namespace like `lua/custom/` if the config already uses
+  one). Register a user command or keymap in `<config>/plugin/<name>.lua`
+  (auto-loaded by Neovim) or in the config's existing keymaps/lazy spec so the
+  user can open it right away.
+- **Neovim plugin repo** (the workspace is a plugin with `lua/<plugin>/`): place
+  UI modules under `lua/<plugin>/ui/<name>.lua` (matching the repo's layout)
+  and wire commands where the plugin defines them.
+- **One-off prototype** (only when the user explicitly asks for a standalone
+  script): write it where requested and show `:luafile <path>` to run it.
+
 ## Mental model
 
 ```
@@ -53,6 +106,16 @@ view:render(m.block({
 -- A click or <CR> presses the button.
 ```
 
+## Start from a recipe
+
+Do not assemble a UI from props one at a time. Find the pattern in
+`recipes.md` and change it: full-screen app, card with a title, list moved with
+keys, buttons focused with keys, toast, live data from a timer, pages that
+slide, a line that ends in an ellipsis, a border that lights up, a popup over a
+dimmed screen, an animated bar, and a script that checks a UI without a
+screen. Each is complete and runs as it is. `example.lua` is a whole app in one
+file: read it once before building one.
+
 ## Elements
 
 `m.<tag>(props, style?)` builds an element. `props` is a table: its list part
@@ -66,6 +129,7 @@ holds the children and its keys are props. Shorthands: `m.inline("text")`,
 | `m.button` | A block as wide as its content, interactive, pressed by `on_press` |
 | `m.flex` / `m.hflex` / `m.vflex` | Flexbox, row by default, `vflex` is a column |
 | `m.grid` | CSS grid, with `columns` and `rows` |
+| `m.code` | Code, colored by tree-sitter when given `lang` (`display = "block"` for a block) |
 | `m.newl` | An empty line |
 | `m.fragment` | Children without a box of their own |
 
@@ -91,6 +155,23 @@ Props (all of them are in `reference/elements.md` under `markup.node.props`):
   `on_hover(hovered)`, `interactive`, `snap`.
 - **Any prop can be a function**, re-read when the signals it reads change:
   `style = function() return active() and "Visual" or nil end`.
+- Props whose type in `reference/elements.md` has no `fun():` form do not take a
+  function: `display`, `click`, `overlay` and `position = "fixed"`.
+
+## Styles and layout
+
+- `style` is a highlight group name or a table such as `{ fg = "#ff0000" }`.
+  Prefer groups every colorscheme has (`Title`, `Comment`, `Visual`, `DiffAdd`).
+- A child's style adds to its parent's: a child that sets only `fg` keeps the
+  parent's `bg`; one that sets `bg` replaces it under its text.
+- A full-screen float is `width = 0, height = 0`: every column and the full
+  editor height (leaving the command line on Neovim 0.12+). Content taller than
+  the window is cut off at the bottom, so count rows; a border adds two rows
+  and two columns.
+- Reserve the size of what appears later with `m.show(when, content,
+  placeholder)`, so the layout does not jump.
+- Always render and inspect your UI headlessly after writing or changing it:
+  see *Verify and inspect your UI* below.
 
 ## Reactivity
 
@@ -130,8 +211,10 @@ view:render(m.block({
 - `m.each(list, render, { key = fn }?)` renders a keyed list and keeps the UI
   of items that stay. The render callback receives item and one-based index
   accessors. Read them in dynamic children or props to follow updates.
-- `m.collapse(when, content, opts?)` is like `show`, but the height animates.
-- `m.slide(key, render, opts?)` slides between pages as `key()` changes.
+- `m.collapse(when, content, { duration? }?)` is like `show`, but the height
+  animates (`duration` in ms).
+- `m.slide(key, render, { duration?, forward? }?)` slides between pages as
+  `key()` changes (`forward` is a boolean or `fun(from, to): boolean`).
 - `m.use_view()` gives the view of the current component, and
   `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
 - `m.provide` / `m.inject` pass values down without props.
@@ -148,18 +231,88 @@ local win = Markup.window({
 win:close()
 ```
 
-`position` (such as `"current"`, `"bottom"`) and `relative` make splits and
-windows relative to others. See `reference/window.md`.
+`position` (such as `"current"`, `"bottom"`, `"right"`) and `relative` make
+splits and windows relative to others. `Markup.window` also takes Neovim float
+options (`title`, `title_pos`, `footer`, `footer_pos`), `keys`, and
+`win:on(event, cb, opts)` (`{ buf = true }` scopes to the window's buffer;
+`{ win = true }` scopes `WinClosed` to catch `:q`/`:close`; omitting `opts`
+registers a global autocmd). Update options dynamically via `win.opts.*` +
+`win:update()`.
 
-## Animation, loaders, images, picker
+For multi-window layouts, call `Markup.layout({ wins = { ... }, layout = { ... } })`
+and then `layout:show()` (and destroy every view before `layout:close()`).
+`markup.overflow` has no `"scroll"` value: to scroll a long log or list
+natively with `j`/`k`/`G`/`gg`, render it in its own `Markup.window`. See
+`reference/window.md` and `reference/layout.md`.
+
+## Animation, loaders, canvas, images, picker
 
 - `m.animated(value, opts)` is a number that animates towards each value
-  written to it. `m.frames(list, opts)` cycles through values.
-- `m.loader(props)` is a spinner, `m.progress(props)` is a bar.
-- `m.image({ data = png_bytes, width = 20 })` draws an image over its box.
+  written to it. `m.frames(list, opts)` cycles through values. Create both
+  inside `m.component` so they dispose automatically on `view:destroy()`.
+- `m.loader(props)` is a spinner (`name`: `"dots"`, `"bounce"`, `"pulse"`,
+  `"orbit"`, `"ripple"`, `"shade"`, `"snake"`, `"hourglass"`, `"moon"`,
+  `"moon_alt"`, `"bloom"`, `"fill"`, `"flip"`, `"grow"`, `"poppy"`,
+  `"quadrant"`, `"sand"`, `"sprout"`, `"twinkle"`), `m.progress(props)` is a
+  bar.
+- `m.canvas({ width, height, display = "block", draw = function(ctx) ... end })`
+  draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
+  `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`
+  defaults to `"inline"`**: pass `display = "block"` for a block surface. See
+  `reference/misc.md` (`markup.canvas.props` / `markup.canvas.context`).
+- `m.image({ data = png_bytes, width = 20, height?, alt? })` draws an image
+  over its box; `alt` (string, function or element) renders when terminal image
+  support is unavailable.
 - `Markup.picker({ title, items = { { label, value } }, on_select })` is a
   fuzzy picker.
 - `Markup.animate.set_fps(n)` changes the frame rate (60 by default).
+
+## Verify and inspect your UI
+
+Always test and visually inspect a UI after writing or editing it — do not
+hand back code you have not rendered. Because markup.nvim draws into real
+Neovim buffers, you can inspect the exact rendered frame, highlights and key
+interactions headlessly:
+
+```sh
+# Against the user's Neovim config (loads lazy.nvim / vim.pack and lua/ui/*):
+nvim --headless -c 'luafile /tmp/check_ui.lua' -c 'qa!'
+```
+
+Do not pass `nvim -l` or `-u NONE` when testing a UI in the user's config, as
+those skip plugins. (Inside a plugin repo without user config, use
+`nvim --headless -u NONE --cmd 'set rtp+=.' -c 'luafile /tmp/check_ui.lua' -c 'qa!'`.)
+
+In the check script (see the full helper in `recipes.md`, last recipe):
+
+1. **Size the screen first:** set `vim.o.columns, vim.o.lines = 100, 30` before
+   opening the UI (and check a smaller size like `80, 24` for full-screen apps).
+2. **Dump every open view line by line:** call `require("markup.reactive").flush()`,
+   loop over `for view in pairs(Markup.views)`, and print `w x h` plus every
+   line of `vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)`. Read the
+   printed frame to check borders, alignment, padding, spacing and truncation.
+3. **Catch clipping and overflow:** check `#lines > h` (rows cut off at the
+   bottom) and `vim.fn.strdisplaywidth(line) > w` (lines overflowing right).
+4. **Inspect highlights:** read `view:highlights()` — each entry is
+   `{ id, row, col, { end_col, hl_group } }` (0-based) — and check that
+   selection (`Visual`), titles, borders and status styles land on the right
+   text.
+5. **Drive interactions:** send keys with
+   `vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("j<CR>", true, false, true), "tx", false)`,
+   flush and dump again. Use `vim.wait(ms, function() return false end)` to
+   check timers, toasts or animations. In headless `-c 'luafile ...'` scripts,
+   `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
+   `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
+   (or `view:snap_cursor()` / `view:update_hover()`), and test clicks with
+   `view:click({ winid = win.win, line = row, column = col }, "single" | "double")`.
+6. **Verify cleanup:** send the close key (such as `q`), then check that no
+   `Markup.views` remain open, `Markup.animate.count() == 0`, and no `vim.uv`
+   timers leaked. If the UI used `m.loader` or `m.animated`, wait one frame
+   (`vim.wait(30, function() return false end)`) before counting `vim.uv`
+   timers, since the shared animation clock closes itself on its next tick.
+
+For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
+`Markup.devkit.inspect()`) opens the live element tree and box model inspector.
 
 ## Pitfalls
 
@@ -173,6 +326,9 @@ windows relative to others. See `reference/window.md`.
   text where its width is cut off: give `white_space = "nowrap"` and
   `overflow_x = "hidden"`, or `"clip"` for a box whose width is fixed.
   `hidden` on either axis cuts off both and lets a flex item shrink.
+- **`m.code({ lang = ... })` needs a tree-sitter parser for `lang`.** Without
+  one installed on the runtimepath, it falls back silently to plain text in the
+  `MarkupCode` style.
 - **The API changes between releases** before 1.0. When code written for
   another version does not work, `reference/migration.md` lists the breaking
   changes of each release.
@@ -183,6 +339,34 @@ windows relative to others. See `reference/window.md`.
 - **The engine must be built** (`cargo build --release`). `:checkhealth markup`
   reports whether it loads.
 - Neovim 0.10 or newer.
+- **Closing a window does not stop its view.** Timers and `m.on_cleanup`
+  callbacks keep running, and `view:unmount()` alone leaves the view registered
+  in `Markup.views`: call `view:destroy()`, then `win:close()`.
+- **`m.each` rows keep what they were made with.** Read `item()` inside a
+  function child, or a row shows its first value after the item changes.
+- **`nowrap` text pushes the rest of its row out.** Give its box
+  `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`. In a
+  nested flex layout (such as a card in a two-column row), give the outer flex
+  item `min_width = 0` (or `overflow_x = "hidden"`) too.
+- **`width = "full"` plus horizontal `padding` overflows its container.**
+  Because `width` is `content-box`, `m.button({ width = "full", padding = { 0, 1 } })`
+  bleeds onto a parent's right border. Use `m.block` with default `width = "auto"`
+  for padded full-width rows.
+- **`m.slide` lays out pages at full window width (`view:columns()`).** Put
+  horizontal `padding` and `border` inside `m.slide`'s render callback rather
+  than on a parent box around it, or the right edge of every page is clipped.
+- **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
+  them in `vim.schedule_wrap` before writing a signal.
+- **`snap = true` starts at `(1, 0)` until the first `CursorMoved`.** Call
+  `view:snap_cursor()` (and `view:update_hover()` if using `on_hover`) inside
+  `view:after_commit(...)` when you want focus on the first button on open.
+- **`m.<unknown>` creates an element constructor.** Reactive helpers not on
+  `m` (such as `scope` and `dispose`) live on `require("markup.reactive")` —
+  calling `m.scope(...)` silently builds a `<scope>` element.
+- **`position = "absolute"` uses the border box as its origin.** Inside a
+  bordered `position = "relative"` parent, `top = 0` sits on the top border row
+  (use `top = 1` for inside the border). `overlay = true` is for
+  `position = "fixed"`; `position = "absolute"` + `z` layers inside the buffer.
 
 ## Reference
 
@@ -192,6 +376,8 @@ with its full signature. Read only the file for what you are working on;
 
 | File | What is in it |
 | --- | --- |
+| `recipes.md` | complete, tested patterns for the UIs asked for most |
+| `example.lua` | a whole app in one file |
 | `reference/elements.md` | `require("markup")`, element constructors, every prop and its type |
 | `reference/reactive.md` | signals, memos, effects, owners |
 | `reference/view.md` | `Markup.view`, components, loaders, progress |

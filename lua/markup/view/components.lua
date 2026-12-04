@@ -17,22 +17,29 @@ end
 
 ---@class markup.view.progress
 ---@field value number|fun(): number from 0 to 1
----@field width integer
----@field style? string color of the bar
----@field track? string background behind it
+---@field width integer|fun(): integer
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style? color of the bar
+---@field track? markup.factory.element.style|fun(): markup.factory.element.style? background behind it
 
 --- A bar that shows fractions of a cell, so it can move smoothly.
 ---@param props markup.view.progress
 function M.progress(props)
 	local m = require("markup")
-	local value = props.value
+	local value, width = props.value, props.width
 
 	return m.inline({
 		style = props.track,
-		width = props.width,
+		width = width,
 		m.inline(function()
-			local current = type(value) == "function" and value() or value
-			return M.bar(current, props.width)
+			local current = value
+			if type(current) == "function" then
+				current = current()
+			end
+			local cells = width
+			if type(cells) == "function" then
+				cells = cells()
+			end
+			return M.bar(current, cells)
 		end, props.style),
 	})
 end
@@ -243,10 +250,32 @@ function M.loader_width(loader)
 	return width
 end
 
+--- Names of `loaders`. A test keeps this list in step with them.
+---@alias markup.view.loader_name
+---| "bloom"
+---| "bounce"
+---| "dots"
+---| "fill"
+---| "flip"
+---| "grow"
+---| "hourglass"
+---| "moon"
+---| "moon_alt"
+---| "orbit"
+---| "poppy"
+---| "pulse"
+---| "quadrant"
+---| "ripple"
+---| "sand"
+---| "shade"
+---| "snake"
+---| "sprout"
+---| "twinkle"
+
 ---@class markup.view.loader_pick
 ---@field nerd_font? boolean true for only the loaders that need a Nerd Font, false for only those that do not
 ---@field width? integer only the loaders this many cells wide
----@field names? string[] only these loaders
+---@field names? markup.view.loader_name[] only these loaders
 
 --- Names of the loaders, in a stable order: all of them, or those `pick`
 --- allows.
@@ -273,9 +302,9 @@ function M.loader_names(pick)
 end
 
 ---@class markup.view.loader
----@field name? string one of `loaders`, a random one by default
+---@field name? markup.view.loader_name one of `loaders`, a random one by default
 ---@field pick? markup.view.loader_pick which loaders the random one is drawn from
----@field style? string
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style?
 ---@field interval? integer ms per frame
 
 local Loader
@@ -300,6 +329,140 @@ function M.loader(props)
 		end)
 
 	return Loader(props or {})
+end
+
+--- Highlights of `text` as tree-sitter colors it in a buffer: runs of
+--- `{ text, group }` in order, `group` nil where nothing is captured. Languages
+--- injected into it, such as a query in a string, get their own colors. With
+--- no parser for `lang`, one run of the whole text.
+---@param text string
+---@param lang string a tree-sitter language, or a filetype that maps to one
+---@return { [1]: string, [2]: string? }[]
+function M.highlight(text, lang)
+	if text == "" then
+		return {}
+	end
+	lang = vim.treesitter.language.get_lang(lang) or lang
+	local ok, parser = pcall(vim.treesitter.get_string_parser, text, lang)
+	if not ok or not parser then
+		return { { text } }
+	end
+	parser:parse(true)
+
+	-- The group of each byte, and the priority it came with. A later capture of
+	-- the same priority wins, as it does in a buffer, and an injected
+	-- language is visited after the one it is in.
+	local groups, priorities = {}, {}
+	parser:for_each_tree(function(tree, ltree)
+		local query = vim.treesitter.query.get(ltree:lang(), "highlights")
+		if not query then
+			return
+		end
+		local suffix = "." .. ltree:lang()
+		for id, node, metadata in query:iter_captures(tree:root(), text) do
+			local name = query.captures[id]
+			if
+				not name:match("^_")
+				and name ~= "spell"
+				and name ~= "nospell"
+				and name ~= "conceal"
+			then
+				local group = "@" .. name .. suffix
+				local priority = tonumber(
+					metadata.priority or (metadata[id] and metadata[id].priority)
+				) or 100
+				local _, _, start, _, _, stop = node:range(true)
+				for byte = start + 1, stop do
+					if priority >= (priorities[byte] or 0) then
+						groups[byte], priorities[byte] = group, priority
+					end
+				end
+			end
+		end
+	end)
+
+	local runs = {}
+	local from = 1
+	for byte = 2, #text + 1 do
+		if byte > #text or groups[byte] ~= groups[from] then
+			runs[#runs + 1] = { text:sub(from, byte - 1), groups[from] }
+			from = byte
+		end
+	end
+	return runs
+end
+
+---@class markup.view.code: markup.node.props
+---@field lang? string tree-sitter language or filetype to color the code as, none for plain `code`
+---@field [integer] string|fun(): string the code
+
+local function code_text(children)
+	if type(children) == "table" then
+		return table.concat(vim.tbl_map(tostring, children))
+	end
+	return tostring(children or "")
+end
+
+--- Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+--- buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+--- `display = "block"` for a block of code. Without a `lang`, or a parser for
+--- it, plain text in the `code` style.
+---@param props markup.view.code|string|fun(): string
+---@param style? markup.factory.element.style
+function M.code(props, style)
+	local m = require("markup")
+	local defaults = require("markup.view.defaults")
+
+	if type(props) ~= "table" or getmetatable(props) then
+		props = { props }
+	end
+
+	local outer = {}
+	local children = props.children
+	local positional = {}
+	for key, value in pairs(props) do
+		if type(key) == "number" then
+			positional[#positional + 1] = key
+		elseif key ~= "lang" and key ~= "children" then
+			outer[key] = value
+		end
+	end
+	if children == nil then
+		table.sort(positional)
+		children = {}
+		for i, key in ipairs(positional) do
+			children[i] = props[key]
+		end
+		if #children == 1 then
+			children = children[1]
+		end
+	end
+	outer.style = style or outer.style
+	if outer.style == nil then
+		outer.style = defaults.code
+	end
+
+	local lang = props.lang
+	local function render(text)
+		if not lang then
+			return text
+		end
+		local spans = {}
+		for i, run in ipairs(M.highlight(text, lang)) do
+			spans[i] = run[2] and m.inline(run[1], run[2]) or run[1]
+		end
+		return m.fragment({ children = spans })
+	end
+
+	if type(children) == "function" then
+		outer.children = function()
+			return render(code_text(children()))
+		end
+	else
+		outer.children = render(code_text(children))
+	end
+
+	return m.inline(outer)
 end
 
 -- The names from before there were loaders that do not spin, kept for the
