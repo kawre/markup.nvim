@@ -51,8 +51,9 @@ you would call it a TUI, you can build it.
   cell, images and a fuzzy picker.
 - **A Rust engine**: layout, painting and diffing run natively, so it stays fast
   with thousands of nodes, see [below](#-written-in-rust-and-fast).
-- **A devkit**: an inspector that shows the element tree, box model and frame
-  times of a view.
+- **A devkit**: `:Markup inspect` opens an inspector that shows the element
+  tree, box model and frame times of a view, and `:Markup playground` runs your
+  code as you save it.
 - **Made for agents too**: a skill and an `llms.txt` that teach coding agents
   the whole API, see [below](#-build-one-with-an-ai-agent).
 
@@ -247,6 +248,10 @@ takes the place of `Markup.playground.preview`.
 A click or `<CR>` presses the button. Pass `press_key` to the view to press with
 other keys, as in `Markup.view(win, { press_key = { "<CR>", "<Space>" } })`, or
 `false` to bind none.
+
+Run `:Markup inspect` with a view in the window to open the inspector. It shows
+the element tree, the box model of what you pick and the frame times, so you
+can see why something is laid out the way it is.
 
 ## Docs
 
