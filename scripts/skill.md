@@ -13,6 +13,52 @@ A Neovim plugin for building reactive UIs. You describe the UI as elements
 with CSS-like props. A layout engine in Rust lays them out and draws them into
 a buffer. Signals update only the parts that read them.
 
+## Before you build
+
+### 1. Check that `markup.nvim` is installed
+
+Before writing a UI, check the user's Neovim config (`vim.fn.stdpath("config")`,
+usually `~/.config/nvim`) for `markup.nvim`, or probe Neovim directly (without
+`-u NONE`, so plugins load):
+
+```sh
+nvim --headless -c 'lua local ok, err = pcall(function() require("markup"); require("markup.core") end); print(ok and "OK" or err)' -c q
+```
+
+If `markup.nvim` is not installed yet:
+
+- Tell the user it is missing and offer to add it to their Neovim config using
+  whichever plugin manager they already use:
+  - **lazy.nvim**: `{ "kawre/markup.nvim", version = "*" }` (lazy.nvim runs
+    `build.lua` automatically to download the release engine).
+  - **vim.pack (Neovim 0.12+)**: add a `PackChanged` autocmd that runs
+    `vim.system({ "nvim", "-l", "build.lua" }, { cwd = ev.data.path }):wait()`
+    when `ev.data.spec.name == "markup.nvim"` and `ev.data.kind ~= "delete"`,
+    before `vim.pack.add({ { src = "https://github.com/kawre/markup.nvim", version = vim.version.range("*") } })`.
+  - **Other plugin managers**: add `kawre/markup.nvim` and run
+    `nvim -l build.lua` in the plugin directory.
+- If `markup` loads but `markup.core` fails, the native engine has not been
+  fetched or built yet: tell the user to run `nvim -l build.lua` in the plugin
+  directory (or `:Lazy build markup.nvim`) and check with `:checkhealth markup`.
+
+### 2. Decide where the UI files go
+
+Do not drop Neovim UI files into an unrelated project's working directory. Pick
+the directory from what the user is building:
+
+- **Personal Neovim UI** (dashboard, git/docker TUI, menu, launcher — even when
+  invoked from another repo): place the module in `<config>/lua/ui/<name>.lua`
+  (where `<config>` is `vim.fn.stdpath("config")`, usually `~/.config/nvim`;
+  follow an existing namespace like `lua/custom/` if the config already uses
+  one). Register a user command or keymap in `<config>/plugin/<name>.lua`
+  (auto-loaded by Neovim) or in the config's existing keymaps/lazy spec so the
+  user can open it right away.
+- **Neovim plugin repo** (the workspace is a plugin with `lua/<plugin>/`): place
+  UI modules under `lua/<plugin>/ui/<name>.lua` (matching the repo's layout)
+  and wire commands where the plugin defines them.
+- **One-off prototype** (only when the user explicitly asks for a standalone
+  script): write it where requested and show `:luafile <path>` to run it.
+
 ## Mental model
 
 ```
