@@ -155,7 +155,14 @@ local function apply_props(view, id, tag, props)
 				end or direction(value))
 			end
 		elseif name == "columns" or name == "rows" then
-			view.commands:set_tracks(id, name, value)
+			if type(value) == "function" then
+				effect(function()
+					view.commands:set_tracks(id, name, value())
+					view:request_commit()
+				end)
+			else
+				view.commands:set_tracks(id, name, value)
+			end
 		elseif STYLE[name] then
 			bind_style(view, id, name, value)
 		end
@@ -659,7 +666,7 @@ function Image.mount(view, parent, before, props)
 end
 
 --- An image, as a box in the layout that it is drawn over.
----@param props { data: string|markup.image.frame[]|fun(): (string|markup.image.frame[])?, width?: integer|fun(): integer, height?: integer|fun(): integer, alt?: string }
+---@param props { data: string|markup.image.frame[]|(fun(): (string|markup.image.frame[])?), width?: integer|(fun(): integer), height?: integer|(fun(): integer), alt?: string|markup.element|(fun(): (string|markup.element)?) }
 --- `data` is the bytes of a PNG, or a list of frames that play in a loop like a
 --- GIF, or a function giving either once they are there. A missing height
 --- follows the proportions of the image.

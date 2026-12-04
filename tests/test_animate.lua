@@ -1146,4 +1146,51 @@ T["progress"]["keeps its width while empty"] = function()
 	eq(get("lines()"), { "    |" })
 end
 
+T["progress"]["follows a reactive width, style, and track, and cleans up on unmount"] = function()
+	run([[
+		base = reactive.stats().effects
+		width_runs = 0
+		value = m.signal(0.5)
+		width = m.signal(4)
+		bar_style = m.signal("Title")
+		track_style = m.signal("Comment")
+		view:render(m.block({
+			m.progress({
+				value = value,
+				width = function()
+					width_runs = width_runs + 1
+					return width()
+				end,
+				style = bar_style,
+				track = track_style,
+			}),
+			m.inline("|"),
+		}))
+	]])
+	eq(get("lines()"), { "██  |" })
+
+	run([[
+		width(8)
+		bar_style("WarningMsg")
+		track_style("LineNr")
+		reactive.flush()
+	]])
+	eq(get("lines()"), { "████    |" })
+	local groups = child.lua_get([[vim.tbl_map(function(mark)
+		return mark[4].hl_group
+	end, view:highlights())]])
+	eq(groups, { "LineNr", "WarningMsg" })
+
+	run([[
+		local before_unmount = width_runs
+		view:unmount()
+		width(2)
+		value(1)
+		reactive.flush()
+		after_unmount = width_runs - before_unmount
+	]])
+	eq(get("after_unmount"), 0)
+	eq(get("reactive.stats().effects"), get("base"))
+end
+
 return T

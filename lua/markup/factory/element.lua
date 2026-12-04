@@ -65,15 +65,15 @@ local Element = require("markup.element")
 ---@field shrink? number|fun(): number
 ---@field basis? markup.length|fun(): markup.length
 ---@field order? integer|fun(): integer
----@field columns? integer|markup.track[] grid columns, or how many equal ones
----@field rows? integer|markup.track[] grid rows, or how many equal ones
+---@field columns? integer|markup.track[]|fun(): (integer|markup.track[])? grid columns, or how many equal ones
+---@field rows? integer|markup.track[]|fun(): (integer|markup.track[])? grid rows, or how many equal ones
 ---@field auto_flow? "row"|"column"|fun(): "row"|"column"
 ---@field column? integer|fun(): integer grid column to start in
 ---@field row? integer|fun(): integer grid row to start in
 ---@field column_span? integer|fun(): integer
 ---@field row_span? integer|fun(): integer
 --- Position
----@field position? "static"|"relative"|"absolute"|"fixed" `fixed` pins the element above the view, in a float of its own
+---@field position? "static"|"relative"|"absolute"|"fixed"|fun(): ("static"|"relative"|"absolute")? `fixed` pins the element above the view, in a float of its own
 ---@field overlay? boolean with `fixed`, float over the content rather than pushing it down
 ---@field inset? markup.edges|fun(): markup.edges shorthand for `top`, `right`, `bottom` and `left`
 ---@field top? integer|fun(): integer
@@ -101,10 +101,10 @@ local Element = require("markup.element")
 ---| markup.node.props
 
 ---@alias markup.factory.element.new
----| fun(props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+---| fun(props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 
 ---@class markup.factory.element
----@overload fun(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style): markup.element
+---@overload fun(type: any, props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
 local M = Markup.singleton()
 
 local function resolve(props, style)
@@ -154,7 +154,7 @@ end
 
 ---@param type any
 ---@param props? markup.factory.element.props
----@param style? markup.factory.element.style
+---@param style? markup.factory.element.style|fun(): markup.factory.element.style?
 function M.call(type, props, style)
 	return Element.new(type, resolve(props, style))
 end
