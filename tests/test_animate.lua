@@ -958,6 +958,17 @@ T["loader"]["every frame of every loader is one cell"] = function()
 	eq(get("wide"), {})
 end
 
+T["loader"]["names in the loader_name type are the loaders there are"] = function()
+	-- The type is what completion offers for `name`, so it lists every loader.
+	local source = table.concat(vim.fn.readfile("lua/markup/view/components.lua"), "\n")
+	local alias = source:match("%-%-%-@alias markup%.view%.loader_name\n(.-)\n\n")
+	local names = {}
+	for name in alias:gmatch("%-%-%-| \"([%w_]+)\"") do
+		names[#names + 1] = name
+	end
+	eq(names, child.lua_get([[require("markup.view.components").loader_names()]]))
+end
+
 T["loader"]["the snake keeps its length all the way round"] = function()
 	run([[
 		frames = require("markup.view.components").loaders.snake.frames
@@ -1144,6 +1155,53 @@ end
 T["progress"]["keeps its width while empty"] = function()
 	run([[view:render(m.block({ m.progress({ value = 0, width = 4 }), m.inline("|") }))]])
 	eq(get("lines()"), { "    |" })
+end
+
+T["progress"]["follows a reactive width, style, and track, and cleans up on unmount"] = function()
+	run([[
+		base = reactive.stats().effects
+		width_runs = 0
+		value = m.signal(0.5)
+		width = m.signal(4)
+		bar_style = m.signal("Title")
+		track_style = m.signal("Comment")
+		view:render(m.block({
+			m.progress({
+				value = value,
+				width = function()
+					width_runs = width_runs + 1
+					return width()
+				end,
+				style = bar_style,
+				track = track_style,
+			}),
+			m.inline("|"),
+		}))
+	]])
+	eq(get("lines()"), { "██  |" })
+
+	run([[
+		width(8)
+		bar_style("WarningMsg")
+		track_style("LineNr")
+		reactive.flush()
+	]])
+	eq(get("lines()"), { "████    |" })
+	local groups = child.lua_get([[vim.tbl_map(function(mark)
+		return mark[4].hl_group
+	end, view:highlights())]])
+	eq(groups, { "LineNr", "WarningMsg" })
+
+	run([[
+		local before_unmount = width_runs
+		view:unmount()
+		width(2)
+		value(1)
+		reactive.flush()
+		after_unmount = width_runs - before_unmount
+	]])
+	eq(get("after_unmount"), 0)
+	eq(get("reactive.stats().effects"), get("base"))
 end
 
 return T

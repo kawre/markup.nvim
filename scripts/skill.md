@@ -129,6 +129,7 @@ holds the children and its keys are props. Shorthands: `m.inline("text")`,
 | `m.button` | A block as wide as its content, interactive, pressed by `on_press` |
 | `m.flex` / `m.hflex` / `m.vflex` | Flexbox, row by default, `vflex` is a column |
 | `m.grid` | CSS grid, with `columns` and `rows` |
+| `m.code` | Code, colored by tree-sitter when given `lang` (`display = "block"` for a block) |
 | `m.newl` | An empty line |
 | `m.fragment` | Children without a box of their own |
 
@@ -327,6 +328,9 @@ For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
   text where its width is cut off: give `white_space = "nowrap"` and
   `overflow_x = "hidden"`, or `"clip"` for a box whose width is fixed.
   `hidden` on either axis cuts off both and lets a flex item shrink.
+- **`m.code({ lang = ... })` needs a tree-sitter parser for `lang`.** Without
+  one installed on the runtimepath, it falls back silently to plain text in the
+  `MarkupCode` style.
 - **The API changes between releases** before 1.0. When code written for
   another version does not work, `reference/migration.md` lists the breaking
   changes of each release.

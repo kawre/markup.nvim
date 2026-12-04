@@ -778,8 +778,9 @@ function M:_keymap_set(spec)
 	opts[1] = nil
 	opts[2] = nil
 	opts.mode = nil
+	-- `buffer`, not `buf`, which only Neovim 0.13 and later know.
 	---@diagnostic disable-next-line: cast-type-mismatch
-	---@cast opts vim.keymap.set.Opts
+	---@cast opts vim.keymap.set.Opts|{ buffer?: integer }
 	opts.buffer = self.buf
 	opts.nowait = true
 	local rhs = spec[2]

@@ -1110,7 +1110,139 @@ T["grid"]["rejects bad tracks"] = function()
 	end, "invalid grid track")
 end
 
+T["grid"]["updates reactive columns and cleans up on unmount"] = function()
+	run([[
+		base = reactive.stats().effects
+		runs = 0
+		cols = m.signal({ 3, 3 })
+		view:render(m.grid({
+			width = 9,
+			columns = function()
+				runs = runs + 1
+				return cols()
+			end,
+			m.block("a"), m.block("b"), m.block("c"), m.block("d"),
+		}))
+	]])
+	eq(lines(), { "a  b", "c  d" })
+	eq(child.lua_get("runs"), 1)
+
+	-- Switch to integer column count.
+	run([[
+		cols(3)
+		reactive.flush()
+	]])
+	eq(lines(), { "a  b  c", "d" })
+	eq(child.lua_get("runs"), 2)
+
+	-- Clearing explicit tracks with nil collapses back to a single implicit column.
+	run([[
+		cols(nil)
+		reactive.flush()
+	]])
+	eq(lines(), { "a", "b", "c", "d" })
+
+	-- Unmounting disposes the reactive tracks effect.
+	run([[
+		view:unmount()
+		cols({ 2, 2 })
+		reactive.flush()
+	]])
+	eq(child.lua_get("runs"), 3)
+	eq(child.lua_get("reactive.stats().effects"), child.lua_get("base"))
+end
+
+T["grid"]["updates reactive rows and cleans up on unmount"] = function()
+	run([[
+		base = reactive.stats().effects
+		runs = 0
+		rows = m.signal({ 2, 1 })
+		view:render(m.grid({
+			columns = { 3 },
+			rows = function()
+				runs = runs + 1
+				return rows()
+			end,
+			m.block("a"), m.block("b"),
+		}))
+	]])
+	eq(lines(), { "a", "", "b" })
+	eq(child.lua_get("runs"), 1)
+
+	run([[
+		rows({ 1, 2 })
+		reactive.flush()
+	]])
+	eq(lines(), { "a", "b", "" })
+	eq(child.lua_get("runs"), 2)
+
+	run([[
+		rows(nil)
+		reactive.flush()
+	]])
+	eq(lines(), { "a", "b" })
+
+	run([[
+		view:unmount()
+		rows({ 3, 1 })
+		reactive.flush()
+	]])
+	eq(child.lua_get("runs"), 3)
+	eq(child.lua_get("reactive.stats().effects"), child.lua_get("base"))
+end
+
 T["absolute"] = new_set()
+
+T["absolute"]["updates reactive position between static, relative, absolute, and nil"] = function()
+	run([[
+		base = reactive.stats().effects
+		runs = 0
+		pos = m.signal("static")
+		view:render(m.block({
+			m.block("abcdefgh"),
+			m.block({
+				"XY",
+				position = function()
+					runs = runs + 1
+					return pos()
+				end,
+				top = 0,
+				left = 2,
+			}),
+		}))
+	]])
+	eq(lines(), { "abcdefgh", "XY" })
+	eq(child.lua_get("runs"), 1)
+
+	-- Switch to relative: shifts right by left = 2 while staying in flow.
+	run([[
+		pos("relative")
+		reactive.flush()
+	]])
+	eq(lines(), { "abcdefgh", "  XY" })
+
+	-- Switch to absolute: leaves flow and overlays top = 0, left = 2.
+	run([[
+		pos("absolute")
+		reactive.flush()
+	]])
+	eq(lines(), { "abXYefgh" })
+
+	-- Returning nil resets cleanly to static.
+	run([[
+		pos(nil)
+		reactive.flush()
+	]])
+	eq(lines(), { "abcdefgh", "XY" })
+
+	run([[
+		view:unmount()
+		pos("absolute")
+		reactive.flush()
+	]])
+	eq(child.lua_get("runs"), 4)
+	eq(child.lua_get("reactive.stats().effects"), child.lua_get("base"))
+end
 
 T["absolute"]["overlays what is in flow"] = function()
 	run([[view:render(m.block({

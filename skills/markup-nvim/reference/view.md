@@ -12,6 +12,9 @@ Fields:
 
 - `CONTEXT`: `string` - Context key that holds the view of the current component.
 - `RESIZE_MS`: `integer` - When Neovim last drew the screen. It draws once its queue of events runs dry, which a busy enough UI never lets happen: frames would keep coming and none would show. Views then ask for the screen themselves. How often a window being resized, as when dragging its edge, is laid out again: at once, then at most once in this many ms, and once more at the end.
+- `devtool`: `boolean?` - a view of the devkit's own, which `find` passes over
+- `images`: `table<integer, markup.view.image>` - by the id of their element
+- `owner`: `(markup.reactive.owner)?` - what the last `render` mounted
 
 ### markup.view:after_commit()
 
@@ -261,7 +264,7 @@ markup.view:set_hover_handler(id: integer, handler?: fun(hovered: boolean))
 ### markup.view:set_image()
 
 ```lua
-markup.view:set_image(id: integer, image?: { data: string, width: integer, height: integer })
+markup.view:set_image(id: integer, image?: markup.view.image)
 ```
 
 ### markup.view:snap_cursor()
@@ -319,6 +322,16 @@ markup.view:width()
 
 Width to lay out at, which hidden windows can only estimate.
 
+## markup.view.border_preset
+
+Source: `lua/markup/view/protocol.lua`
+
+Fields:
+
+- `chars`: `string` - top left, top, top right, right, bottom right, bottom, bottom left, left
+- `outside_background`: `boolean?` - drawn in the background outside the box, as a half border is
+- `sides`: `("bottom"|"left"|"right"|"top")[]?` - the sides it draws unless told, all by default
+
 ## markup.view.canvas
 
 Source: `lua/markup/view/canvas.lua`
@@ -331,6 +344,81 @@ function markup.view.canvas.context(width: integer, height: integer)
 ```
 
 Creates a reusable drawing context of `width` × `height` cells.
+
+## markup.view.code
+
+Source: `lua/markup/view/components.lua`
+
+Fields:
+
+- `[integer]`: `string|fun():string` - the code
+- `align`: `(fun():markup.align|markup.align)?`
+- `align_content`: `(fun():markup.justify|markup.justify)?`
+- `align_self`: `("auto"|fun():"auto"|markup.align|markup.align)?`
+- `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
+- `basis`: `(fun():markup.length|markup.length)?`
+- `border`: `(markup.border)?` - drawn inside the box, around the padding
+- `border_sides`: `("bottom"|"left"|"right"|"top")[]?` - the sides to draw, all by default
+- `border_style`: `string?` - highlight of the border
+- `bottom`: `(integer|fun():integer)?`
+- `children`: `(markup.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
+- `click`: `("double"|"single"|false)?` - which click of the mouse presses it, single by default
+- `column`: `(integer|fun():integer)?` - grid column to start in
+- `column_gap`: `(integer|fun():integer)?`
+- `column_span`: `(integer|fun():integer)?`
+- `columns`: `(integer|markup.track[])?` - grid columns, or how many equal ones
+- `direction`: `("column"|"row"|fun():"column"|"row")?` - Flex and grid
+- `display`: `("block"|"flex"|"grid"|"inline")?` - overrides the tag's layout mode when the element mounts
+- `gap`: `(integer|fun():integer|integer[]|integer[])?` - between children, or `{ rows, columns }`
+- `grow`: `(number|fun():number)?`
+- `height`: `(fun():markup.length|markup.length)?` - as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
+- `inert`: `(boolean|fun():boolean)?` - the element and all in it take no cursor: no snapping onto them, no hover, no press
+- `inset`: `(fun():markup.edges|markup.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
+- `interactive`: `(boolean|fun():boolean)?` - a place the cursor can land, without `on_press`
+- `justify`: `(fun():markup.justify|markup.justify)?`
+- `justify_items`: `(fun():markup.align|markup.align)?`
+- `justify_self`: `("auto"|fun():"auto"|markup.align|markup.align)?`
+- `lang`: `string?` - tree-sitter language or filetype to color the code as, none for plain `code`
+- `left`: `(integer|fun():integer)?`
+- `margin`: `(fun():markup.edges|markup.edges)?` - vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
+- `margin_bottom`: `(integer|fun():integer)?`
+- `margin_left`: `(integer|fun():integer)?`
+- `margin_right`: `(integer|fun():integer)?`
+- `margin_top`: `(integer|fun():integer)?`
+- `max_height`: `(fun():markup.length|markup.length)?`
+- `max_width`: `(fun():markup.length|markup.length)?`
+- `min_height`: `(fun():markup.length|markup.length)?`
+- `min_width`: `(fun():markup.length|markup.length)?`
+- `on_hover`: `fun(hovered: boolean)?` - called as the cursor comes onto the element and leaves it
+- `on_press`: `fun()?` - called on <CR>, or on a click, which makes the element a place the cursor can land
+- `order`: `(integer|fun():integer)?`
+- `overflow`: `(fun():markup.overflow|markup.overflow)?` - sets `overflow_x` and `overflow_y`, as in CSS
+- `overflow_x`: `(fun():markup.overflow|markup.overflow)?` - cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
+- `overflow_y`: `(fun():markup.overflow|markup.overflow)?` - cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
+- `overlay`: `boolean?` - with `fixed`, float over the content rather than pushing it down
+- `padding`: `(fun():markup.edges|markup.edges)?`
+- `padding_bottom`: `(integer|fun():integer)?`
+- `padding_left`: `(integer|fun():integer)?`
+- `padding_right`: `(integer|fun():integer)?`
+- `padding_top`: `(integer|fun():integer)?`
+- `position`: `("absolute"|"fixed"|"relative"|"static")?` - `fixed` pins the element above the view, in a float of its own
+- `reverse`: `(boolean|fun():boolean)?`
+- `right`: `(integer|fun():integer)?`
+- `row`: `(integer|fun():integer)?` - grid row to start in
+- `row_gap`: `(integer|fun():integer)?`
+- `row_span`: `(integer|fun():integer)?`
+- `rows`: `(integer|markup.track[])?` - grid rows, or how many equal ones
+- `shrink`: `(number|fun():number)?`
+- `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
+- `spacing`: `(integer|fun():integer)?` - the least gap between children
+- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
+- `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
+- `top`: `(integer|fun():integer)?`
+- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
+- `white_space`: `("normal"|"nowrap"|fun():"normal"|"nowrap")?` - whether text wraps, inherited
+- `width`: `(fun():markup.length|markup.length)?`
+- `wrap`: `(boolean|fun():boolean)?`
+- `z`: `(integer|fun():integer)?`
 
 ## markup.view.components
 
@@ -349,6 +437,30 @@ function markup.view.components.bar(value: number, width: integer)
 ```
 
 The text of a bar, with eighths of a cell of precision.
+
+### markup.view.components.code()
+
+```lua
+function markup.view.components.code(props: string|fun():string|markup.view.code, style?: markup.factory.element.style)
+  -> markup.element
+```
+
+Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+`display = "block"` for a block of code. Without a `lang`, or a parser for
+it, plain text in the `code` style.
+
+### markup.view.components.highlight()
+
+```lua
+function markup.view.components.highlight(text: string, lang: string)
+  -> { [1]: string, [2]: string? }[]
+```
+
+Highlights of `text` as tree-sitter colors it in a buffer: runs of
+`{ text, group }` in order, `group` nil where nothing is captured. Languages
+injected into it, such as a query in a string, get their own colors. With
+no parser for `lang`, one run of the whole text.
 
 ### markup.view.components.loader()
 
@@ -414,6 +526,10 @@ markup.view.fixed:new(parent: markup.view, spacer?: integer, content: any, style
 ```
 
 ```lua
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
 style:
    | false
 ```
@@ -456,9 +572,25 @@ function markup.view.fixed.winhighlight(parent: markup.view, style?: markup.fact
 ```
 
 ```lua
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
 style:
    | false
 ```
+
+## markup.view.image
+
+Source: `lua/markup/view/init.lua`
+
+Fields:
+
+- `at`: `string?` - where it was placed, to tell when it moved
+- `data`: `string` - the bytes of a PNG
+- `height`: `integer` - cells
+- `placed`: `integer?` - the backend's id for it while it shows
+- `width`: `integer` - cells
 
 ## markup.view.loader
 
@@ -467,7 +599,7 @@ Source: `lua/markup/view/components.lua`
 Fields:
 
 - `interval`: `integer?` - ms per frame
-- `name`: `string?` - one of `loaders`, a random one by default
+- `name`: `(markup.view.loader_name)?` - one of `loaders`, a random one by default
 - `pick`: `(markup.view.loader_pick)?` - which loaders the random one is drawn from
 - `style`: `string?`
 
@@ -481,13 +613,40 @@ Fields:
 - `interval`: `integer` - ms per frame
 - `nerd_font`: `true?` - needs a Nerd Font to show
 
+## markup.view.loader_name
+
+Source: `lua/markup/view/components.lua`
+
+```lua
+---@alias markup.view.loader_name
+---| "bloom"
+---| "bounce"
+---| "dots"
+---| "fill"
+---| "flip"
+---| "grow"
+---| "hourglass"
+---| "moon"
+---| "moon_alt"
+---| "orbit"
+---| "poppy"
+---| "pulse"
+---| "quadrant"
+---| "ripple"
+---| "sand"
+---| "shade"
+---| "snake"
+---| "sprout"
+---| "twinkle"
+```
+
 ## markup.view.loader_pick
 
 Source: `lua/markup/view/components.lua`
 
 Fields:
 
-- `names`: `string[]?` - only these loaders
+- `names`: `markup.view.loader_name[]?` - only these loaders
 - `nerd_font`: `boolean?` - true for only the loaders that need a Nerd Font, false for only those that do not
 - `width`: `integer?` - only the loaders this many cells wide
 
