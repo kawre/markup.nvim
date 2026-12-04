@@ -197,21 +197,13 @@ T["pages slide with l and h"] = function()
 	eq(child.lua_get("screen_text()"):find("Overview", 1, true) ~= nil, true)
 end
 
-T["a function for border_style is an error, which is why the recipe swaps boxes"] = function()
-	local ok = child.lua_get([[
-		(function()
-			local m = require("markup")
-			local win = Markup.window({ width = 20, height = 3, enter = true })
-			return pcall(function()
-				Markup.view(win):render(m.block({
-					border = "rounded",
-					border_style = function() return "Title" end,
-					"x",
-				}))
-			end)
-		end)()
-	]])
-	eq(ok, false)
+T["a reactive border_style switches its border highlight in place"] = function()
+	run(blocks("scripts/skill/recipes.md")[9].code)
+	eq(#child.lua_get([[marked("FloatBorder")]]) > 0, true)
+	eq(#child.lua_get([[marked("Title")]]), 0)
+	child.type_keys("t")
+	eq(#child.lua_get([[marked("Title")]]) > 0, true)
+	eq(#child.lua_get([[marked("FloatBorder")]]), 0)
 end
 
 T["nowrap text in a row pushes the rest out unless its box is hidden"] = function()

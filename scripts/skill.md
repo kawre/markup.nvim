@@ -156,9 +156,7 @@ Props (all of them are in `reference/elements.md` under `markup.node.props`):
 - **Any prop can be a function**, re-read when the signals it reads change:
   `style = function() return active() and "Visual" or nil end`.
 - Props whose type in `reference/elements.md` has no `fun():` form do not take a
-  function: `border`, `border_sides`, `border_style` (a function is an error),
-  `click`, `display`, `position` and `overlay`. To change a border, show one of
-  two boxes: `m.show(lit, Panel(true), Panel(false))`.
+  function: `display`, `click`, `overlay` and `position = "fixed"`.
 
 ## Styles and layout
 

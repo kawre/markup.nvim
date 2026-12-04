@@ -361,26 +361,22 @@ Markup.view(win):render(m.flex({
 
 ## Border that lights up
 
-`border`, `border_sides` and `border_style` are read once, so a function does
-not work for them. To change a border, show one of two boxes.
+`border`, `border_sides` and `border_style` all take functions. Changing
+`border_style` repaints the border in place without laying the box out again.
 
 ```lua
 local m = require("markup")
 
 local lit = m.signal(false)
 
-local function Panel(on)
-  return m.block({
-    border = "rounded",
-    border_style = on and "Title" or "FloatBorder",
-    padding = { 0, 1 },
-    "content",
-  })
-end
-
 local win = Markup.window({ width = 30, height = 5, enter = true })
 Markup.view(win):render(m.block({
-  m.show(lit, Panel(true), Panel(false)),
+  border = "rounded",
+  border_style = function()
+    return lit() and "Title" or "FloatBorder"
+  end,
+  padding = { 0, 1 },
+  "content",
 }))
 
 win:map("n", "t", function()
@@ -545,7 +541,7 @@ vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("+++", true, false, true), 
 inspect("after +++")
 ```
 
-A mistake in a prop, such as a function for `border_style`, stops
+A mistake in a prop, such as an invalid `display` value, stops
 `view:render` with an error and a traceback, so a script that reaches the dump
 has rendered cleanly. `:checkhealth markup` checks whether the engine loads,
 and `:MarkupInspect` opens the live element-tree inspector inside Neovim.
