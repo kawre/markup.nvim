@@ -31,7 +31,10 @@ function M.progress(props)
 		style = props.track,
 		width = props.width,
 		m.inline(function()
-			local current = type(value) == "function" and value() or value
+			local current = value
+			if type(current) == "function" then
+				current = current()
+			end
 			return M.bar(current, props.width)
 		end, props.style),
 	})
@@ -243,10 +246,32 @@ function M.loader_width(loader)
 	return width
 end
 
+--- Names of `loaders`. A test keeps this list in step with them.
+---@alias markup.view.loader_name
+---| "bloom"
+---| "bounce"
+---| "dots"
+---| "fill"
+---| "flip"
+---| "grow"
+---| "hourglass"
+---| "moon"
+---| "moon_alt"
+---| "orbit"
+---| "poppy"
+---| "pulse"
+---| "quadrant"
+---| "ripple"
+---| "sand"
+---| "shade"
+---| "snake"
+---| "sprout"
+---| "twinkle"
+
 ---@class markup.view.loader_pick
 ---@field nerd_font? boolean true for only the loaders that need a Nerd Font, false for only those that do not
 ---@field width? integer only the loaders this many cells wide
----@field names? string[] only these loaders
+---@field names? markup.view.loader_name[] only these loaders
 
 --- Names of the loaders, in a stable order: all of them, or those `pick`
 --- allows.
@@ -273,7 +298,7 @@ function M.loader_names(pick)
 end
 
 ---@class markup.view.loader
----@field name? string one of `loaders`, a random one by default
+---@field name? markup.view.loader_name one of `loaders`, a random one by default
 ---@field pick? markup.view.loader_pick which loaders the random one is drawn from
 ---@field style? string
 ---@field interval? integer ms per frame

@@ -379,11 +379,13 @@ end
 function Commands:set_tracks(id, axis, tracks)
 	if type(tracks) == "number" then
 		local count = tracks
-		tracks = {}
+		local equal = {} ---@type string[]
 		for i = 1, count do
-			tracks[i] = "1fr"
+			equal[i] = "1fr"
 		end
+		tracks = equal
 	end
+	---@cast tracks (integer|string)[]
 
 	local ops, n = self.ops, self.len
 	ops[n + 1], ops[n + 2], ops[n + 3], ops[n + 4] =
@@ -398,7 +400,13 @@ end
 
 local SIDES = { top = 1, right = 2, bottom = 4, left = 8 }
 
+---@class markup.view.border_preset
+---@field chars string top left, top, top right, right, bottom right, bottom, bottom left, left
+---@field sides? ("top"|"right"|"bottom"|"left")[] the sides it draws unless told, all by default
+---@field outside_background? boolean drawn in the background outside the box, as a half border is
+
 --- Top left, top, top right, right, bottom right, bottom, bottom left, left.
+---@type table<string, markup.view.border_preset>
 M.borders = {
 	single = { chars = "┌─┐│┘─└│" },
 	rounded = { chars = "╭─╮│╯─╰│" },
@@ -412,7 +420,7 @@ M.borders = {
 	},
 }
 
----@param preset string|{ chars: string }
+---@param preset string|markup.view.border_preset
 ---@param sides? string[]
 ---@param hl_id integer
 function Commands:set_border(id, preset, sides, hl_id)

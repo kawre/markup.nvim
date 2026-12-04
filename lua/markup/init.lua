@@ -17,6 +17,12 @@ local M = {}
 ---@field layout markup.layout
 ---@field object markup.object
 ---@field singleton markup.singleton
+---@field view markup.view
+---@field image markup.image
+---@field picker markup.picker|fun(opts: markup.picker.opts): markup.picker.instance call it to open a picker in windows of its own
+---@field reactive markup.reactive
+---@field list markup.list
+---@field views table<markup.view, true> every view open, weakly
 _G.Markup = setmetatable({ views = setmetatable({}, { __mode = "k" }) }, {
 	__index = function(t, k)
 		t[k] = require("markup." .. k)
@@ -86,54 +92,88 @@ end
 
 --- A number that animates towards the values written to it.
 ---@see markup.animate.value
-function M.animated(...)
-	return Markup.animate.value(...)
+---@param initial number
+---@param defaults? markup.animate.value_opts
+---@return fun(target?: number, opts?: markup.animate.value_opts): number
+function M.animated(initial, defaults)
+	return Markup.animate.value(initial, defaults)
 end
 
 --- Cycles through values, such as a loader.
 ---@see markup.animate.frames
-function M.frames(...)
-	return Markup.animate.frames(...)
+---@generic T
+---@param values T[]
+---@param opts? { interval?: number } ms per value, 80 by default
+---@return fun(): T
+function M.frames(values, opts)
+	return Markup.animate.frames(values, opts)
 end
 
 --- A bar with eighths of a cell of precision.
 ---@see markup.view.components.progress
-function M.progress(...)
-	return require("markup.view.components").progress(...)
+---@param props markup.view.progress
+---@return markup.element
+function M.progress(props)
+	return require("markup.view.components").progress(props)
 end
 
 --- An image, drawn over its box in the layout.
 ---@see markup.view.mount.image
-function M.image(...)
-	return require("markup.view.mount").image(...)
+---@param props markup.image.props
+---@return markup.element
+function M.image(props)
+	return require("markup.view.mount").image(props)
 end
 
 --- A 2D cell surface drawn directly, independent of the layout engine.
 ---@see markup.view.mount.canvas
-function M.canvas(...)
-	return require("markup.view.mount").canvas(...)
+---@param props markup.canvas.props
+---@return markup.element
+function M.canvas(props)
+	return require("markup.view.mount").canvas(props)
 end
 
 --- An animated mark for work in progress, a random one unless named.
 ---@see markup.view.components.loader
-function M.loader(...)
-	return require("markup.view.components").loader(...)
+---@param props? markup.view.loader
+---@return markup.element
+function M.loader(props)
+	return require("markup.view.components").loader(props)
 end
 
 --- The old name of `loader`.
 ---@deprecated use `loader`
 M.spinner = M.loader
 
-function M.slide(...)
-	return require("markup.view.mount").slide(...)
+--- Shows the page for `key()`, sliding sideways whenever it changes.
+---@see markup.view.mount.slide
+---@generic K
+---@param key fun(): K
+---@param render fun(key: K): any
+---@param opts? markup.slide.opts
+---@return markup.element
+function M.slide(key, render, opts)
+	return require("markup.view.mount").slide(key, render, opts)
 end
 
-function M.collapse(...)
-	return require("markup.view.mount").collapse(...)
+--- Like `show`, but the height animates and hidden content unmounts afterwards.
+---@see markup.view.mount.collapse
+---@param when fun(): any
+---@param content any element, or a function called on each mount
+---@param opts? { duration?: number } ms the height takes to change
+---@return markup.element
+function M.collapse(when, content, opts)
+	return require("markup.view.mount").collapse(when, content, opts)
 end
 
-function M.show(...)
-	return require("markup.view.mount").show(...)
+--- Renders `content` while `when()` is truthy, and `fallback` otherwise.
+---@see markup.view.mount.show
+---@param when fun(): any
+---@param content any element, or a function called on each mount
+---@param fallback? any
+---@return markup.element
+function M.show(when, content, fallback)
+	return require("markup.view.mount").show(when, content, fallback)
 end
 
 --- Mounts a row per key. Read item() and index() in dynamic children or props
@@ -142,6 +182,7 @@ end
 ---@param list fun(): T[]
 ---@param render fun(item: (fun(): T), index: (fun(): integer)): any
 ---@param opts? { key?: fun(item: T): any }
+---@return markup.element
 function M.each(list, render, opts)
 	return require("markup.view.mount").each(list, render, opts)
 end

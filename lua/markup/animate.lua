@@ -55,10 +55,14 @@ M.easing = {
 ---@field loop? boolean restart when finished
 ---@field update fun(progress: number) called with the eased progress
 ---@field done? fun()
+---@field step? number with `at`, the smallest change worth a frame, so a slow animation sleeps between them
+---@field at? fun(progress: number): number with `step`, the value at an eased progress
+---@field next? fun(running: number): number ms until the animation next looks different, for one that knows
 
 ---@class markup.animation
 ---@field elapsed number
 ---@field opts markup.animate.opts
+---@field ease markup.easing
 
 local active = {} ---@type table<markup.animation, boolean>
 local timer ---@type uv.uv_timer_t?
@@ -88,7 +92,7 @@ local deferred, deferred_order = {}, {} -- jobs waiting for the next tick
 
 --- How long until `animation` could look different, or nil when it can change
 --- on any tick.
----@param animation table
+---@param animation markup.animation
 ---@return number?
 local function wait_for(animation)
 	local opts = animation.opts
@@ -143,7 +147,10 @@ local function next_wait()
 	return math.max(math.ceil(wait) + 1, least)
 end
 
+--- Wakes the clock after `wait` ms. Only called while it runs.
+---@param wait number
 schedule = function(wait)
+	---@cast timer -?
 	-- Timers count from the loop's cached time, which can be behind, and then
 	-- wake before the change they are waiting for.
 	vim.uv.update_time()
@@ -199,6 +206,8 @@ function M.set_fps(fps)
 	end
 end
 
+---@param opts markup.animate.opts
+---@return markup.easing
 local function ease_of(opts)
 	local easing = opts.easing or "out_cubic"
 	if type(easing) == "function" then
@@ -304,6 +313,7 @@ end
 ---@param opts markup.animate.opts
 ---@return function stop
 function M.run(opts)
+	---@type markup.animation
 	local animation = { elapsed = 0, opts = opts, ease = ease_of(opts) }
 
 	local function stop()
@@ -327,13 +337,18 @@ function M.run(opts)
 	return stop
 end
 
+---@class markup.animate.value_opts
+---@field duration? number ms, 300 by default
+---@field delay? number ms
+---@field easing? string|markup.easing `out_cubic` by default
+---@field step? number the least change that shows, such as 1 for a value drawn in whole cells, so the clock can sleep until the value next crosses one
+---@field done? fun() called when it gets there
+
 --- A number that moves to a new target instead of jumping to it. Reads and
 --- writes like a signal.
 ---@param initial number
----@param defaults? { duration?: number, delay?: number, easing?: string|markup.easing, step?: number }
---- `step` is the least change that shows, such as 1 for a value drawn in whole
---- cells, so the clock can sleep until the value next crosses one.
----@return fun(target?: number, opts?: table): number
+---@param defaults? markup.animate.value_opts
+---@return fun(target?: number, opts?: markup.animate.value_opts): number
 function M.value(initial, defaults)
 	local current = reactive.signal(initial)
 	local stop

@@ -25,7 +25,10 @@ local api = vim.api
 ---@field win markup.window
 ---@field stats markup.view.stats
 ---@field commands markup.view.commands
----@overload fun(win: markup.window): markup.view
+---@field devtool? boolean a view of the devkit's own, which `find` passes over
+---@field owner? markup.reactive.owner what the last `render` mounted
+---@field images table<integer, markup.view.image> by the id of their element
+---@overload fun(win: markup.window, opts?: markup.view.opts): markup.view
 local M = Markup.object()
 
 --- Context key that holds the view of the current component.
@@ -151,7 +154,7 @@ function M:new(win, opts)
 	self.handlers = {}
 	self.clicks = {} ---@type table<integer, "single"|"double"|false>
 	self.hover_handlers = {}
-	self.images = {} ---@type table<integer, { data: string, width: integer, height: integer, placed?: integer, at?: string }>
+	self.images = {}
 	self.key_stacks = {}
 	self:bind_press(opts.press_key)
 	self.commit_listeners = {}
@@ -380,8 +383,15 @@ function M:sync_cursor()
 	end
 end
 
+---@class markup.view.image
+---@field data string the bytes of a PNG
+---@field width integer cells
+---@field height integer cells
+---@field placed? integer the backend's id for it while it shows
+---@field at? string where it was placed, to tell when it moved
+
 ---@param id integer
----@param image? { data: string, width: integer, height: integer }
+---@param image? markup.view.image
 function M:set_image(id, image)
 	local current = self.images[id]
 	if current and current.placed and (not image or image.data ~= current.data) then
@@ -439,7 +449,8 @@ function M:place_images()
 		return
 	end
 
-	local backend = Markup.image.resolve()
+	-- `available` found one.
+	local backend = Markup.image.resolve() --[[@as markup.image.backend]]
 	local info = self.win:win_valid()
 		and api.nvim_win_get_tabpage(self.win.win) == api.nvim_get_current_tabpage()
 		and vim.fn.getwininfo(self.win.win)[1]
@@ -999,7 +1010,8 @@ function M:bind_press(keys)
 		return
 	end
 	keys = keys or "<CR>"
-	for _, lhs in ipairs(type(keys) == "table" and keys or { keys }) do
+	local list = type(keys) == "table" and keys or { keys } ---@type string[]
+	for _, lhs in ipairs(list) do
 		local stack = {
 			{
 				fn = function()

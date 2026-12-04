@@ -36,7 +36,13 @@ local M = {
 	manual = false,
 }
 
-local timers = {} ---@type { ms: number|fun(): number, waited: number, fn: fun() }[] the manual ones
+---@class markup.devkit.stress.timer
+---@field ms number|fun(): number
+---@field waited number ms since it last ran
+---@field fn fun()
+---@field stopped? boolean
+
+local timers = {} ---@type markup.devkit.stress.timer[] the manual ones
 local elapsed = 0 -- ms advanced in manual mode
 
 --- Milliseconds, advanced by hand in manual mode.
@@ -120,7 +126,10 @@ function M.advance(ms)
 	for _, entry in ipairs(vim.list_slice(timers, 1)) do
 		if not entry.stopped and not reactive.untrack(paused) then
 			entry.waited = entry.waited + ms
-			local period = type(entry.ms) == "number" and entry.ms or reactive.untrack(entry.ms)
+			local period = entry.ms
+			if type(period) == "function" then
+				period = reactive.untrack(period)
+			end
 			if entry.waited >= period then
 				entry.waited = 0
 				entry.fn()
@@ -130,7 +139,7 @@ function M.advance(ms)
 	Markup.animate.tick(ms)
 end
 
----@type table<string, markup.reactive.signal> the step each slider is at
+---@type table<string, markup.signal<integer>> the step each slider is at
 local steps = {}
 for _, setting in ipairs(M.settings) do
 	steps[setting.key] = m.signal(1)
@@ -189,7 +198,7 @@ end
 --- `ms` may be a function, read on every turn, to follow a setting.
 local function every(ms, fn)
 	if M.manual then
-		local entry = { ms = ms, waited = 0, fn = fn }
+		local entry = { ms = ms, waited = 0, fn = fn } ---@type markup.devkit.stress.timer
 		timers[#timers + 1] = entry
 		reactive.on_cleanup(function()
 			entry.stopped = true
@@ -821,7 +830,7 @@ local function open_settings(view)
 	popup.devtool = true
 	M.settings_view = popup
 
-	local hovered = m.signal(nil) ---@type string?
+	local hovered = m.signal(nil) ---@type markup.signal<string?>
 	local function hover(key)
 		return function(on)
 			if on then
