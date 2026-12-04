@@ -6,7 +6,7 @@ has, and runs as it is with `:luafile` or `:lua`. Copy one and change it.
 
 The blocks are run by `tests/test_skill_examples.lua`, so they do what they
 say. The common patterns come first, and the ones with a trap, which cost time
-the first time, follow. For a whole app in one file, read `skills/build/example.lua`.
+the first time, follow. For a whole app in one file, read `skills/markup-nvim/example.lua`.
 
 Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · toast · live data from a timer · pages that slide ·

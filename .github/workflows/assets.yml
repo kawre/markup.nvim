@@ -111,7 +111,7 @@ jobs:
       # The skill folder as it is, for agents and apps that take a zip.
       - run: |
           mkdir -p out
-          (cd skills && zip -qr ../out/markup-nvim-skill.zip build)
+          (cd skills && zip -qr ../out/markup-nvim-skill.zip markup-nvim)
       - uses: actions/upload-artifact@v4
         with:
           name: skill

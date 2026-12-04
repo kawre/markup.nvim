@@ -17,7 +17,7 @@ https://github.com/user-attachments/assets/be2f6420-1b1f-4ef8-a71d-b4596f9f40a3
 > [!NOTE]
 > markup.nvim is still in early development, and its API may change until
 > version 1.0. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md), and
-> the [migration notes](skills/build/reference/migration.md) say what code
+> the [migration notes](skills/markup-nvim/reference/migration.md) say what code
 > written for an older release has to change.
 
 ## 👋 Hi, what is this?
@@ -114,8 +114,8 @@ same skill format. Install it with:
 npx skills add kawre/markup.nvim
 ```
 
-Outside Claude Code the skill is called `build`. You can also take
-`markup-nvim-skill.zip` from a release, or copy `skills/build` to where your
+Outside Claude Code the skill is called `markup-nvim`. You can also take
+`markup-nvim-skill.zip` from a release, or copy `skills/markup-nvim` to where your
 agent looks for skills. The skill and `llms.txt` are generated from the code,
 and carry its version.
 
@@ -144,20 +144,13 @@ npx skills add kawre/markup.nvim
 5. **Check the summary and confirm.** It lists every place the skill will be
    written. Answer **Yes** at `Proceed with installation?`.
 6. **Ask your agent.** Start the agent and describe the interface you want. Say
-   that it is for markup.nvim, or name the skill, which is called `build` here.
+   that it is for markup.nvim, or name the skill, `markup-nvim`.
 
 To skip the questions, say what you want in flags. This installs the skill
 globally for Claude Code without asking anything:
 
 ```sh
-npx skills add kawre/markup.nvim --skill build -g -a claude-code -y
-```
-
-`build` is a generic name when it sits next to your other skills. You can
-install it under a name of your choice:
-
-```sh
-npx skills add kawre/markup.nvim --skill build --rename markup-nvim
+npx skills add kawre/markup.nvim --skill markup-nvim -g -a claude-code -y
 ```
 
 To see the skill without installing it, add `--list`. To look after it later:
@@ -165,7 +158,7 @@ To see the skill without installing it, add `--list`. To look after it later:
 ```sh
 npx skills list -g              # what is installed
 npx skills update               # get the newest version
-npx skills remove --global build  # take it out again
+npx skills remove --global markup-nvim  # take it out again
 ```
 
 </details>
@@ -256,7 +249,7 @@ other keys, as in `Markup.view(win, { press_key = { "<CR>", "<Space>" } })`, or
 - [docs/api](docs/api) has the Lua API by topic, generated from the comments in
   the code.
 - [llms.txt](llms.txt) points agents to everything, and
-  [skills/build/recipes.md](skills/build/recipes.md) has tested patterns for
+  [docs/recipes.md](docs/recipes.md) has tested patterns for
   the interfaces people ask for most.
 
 ## For plugin authors
