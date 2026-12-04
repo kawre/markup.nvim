@@ -155,7 +155,14 @@ local function apply_props(view, id, tag, props)
 				end or direction(value))
 			end
 		elseif name == "columns" or name == "rows" then
-			view.commands:set_tracks(id, name, value)
+			if type(value) == "function" then
+				effect(function()
+					view.commands:set_tracks(id, name, value())
+					view:request_commit()
+				end)
+			else
+				view.commands:set_tracks(id, name, value)
+			end
 		elseif STYLE[name] then
 			bind_style(view, id, name, value)
 		end
@@ -189,28 +196,57 @@ local function apply_props(view, id, tag, props)
 		bind_style(view, id, "hl", style)
 	end
 
-	if props.border then
+	local border_prop = props.border
+	if border_prop and border_prop ~= "none" then
+		local sides_prop = props.border_sides
+		local border_style_prop = props.border_style
+		local has_border = false
+
+		local function read(prop)
+			if type(prop) == "function" then
+				return prop()
+			end
+			return prop
+		end
+
 		--- A half border draws in the background of the element, whichever
 		--- group that is at the moment.
-		local function set_border(current)
-			local border_style = props.border_style
-			if border_style == nil and props.border == "half" and type(current) == "string" then
-				border_style = hl.edge(current)
+		local function apply_border()
+			local current_border = read(border_prop)
+			if not current_border or current_border == "none" then
+				if has_border then
+					has_border = false
+					view.commands:set_border(id, nil, nil, 0)
+					view:request_commit()
+				end
+				return
 			end
-			local border_hl = hl.id(border_style)
+			local current_sides = read(sides_prop)
+			local current_style = read(border_style_prop)
+			if current_style == nil and current_border == "half" then
+				local current = read(style)
+				if type(current) == "string" then
+					current_style = hl.edge(current)
+				end
+			end
+			local border_hl = hl.id(current_style)
 			if tag == "canvas" then
 				border_hl = hl.canvas(border_hl)
 			end
-			view.commands:set_border(id, props.border, props.border_sides, border_hl)
+			view.commands:set_border(id, current_border, current_sides, border_hl)
+			has_border = true
 			view:request_commit()
 		end
 
-		if props.border_style == nil and props.border == "half" and type(style) == "function" then
-			effect(function()
-				set_border(style())
-			end)
+		if
+			type(border_prop) == "function"
+			or type(sides_prop) == "function"
+			or type(border_style_prop) == "function"
+			or (border_style_prop == nil and border_prop == "half" and type(style) == "function")
+		then
+			effect(apply_border)
 		else
-			set_border(style)
+			apply_border()
 		end
 	end
 
@@ -287,7 +323,7 @@ local function mount_fixed(view, parent, before, element)
 	-- A band without a border is colored as a whole. With one, the element keeps
 	-- its style and the float blends in with what is underneath.
 	local style = props.style
-	if props.border then
+	if props.border and props.border ~= "none" then
 		style = nil
 	else
 		props.style = nil
@@ -634,7 +670,7 @@ end
 ---@field data string|markup.image.frame[]|fun(): string|markup.image.frame[]|nil the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
 ---@field width? integer|fun(): integer cells
 ---@field height? integer|fun(): integer cells, following the proportions of the image when missing
----@field alt? string shown where images cannot be drawn
+---@field alt? string|markup.element|fun(): (string|markup.element)? shown where images cannot be drawn
 
 --- An image, as a box in the layout that it is drawn over.
 ---@param props markup.image.props

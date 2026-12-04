@@ -68,6 +68,9 @@ local distribute = choice(
 )
 local direction = choice({ row = 0, column = 1 }, "direction")
 local position = choice({ static = 0, relative = 1, absolute = 2 }, "position")
+local function optional_position(value)
+	return value == nil and 0 or position(value)
+end
 local white_space = choice({ normal = 0, nowrap = 1 }, "white_space")
 
 local function optional_white_space(value)
@@ -114,7 +117,7 @@ M.style = {
 	max_width = { 28, length },
 	min_height = { 29, length },
 	max_height = { 30, length },
-	position = { 31, position },
+	position = { 31, optional_position },
 	top = { 32, optional },
 	right = { 33, optional },
 	bottom = { 34, optional },
@@ -375,23 +378,22 @@ end
 
 --- A number makes that many equal tracks.
 ---@param axis "columns"|"rows"
----@param tracks integer|(integer|string)[]
+---@param tracks? integer|(integer|string)[]
 function Commands:set_tracks(id, axis, tracks)
+	local list = {} ---@type (integer|string)[]
 	if type(tracks) == "number" then
-		local count = tracks
-		local equal = {} ---@type string[]
-		for i = 1, count do
-			equal[i] = "1fr"
+		for i = 1, tracks do
+			list[i] = "1fr"
 		end
-		tracks = equal
+	elseif type(tracks) == "table" then
+		list = tracks
 	end
-	---@cast tracks (integer|string)[]
 
 	local ops, n = self.ops, self.len
 	ops[n + 1], ops[n + 2], ops[n + 3], ops[n + 4] =
-		OP.set_tracks, id, axis == "rows" and 0 or 1, #tracks
+		OP.set_tracks, id, axis == "rows" and 0 or 1, #list
 	n = n + 4
-	for _, value in ipairs(tracks) do
+	for _, value in ipairs(list) do
 		ops[n + 1], ops[n + 2] = track(value)
 		n = n + 2
 	end
@@ -420,10 +422,18 @@ M.borders = {
 	},
 }
 
----@param preset string|markup.view.border_preset
+---@param preset? string|false|markup.view.border_preset
 ---@param sides? string[]
 ---@param hl_id integer
 function Commands:set_border(id, preset, sides, hl_id)
+	if not preset or preset == "none" then
+		local ops, n = self.ops, self.len
+		ops[n + 1], ops[n + 2], ops[n + 3], ops[n + 4] = OP.set_border, id, "", 0
+		ops[n + 5], ops[n + 6] = 0, 0
+		self.len = n + 6
+		return
+	end
+
 	local border = type(preset) == "table" and preset or M.borders[preset]
 	if not border then
 		error(("invalid border `%s`"):format(tostring(preset)), 0)
@@ -431,7 +441,10 @@ function Commands:set_border(id, preset, sides, hl_id)
 
 	local mask = 0
 	for _, side in ipairs(sides or border.sides or { "top", "right", "bottom", "left" }) do
-		mask = mask + (SIDES[side] or error(("invalid border side `%s`"):format(tostring(side)), 0))
+		mask = bit.bor(
+			mask,
+			SIDES[side] or error(("invalid border side `%s`"):format(tostring(side)), 0)
+		)
 	end
 
 	local ops, n = self.ops, self.len

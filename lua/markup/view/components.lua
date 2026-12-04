@@ -17,25 +17,29 @@ end
 
 ---@class markup.view.progress
 ---@field value number|fun(): number from 0 to 1
----@field width integer
----@field style? string color of the bar
----@field track? string background behind it
+---@field width integer|fun(): integer
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style? color of the bar
+---@field track? markup.factory.element.style|fun(): markup.factory.element.style? background behind it
 
 --- A bar that shows fractions of a cell, so it can move smoothly.
 ---@param props markup.view.progress
 function M.progress(props)
 	local m = require("markup")
-	local value = props.value
+	local value, width = props.value, props.width
 
 	return m.inline({
 		style = props.track,
-		width = props.width,
+		width = width,
 		m.inline(function()
 			local current = value
 			if type(current) == "function" then
 				current = current()
 			end
-			return M.bar(current, props.width)
+			local cells = width
+			if type(cells) == "function" then
+				cells = cells()
+			end
+			return M.bar(current, cells)
 		end, props.style),
 	})
 end
@@ -300,7 +304,7 @@ end
 ---@class markup.view.loader
 ---@field name? markup.view.loader_name one of `loaders`, a random one by default
 ---@field pick? markup.view.loader_pick which loaders the random one is drawn from
----@field style? string
+---@field style? markup.factory.element.style|fun(): markup.factory.element.style?
 ---@field interval? integer ms per frame
 
 local Loader
