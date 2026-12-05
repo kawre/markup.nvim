@@ -101,8 +101,7 @@ Fields:
 - `options`: `mochi.devkit.tree.option[]` - What the options popup lists, in order.
 - `samples`: `{ at: number, ms: number }[]` - the last frames of the target, oldest first
 - `show_groups`: `boolean` - list the nodes components wrap content in
-- `stamps`: `table` - When each frame of the last second came, oldest at `first`. Separate from `samples`, which only keeps enough frames for the sparkline.
-- `timer`: `unknown` - Frames per second fall back to zero once the target goes quiet, which no commit would ever tell.
+- `timer`: `unknown` - Memory and running animations change without a commit of the target.
 
 ### mochi.devkit.tree:activate()
 
@@ -157,14 +156,6 @@ mochi.devkit.tree:follow_cursor()
 
 Opens the path to the node under the target's cursor and selects it.
 
-### mochi.devkit.tree:forget_before()
-
-```lua
-mochi.devkit.tree:forget_before(at: any)
-```
-
-Drops the times of frames older than `at`.
-
 ### mochi.devkit.tree.get()
 
 ```lua
@@ -190,6 +181,10 @@ mochi.devkit.tree:measure()
 ```
 
 Everything the performance pane shows, read now.
+
+No frames per second: a view draws only when something changes, and
+animations tick at the rate they are set to, so a count of frames says how
+busy the view was, not how fast mochi is. The time a frame takes does.
 
 ### mochi.devkit.tree:new()
 
@@ -228,7 +223,7 @@ mochi.devkit.tree:pulse()
   -> mochi.element
 ```
 
-Frames per second, the last frame's time and a sparkline of the ones before.
+The last frame's time, the slowest recent one and a sparkline of them.
 
 ### mochi.devkit.tree:refresh()
 
@@ -317,15 +312,6 @@ mochi.devkit.tree:target_marks()
 
 What is marked in the target, as `{ row, first_cell, end_cell, part }`
 from zero, where the part is "margin", "border", "padding" or "content".
-
-### mochi.devkit.tree:tick_rate()
-
-```lua
-mochi.devkit.tree:tick_rate(now: any)
-  -> integer
-```
-
-Animation ticks a second over about the last second, read on each update.
 
 ### mochi.devkit.tree.toggle()
 
