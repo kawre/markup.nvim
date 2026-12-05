@@ -64,6 +64,26 @@ jobs:
         run: |
           only=$(python3 scripts/release_only.py "$BASE" "$GITHUB_SHA")
           echo "only=$only" >> "$GITHUB_OUTPUT"
+      - name: Generated docs are not edited by hand
+        if: github.event_name == 'pull_request' && steps.release.outputs.only != 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          generated=$(git diff --name-only "$BASE" "$GITHUB_SHA" -- \
+            'skills/mochi/' 'docs/api/' 'docs/engine.md' 'doc/mochi.txt' 'llms.txt')
+          if [ -n "$generated" ]; then
+            {
+              echo "### Generated docs modified in pull request"
+              echo "The Docs workflow writes these on master from their sources; edits here are overwritten on merge:"
+              echo '```'
+              echo "$generated"
+              echo '```'
+              echo "Edit the source instead: \`docs/design.md\`, \`docs/recipes.md\`, \`scripts/skill.md\`, \`scripts/skill/\`, \`scripts/docs.lua\`, or code comments."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Generated docs modified in PR (will be overwritten by Docs workflow on master):"
+            echo "$generated"
+            exit 1
+          fi
       - uses: dorny/paths-filter@v3
         id: filter
         with:
