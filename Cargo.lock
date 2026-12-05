@@ -67,6 +67,7 @@ version = "0.8.0"
 dependencies = [
  "mlua",
  "nucleo-matcher",
+ "unicode-segmentation",
 ]
 
 [[package]]

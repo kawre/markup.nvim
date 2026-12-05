@@ -72,7 +72,7 @@ function M.use_key(lhs, fn, opts)
 		end, opts)
 	end
 
-	local entry = { fn = fn }
+	local entry = { fn = fn, opts = opts }
 	table.insert(stack, entry)
 
 	reactive.on_cleanup(function()
@@ -143,6 +143,15 @@ end
 ---@return markup.element
 function M.canvas(props)
 	return require("markup.view.mount").canvas(props)
+end
+
+--- A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
+---@param props? markup.input.props
+---@param style? markup.factory.element.style
+---@return markup.element
+---@see markup.view.mount.input
+function M.input(props, style)
+	return require("markup.view.mount").input(props, style)
 end
 
 --- An animated mark for work in progress, a random one unless named.

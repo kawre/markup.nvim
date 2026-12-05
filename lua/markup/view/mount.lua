@@ -413,6 +413,7 @@ mount = function(view, content, parent, before)
 end
 
 M.mount = mount
+M.apply_props = apply_props
 
 local function element(control, props)
 	return require("markup.element").new(control, props)
@@ -1160,6 +1161,28 @@ end
 ---@param opts? { key?: fun(item: T): any }
 function M.each(list, render, opts)
 	return element(Each, { list = list, render = render, key = opts and opts.key })
+end
+
+local Input = { typeof = "control" }
+
+function Input.mount(view, parent, before, props)
+	require("markup.view.input").mount(view, parent, before, props)
+end
+
+--- A text input with native Neovim modal editing. With `white_space = "pre-wrap"`,
+--- text wraps inside the content box and line breaks stay in the value. The
+--- default height then fits the text. Set `height` to keep the box a fixed size.
+--- In a wrapped input, Insert-mode Enter adds a newline. Normal-mode Enter or
+--- Insert-mode Ctrl-Enter submits.
+---@param props? markup.input.props
+---@param style? markup.factory.element.style
+---@return markup.element
+function M.input(props, style)
+	local resolved = props and vim.tbl_extend("force", {}, props) or {}
+	if style ~= nil then
+		resolved.style = style
+	end
+	return element(Input, resolved)
 end
 
 return M
