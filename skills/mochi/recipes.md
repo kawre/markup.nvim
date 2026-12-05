@@ -968,9 +968,9 @@ end)
 
 `starting` and `leaving` can be functions: `starting` gets the size of the
 space the element enters and `leaving` its own, here to start and end past the
-right edge. Moving `left` needs `position = "relative"`, and a parent with
-`overflow_x = "clip"` hides what is past its edge. Keep the toast in the flow
-like this: an `absolute` box is not clipped by its parent.
+right edge. The toast is `absolute`, over the content, placed against the
+nearest `relative` box, whose `overflow_x = "clip"` hides it past the edge as
+in CSS.
 
 ```lua
 local m = require("mochi")
@@ -993,33 +993,33 @@ end
 local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
 local view = Mochi.view(win, { hide_cursor = true })
 view:render(m.block({
-  m.flex({
-    justify = "end",
-    -- Hides the toast past the right edge as it moves.
-    overflow_x = "clip",
-    m.show(function()
-      return message() ~= nil
-    end, function()
-      return m.block({
-        position = "relative",
-        left = 0,
-        border = "rounded",
-        padding = { 0, 1 },
-        transition = { left = 200 },
-        -- In from past the right edge, and back out the same way.
-        starting = function(space)
-          return { left = space.width }
-        end,
-        leaving = function(box)
-          return { left = box.width }
-        end,
-        m.inline(function()
-          return message() or "Saved"
-        end, "DiagnosticOk"),
-      })
-    end),
-  }),
+  -- What the toast is placed against, and what hides it past the edge.
+  position = "relative",
+  overflow_x = "clip",
   m.block("press s to save · q quit", "Comment"),
+  m.block("the toast floats over this line", "Comment"),
+  m.show(function()
+    return message() ~= nil
+  end, function()
+    return m.block({
+      position = "absolute",
+      top = 0,
+      right = 0,
+      border = "rounded",
+      padding = { 0, 1 },
+      transition = { right = 200 },
+      -- In from past the right edge, and back out the same way.
+      starting = function(space)
+        return { right = -space.width }
+      end,
+      leaving = function(box)
+        return { right = -box.width }
+      end,
+      m.inline(function()
+        return message() or "Saved"
+      end, "DiagnosticOk"),
+    })
+  end),
 }))
 
 win:map("n", "s", function()

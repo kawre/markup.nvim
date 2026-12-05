@@ -494,6 +494,13 @@ fn text_overflows(
         .any(|&child| text_overflows(tree, child, x + padding.left, y + padding.top, line, right))
 }
 
+/// Rows and columns a clipping ancestor leaves visible.
+#[derive(Clone)]
+struct Clip {
+    visible: std::ops::Range<i32>,
+    columns: Option<std::ops::Range<i32>>,
+}
+
 struct Painter<'a> {
     tree: &'a Tree,
     rows: Vec<Row<'a>>,
@@ -506,10 +513,17 @@ struct Painter<'a> {
     columns: Option<std::ops::Range<i32>>,
     /// Where containing blocks ended up, only tracked when something needs it.
     origins: HashMap<Index, (i32, i32)>,
+    /// The rows and columns the children of each containing block may paint
+    /// in, as its own clip and its ancestors' leave them. An absolute node
+    /// takes the one of its containing block, as CSS clips it by the boxes
+    /// from there up, and not by those between it and its containing block.
+    clips: HashMap<Index, Clip>,
     /// Whether text here is a place a snapping cursor lands on.
     snap: bool,
     /// Whether any `z < 0` background layer was painted before flow.
     has_backdrop: bool,
+    /// Every row there is, which nothing clips.
+    full: std::ops::Range<i32>,
 }
 
 impl<'a> Painter<'a> {
@@ -596,7 +610,9 @@ impl<'a> Painter<'a> {
         }
 
         let track = !tree.absolutes().is_empty();
-        if track && (node.parent.is_none() || node.style.position() != Position::Static) {
+        let containing =
+            track && (node.parent.is_none() || node.style.position() != Position::Static);
+        if containing {
             self.origins.insert(index, (x, y));
         }
 
@@ -665,6 +681,16 @@ impl<'a> Painter<'a> {
                 Some(columns) => columns.start.max(left)..columns.end.min(right),
                 None => left..right,
             });
+        }
+        if containing {
+            // Before an ellipsis takes its columns: it only ends text in flow.
+            self.clips.insert(
+                index,
+                Clip {
+                    visible: self.visible.clone(),
+                    columns: self.columns.clone(),
+                },
+            );
         }
 
         let outer_snap = self.snap;
@@ -866,17 +892,39 @@ impl<'a> Painter<'a> {
 
             // Painted apart from its ancestors, so it looks up what they say.
             self.snap = snaps(tree, index);
+            let clip = self.clips.get(&block).cloned().unwrap_or(Clip {
+                visible: self.full.clone(),
+                columns: None,
+            });
 
             self.layers.push(tree.node(index).client);
             if tree.node(index).canvas.is_none() {
-                for row in y..y + geometry.outer.height {
-                    if let Some(row) = self.rows.get_mut(row as usize) {
-                        row.cover(x, x + geometry.outer.width);
+                // Only what shows of it hides what is under it.
+                let (left, right) =
+                    clip.columns
+                        .as_ref()
+                        .map_or((x, x + geometry.outer.width), |columns| {
+                            (
+                                x.max(columns.start),
+                                (x + geometry.outer.width).min(columns.end),
+                            )
+                        });
+                let top = y.max(clip.visible.start);
+                let bottom = (y + geometry.outer.height).min(clip.visible.end);
+                if left < right {
+                    for row in top..bottom {
+                        if let Some(row) = self.rows.get_mut(row as usize) {
+                            row.cover(left, right);
+                        }
                     }
                 }
             }
 
+            self.visible = clip.visible;
+            self.columns = clip.columns;
             self.paint_box(index, x, y);
+            self.visible = self.full.clone();
+            self.columns = None;
         }
     }
 }
@@ -891,8 +939,10 @@ pub fn paint(tree: &Tree, root: Index, height: i32) -> (Vec<Line>, Vec<ClientId>
         visible: 0..height.max(0),
         columns: None,
         origins: HashMap::new(),
+        clips: HashMap::new(),
         snap: true,
         has_backdrop: false,
+        full: 0..height.max(0),
     };
 
     painter.paint_backgrounds();
@@ -1020,6 +1070,87 @@ mod tests {
         tree.insert(root, top, None).unwrap();
 
         assert_eq!(render_with_absolutes(&mut tree, root)[0].text, "abXYefgh");
+    }
+
+    /// A block of `width` cells holding `child`, clipping its columns when asked.
+    fn boxed(tree: &mut Tree, id: u32, child: Index, width: i32, clip_x: bool) -> Index {
+        let index = tree.create(id, Display::Block).unwrap();
+        tree.insert(index, child, None).unwrap();
+        let style = &mut tree.node_mut(index).style;
+        style.width = crate::engine::style::Length::Cells(width);
+        style.extra_mut().clip_x = clip_x;
+        index
+    }
+
+    #[test]
+    fn absolute_boxes_clip_with_their_containing_block() {
+        let mut tree = Tree::default();
+        let base = text(&mut tree, 1, "ab", 2);
+        let root = boxed(&mut tree, 2, base, 6, true);
+        let top = overlay(&mut tree, 3, "WXYZ", 4, 0);
+        tree.insert(root, top, None).unwrap();
+
+        assert_eq!(
+            texts(&render_with_absolutes(&mut tree, root)),
+            vec!["ab  WX"]
+        );
+    }
+
+    #[test]
+    fn absolute_boxes_clip_with_what_holds_their_containing_block() {
+        let mut tree = Tree::default();
+        let base = text(&mut tree, 1, "ab", 2);
+        let block = boxed(&mut tree, 2, base, 10, false);
+        tree.node_mut(block).style.extra_mut().position = crate::engine::style::Position::Relative;
+        tree.sync_position(block);
+        let top = overlay(&mut tree, 3, "WXYZ", 4, 0);
+        tree.insert(block, top, None).unwrap();
+        let root = boxed(&mut tree, 4, block, 6, true);
+
+        assert_eq!(
+            texts(&render_with_absolutes(&mut tree, root)),
+            vec!["ab  WX"]
+        );
+    }
+
+    #[test]
+    fn absolute_boxes_pass_a_clip_inside_their_containing_block() {
+        // As in CSS: what clips is a box from the containing block up.
+        let mut tree = Tree::default();
+        let base = text(&mut tree, 1, "ab", 2);
+        let clipping = boxed(&mut tree, 2, base, 3, true);
+        let top = overlay(&mut tree, 3, "WXYZ", 4, 0);
+        tree.insert(clipping, top, None).unwrap();
+        let root = tree.create(4, Display::Block).unwrap();
+        tree.insert(root, clipping, None).unwrap();
+
+        assert_eq!(
+            texts(&render_with_absolutes(&mut tree, root)),
+            vec!["ab  WXYZ"]
+        );
+    }
+
+    #[test]
+    fn a_clipped_absolute_box_hides_only_what_shows_of_it() {
+        // A clipping box of 4 cells and text beside it, in one row.
+        let mut tree = Tree::default();
+        let base = text(&mut tree, 1, "ab", 2);
+        let clipping = boxed(&mut tree, 2, base, 4, true);
+        tree.node_mut(clipping).style.extra_mut().position =
+            crate::engine::style::Position::Relative;
+        tree.sync_position(clipping);
+        let top = overlay(&mut tree, 3, "WXYZ", 2, 0);
+        tree.insert(clipping, top, None).unwrap();
+        let beside = text(&mut tree, 4, "1234", 4);
+        let root = tree.create(5, Display::Flex).unwrap();
+        tree.insert(root, clipping, None).unwrap();
+        tree.insert(root, beside, None).unwrap();
+
+        // "YZ" past the clip neither shows nor hides the text beside it.
+        assert_eq!(
+            texts(&render_with_absolutes(&mut tree, root)),
+            vec!["abWX1234"]
+        );
     }
 
     #[test]

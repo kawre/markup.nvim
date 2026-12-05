@@ -794,6 +794,66 @@ T["css"]["a split inline's leading padding can wrap after a full word"] = functi
 	eq(boxes()[3], { 0, 2, 3, 1 })
 end
 
+T["css"]["an absolute box is clipped by its containing block"] = function()
+	run([[
+		view:render(m.block({
+			position = "relative",
+			overflow_x = "clip",
+			width = 20,
+			m.block("under"),
+			m.block({ position = "absolute", top = 0, left = 15, "0123456789" }),
+		}))
+	]])
+	eq(lines(), { "under          01234" })
+end
+
+T["css"]["an absolute box is clipped by what holds its containing block"] = function()
+	run([[
+		view:render(m.block({
+			overflow_y = "clip",
+			height = 1,
+			m.block({
+				position = "relative",
+				m.block("under"),
+				m.block({ position = "absolute", top = 0, left = 0, m.block("a"), m.block("b") }),
+			}),
+		}))
+	]])
+	eq(lines()[1], "ander")
+	eq(lines()[2] or "", "")
+end
+
+T["css"]["an absolute box passes a clip inside its containing block"] = function()
+	-- As in CSS: only the boxes from its containing block up clip it.
+	run([[
+		view:render(m.block({
+			position = "relative",
+			m.block({
+				overflow_x = "clip",
+				width = 5,
+				m.block({ position = "absolute", top = 0, left = 0, "0123456789" }),
+			}),
+		}))
+	]])
+	eq(lines(), { "0123456789" })
+end
+
+T["css"]["a clipped absolute box leaves what is beside its clip alone"] = function()
+	run([[
+		view:render(m.flex({
+			m.block({
+				position = "relative",
+				overflow_x = "clip",
+				width = 4,
+				"ab",
+				m.block({ position = "absolute", top = 0, left = 2, "WXYZ" }),
+			}),
+			"1234",
+		}))
+	]])
+	eq(lines(), { "abWX1234" })
+end
+
 T["css"]["a clipped descendant caps the baseline of an inline-block"] = function()
 	run(
 		[[view:render(m.block({ m.inline({ width = 3, m.block({ height = 1, overflow = "hidden", "ipsum dolor" }) }) }))]]
