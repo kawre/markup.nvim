@@ -155,5 +155,5 @@ def to_image(rows, scale):
 if __name__ == "__main__":
     rows = art(TEXT)
     to_image(rows, 1).save(os.path.join(MEDIA, "wordmark.png"))
-    for s in (4, 8):
+    for s in (6, 12):
         to_image(rows, s).save(os.path.join(MEDIA, f"wordmark-{s}x.png"))

@@ -2,7 +2,7 @@
 
 <img src="media/mascot-8x.png" alt="The mochi.nvim mascot: a pixel art mochi with a sakura flower" width="128">
 
-# mochi.nvim
+<h1><img src="media/wordmark-12x.png" alt="mochi.nvim" width="486"></h1>
 
 **Reactive UIs and TUIs for Neovim, laid out like HTML and CSS.**
 
