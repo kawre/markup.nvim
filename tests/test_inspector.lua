@@ -168,8 +168,37 @@ T["layout"]["shows the frame time and flags"] = function()
 		open()
 	]])
 	eq(child.lua_get("stats_text():find(' ms', 1, true) ~= nil"), true)
-	eq(child.lua_get("winbar():find('● follow', 1, true) ~= nil"), true)
-	eq(child.lua_get("winbar():find('○ groups', 1, true) ~= nil"), true)
+	eq(child.lua_get("winbar():find(' f  ● follow', 1, true) ~= nil"), true)
+	eq(child.lua_get("winbar():find(' m  ● mark', 1, true) ~= nil"), true)
+	eq(child.lua_get("winbar():find(' c  ○ groups', 1, true) ~= nil"), true)
+end
+
+T["layout"]["shows no ~ below the end of a pane"] = function()
+	run([[
+		view:render(m.block("hello"))
+		open()
+	]])
+	for _, pane in ipairs({ "win", "stats_win", "details_win" }) do
+		eq(
+			child
+				.lua_get(("vim.wo[inspector.%s.win].fillchars"):format(pane))
+				:find("eob: ", 1, true) ~= nil,
+			true
+		)
+	end
+end
+
+T["layout"]["lists the keys that are not toggles on the node pane's winbar"] = function()
+	run([[
+		view:render(m.block("hello"))
+		open()
+	]])
+	local bar = child.lua_get([[(vim.wo[inspector.details_win.win].winbar:gsub("%%#%w+#", ""))]])
+	for _, hint in ipairs({ " ↵  expand", " s  options", " r  refresh", " q  close" }) do
+		eq(bar:find(hint, 1, true) ~= nil, true)
+	end
+	-- The toggles are on the tree's winbar, so they are not listed twice.
+	eq(bar:find("follow", 1, true), nil)
 end
 
 T["layout"]["takes its share of the screen and fits the winbar"] = function()
@@ -215,7 +244,7 @@ end
 
 T["stats"] = new_set()
 
-T["stats"]["counts frames per second and keeps a sparkline"] = function()
+T["stats"]["shows the frame time and the slowest frame, and keeps a sparkline"] = function()
 	run([[
 		count = m.signal(0)
 		view:render(m.block({ function() return tostring(count()) end }))
@@ -227,13 +256,16 @@ T["stats"]["counts frames per second and keeps a sparkline"] = function()
 		inspector:update_perf()
 		reactive.flush()
 	]])
-	eq(child.lua_get("inspector.perf().fps") >= 5, true)
 	eq(child.lua_get("#inspector.perf().frames") >= 5, true)
-	eq(child.lua_get("stats_lines()[1]"):match("(%d+) fps") ~= nil, true)
-	eq(child.lua_get("stats_lines()[1]"):find("[▁▂▃▄▅▆▇█]") ~= nil, true)
+	local first = child.lua_get("stats_lines()[1]")
+	eq(first:match("[%d.]+ ms frame") ~= nil, true)
+	eq(first:match("[%d.]+ ms peak") ~= nil, true)
+	eq(first:find("[▁▂▃▄▅▆▇█]") ~= nil, true)
+	-- A count of frames says how busy the view was, not how fast it is.
+	eq(first:find("fps", 1, true), nil)
 end
 
-T["stats"]["counts more frames per second than the sparkline keeps"] = function()
+T["stats"]["keeps only as many frames as the sparkline shows"] = function()
 	run([[
 		count = m.signal(0)
 		view:render(m.block({ function() return tostring(count()) end }))
@@ -244,23 +276,7 @@ T["stats"]["counts more frames per second than the sparkline keeps"] = function(
 		end
 		inspector:update_perf()
 	]])
-	eq(child.lua_get("inspector.perf().fps") >= 300, true)
 	eq(child.lua_get("#inspector.perf().frames"), 120)
-end
-
-T["stats"]["forgets frames older than a second"] = function()
-	run([[
-		count = m.signal(0)
-		view:render(m.block({ function() return tostring(count()) end }))
-		open()
-		for i = 1, 5 do
-			count(i)
-			reactive.flush()
-		end
-		vim.wait(1100, function() return false end, 50)
-		inspector:update_perf()
-	]])
-	eq(child.lua_get("inspector.perf().fps"), 0)
 end
 
 T["stats"]["shows the phases of a frame and what the view is made of"] = function()
@@ -280,7 +296,6 @@ T["stats"]["shows the phases of a frame and what the view is made of"] = functio
 		"anim",
 		"MB",
 		"lines",
-		"ticks",
 	}) do
 		eq(text:find(word, 1, true) ~= nil, true)
 	end
@@ -328,11 +343,10 @@ T["layout"]["details have their own pane"] = function()
 		reactive.flush()
 	]])
 	local lines = child.lua_get("panel_lines()")
-	eq(#lines, 9)
+	eq(#lines, 8)
 	eq(lines[1]:find("\"one\"", 1, true) ~= nil, true)
 	eq(table.concat(lines, "\n"):find("margin", 1, true) ~= nil, true)
 	eq(lines[8]:find("\"one\"", 1, true) ~= nil, true)
-	eq(lines[9]:find("<CR> open", 1, true) ~= nil, true)
 end
 
 T["layout"]["aligns geometry to the right edge"] = function()
