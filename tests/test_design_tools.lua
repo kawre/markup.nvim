@@ -203,6 +203,29 @@ T["screenshot"]["writes the screen with its floats, borders and colors"] = funct
 	eq(r.page:find("<x>╭</x>", 1, true) ~= nil, true)
 end
 
+T["screenshot"]["places every run at its column, so borders line up from row to row"] = function()
+	local r = shoot({
+		script = script([[
+			local m = require("mochi")
+			local win = Mochi.window({ width = 30, height = 3, border = "rounded" })
+			Mochi.view(win):render(m.block({
+				m.inline("plain text run", "Comment"), m.inline(" ✓ ", "Title"),
+			}))
+		]]),
+	})
+	eq(r.errors, {})
+	eq(r.page:find("div{position:relative;width:50ch;", 1, true) ~= nil, true)
+	eq(r.page:find("span{position:absolute;", 1, true) ~= nil, true)
+	for row in r.page:gmatch("<div>(.-)</div>") do
+		local next_col = 0
+		for left, width in row:gmatch("<span style=\"left:(%d+)ch;width:(%d+)ch;") do
+			eq(tonumber(left), next_col)
+			next_col = next_col + tonumber(width)
+		end
+		eq(next_col, 50)
+	end
+end
+
 T["screenshot"]["draws in monospaced Nerd Fonts, the font given first"] = function()
 	local ui = script([[vim.api.nvim_buf_set_lines(0, 0, -1, false, { "x" })]])
 	local page = shoot({ script = ui }).page

@@ -2,7 +2,7 @@
 
 <img src="media/mascot-8x.png" alt="The mochi.nvim mascot: a pixel art mochi with a sakura flower" width="128">
 
-# mochi.nvim
+<h1><img src="media/wordmark-12x.png" alt="mochi.nvim" width="486"></h1>
 
 **Reactive UIs and TUIs for Neovim, laid out like HTML and CSS.**
 
@@ -10,7 +10,7 @@
 
 <sub>That is a short loop. Here is the full video, about a minute, with controls:</sub>
 
-https://github.com/user-attachments/assets/a1b94cd7-99a0-4458-afdf-98748b480af7
+https://github.com/user-attachments/assets/d3661731-e29c-401d-be4d-53574aee35bc
 
 [Install](#-installation) · [Build one with an AI agent](#-build-one-with-an-ai-agent) · [A taste of the API](#-a-taste-of-the-api) · [Docs](#docs)
 
