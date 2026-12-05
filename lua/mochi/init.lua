@@ -21,6 +21,7 @@ local M = {}
 ---@field image mochi.image
 ---@field picker mochi.picker|fun(opts: mochi.picker.opts): mochi.picker.instance call it to open a picker in windows of its own
 ---@field reactive mochi.reactive
+---@field list mochi.list|fun(tbl?: table): mochi.list call it to make a list with methods
 ---@field views table<mochi.view, true> every view open, weakly
 _G.Mochi = setmetatable({ views = setmetatable({}, { __mode = "k" }) }, {
 	__index = function(t, k)
