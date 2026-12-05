@@ -7,6 +7,7 @@ import scenes
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import gridrender as g
 import mascot
+import wordmark
 import importlib.util as _iu
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -242,8 +243,8 @@ def title_card(t, dur):
     mo = mascot_img(t, 16)
     my = int(150 + (1 - ease(t / 0.5)) * 40)
     img.paste(with_alpha(mo, a), ((W - mo.width) // 2, my), with_alpha(mo, a))
-    big = gradient_text("mochi.nvim", inter(150, "ExtraBold"), GRAD)
-    y = int(360 + (1 - a_in) * 30)
+    big = wordmark.to_image(wordmark.art("mochi.nvim"), 12)
+    y = int(370 + (1 - a_in) * 30)
     img.paste(with_alpha(big, a), ((W - big.width) // 2, y), with_alpha(big, a))
     sub_a = min(ease((t - 0.35) / 0.6), a_out)
     lay = text_layer(lambda d, l: d.text((W // 2, 640 + (1 - sub_a) * 20), "Any TUI you can imagine. One prompt away.", font=inter(52, "SemiBold"), fill=(243, 231, 220, int(255 * sub_a)), anchor="mm"))
