@@ -96,4 +96,14 @@ T["generated docs show mochi.each's key as optional"] = function()
 	end
 end
 
+T["skill copies match their single source of truth"] = function()
+	for _, pair in ipairs({
+		{ "docs/design.md", "skills/mochi/design.md" },
+		{ "docs/recipes.md", "skills/mochi/recipes.md" },
+		{ "scripts/skill/example.lua", "skills/mochi/example.lua" },
+	}) do
+		eq({ pair[2], read(pair[2]) == read(pair[1]) }, { pair[2], true })
+	end
+end
+
 return T

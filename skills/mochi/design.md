@@ -158,6 +158,16 @@ knows, next to `n new` that nobody can find. Split the keys by what they are:
   (`› open`, `↵`) at its right end. A row that does nothing is not selectable,
   and the cursor skips it, so it is never a question which rows open. Never
   one `↵ open` for the whole screen that leaves the user to guess.
+- **Places you go to** (a tab, a pane, a section reached with a key) carry
+  that key on their own label: `l Logs  i Inspect` on the tab strip of the
+  pane they switch, `1 Containers  2 Images` on the top tabs. Never only in a
+  row of actions elsewhere, where `l Logs` next to `x Remove` reads as
+  something done to the item. A key that works only while a pane is focused
+  shows in that pane, and the focus shows on its border.
+- **A chip and its label have a space between them.** The chip is padded
+  (`" l "` in `MochiKey`) and one plain space follows it before the label:
+  `[ l ] Logs`, never `[ l ]Logs` with the label against the chip. Between
+  two chip-and-label pairs, leave two spaces or a `gap = 2`.
 
 A bar of keys at the bottom is only for a tool with many keys that are not
 obvious, such as an editor of its own, and even there in muted text with the

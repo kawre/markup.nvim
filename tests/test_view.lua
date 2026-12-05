@@ -4055,6 +4055,25 @@ T["destroy"]["reopening a window preserves its new contents and releases its old
 	eq(child.lua_get("released"), true)
 end
 
+T["destroy"]["destroy drops its pending commit without waiting for a flush"] = function()
+	run([[
+		host = Mochi.window({ position = "right", width = 20 })
+		local hosted = Mochi.view(host)
+		hosted:render(m.block("old"))
+		weak = setmetatable({ hosted }, { __mode = "v" })
+		hosted:destroy()
+		-- Calling cancel_flush on a job that is not queued is a no-op.
+		reactive.cancel_flush(function() end)
+	]])
+	run([[
+		released = vim.wait(1000, function()
+			collectgarbage("collect")
+			return weak[1] == nil
+		end, 10)
+	]])
+	eq(child.lua_get("released"), true)
+end
+
 T["destroy"]["a collapse closing as the view goes away writes nothing late"] = function()
 	child.lua([[
 		Mochi.animate.manual = true
@@ -4379,6 +4398,24 @@ T["resize"]["throttle answers at once, then the last of a burst"] = function()
 	eq(child.lua_get("first"), 1)
 	eq(child.lua_get("after"), 2)
 	eq(child.lua_get("again"), 3)
+end
+
+T["resize"]["throttle stop drops a trailing call even if already scheduled"] = function()
+	child.lua([[
+		util = require("mochi.util")
+		calls = 0
+		local scheduled = {}
+		local real_schedule = vim.schedule
+		vim.schedule = function(fn) scheduled[#scheduled + 1] = fn end
+		local throttled, stop = util.throttle(function() calls = calls + 1 end, 10)
+		throttled()
+		throttled()
+		vim.wait(40, function() return #scheduled > 0 end, 5)
+		stop()
+		vim.schedule = real_schedule
+		for _, fn in ipairs(scheduled) do fn() end
+	]])
+	eq(child.lua_get("calls"), 1)
 end
 
 T["snap"] = T["snap"] or new_set()

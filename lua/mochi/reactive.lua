@@ -375,6 +375,22 @@ function M.after_flush(job)
 	schedule()
 end
 
+--- Drops a job queued with `after_flush`, so nothing holds it until the next flush.
+---@param job function
+---@package
+function M.cancel_flush(job)
+	if not jobs[job] then
+		return
+	end
+	jobs[job] = nil
+	for i, queued_job in ipairs(job_order) do
+		if queued_job == job then
+			table.remove(job_order, i)
+			break
+		end
+	end
+end
+
 local forced = false
 
 --- Runs everything pending now instead of waiting for the scheduled flush.
