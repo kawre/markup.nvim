@@ -1083,6 +1083,25 @@ local reactive = require("mochi.reactive")
 
 vim.o.columns, vim.o.lines = 100, 30
 
+-- The timers made from here on, to check that closing the UI stops them.
+-- (`vim.uv.walk` would find them too, but it crashes Neovim 0.10.)
+local timers = {}
+local new_timer = vim.uv.new_timer
+vim.uv.new_timer = function(...)
+  local timer = new_timer(...)
+  timers[#timers + 1] = timer
+  return timer
+end
+local function uv_timers()
+  local n = 0
+  for _, timer in ipairs(timers) do
+    if not timer:is_closing() then
+      n = n + 1
+    end
+  end
+  return n
+end
+
 local count = m.signal(0)
 
 local win = Mochi.window({ position = "float", width = 30, height = 5, border = "rounded", enter = true })
@@ -1101,16 +1120,6 @@ view:render(m.block({
 win:map("n", "+", function()
   count(count() + 1)
 end)
-
-local function uv_timers()
-  local n = 0
-  vim.uv.walk(function(h)
-    if vim.uv.handle_get_type(h) == "timer" and not h:is_closing() then
-      n = n + 1
-    end
-  end)
-  return n
-end
 
 local function inspect(label)
   reactive.flush()
@@ -1145,7 +1154,7 @@ vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("+++", true, false, true), 
 inspect("after +++")
 -- After closing the UI (e.g. feeding "q"), wait 30 ms if it used animations
 -- and assert next(Mochi.views) == nil, Mochi.animate.count() == 0, and
--- uv_timers() == baseline.
+-- uv_timers() == 0.
 ```
 
 A mistake in a prop, such as an invalid `display` value, stops
