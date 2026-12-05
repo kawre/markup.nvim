@@ -167,14 +167,14 @@ def title_card(t, dur):
     a_in = ease(t / 0.7)
     a_out = 1 - ease((t - (dur - 0.35)) / 0.35)
     a = min(a_in, a_out)
-    big = gradient_text("markup.nvim", inter(150, "ExtraBold"), GRAD)
+    big = gradient_text("mochi.nvim", inter(150, "ExtraBold"), GRAD)
     y = int(330 + (1 - a_in) * 30)
     img.paste(with_alpha(big, a), ((W - big.width) // 2, y), with_alpha(big, a))
     sub_a = min(ease((t - 0.35) / 0.6), a_out)
     lay = text_layer(lambda d, l: d.text((W // 2, 590 + (1 - sub_a) * 20), "Any TUI you can imagine. One prompt away.", font=inter(52, "SemiBold"), fill=(205, 214, 244, int(255 * sub_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     tag_a = min(ease((t - 0.8) / 0.6), a_out)
-    lay = text_layer(lambda d, l: d.text((W // 2, 680), "Claude Code  +  the /markup-nvim:build skill", font=ImageFont.truetype(MONO, 30), fill=(203, 166, 247, int(255 * tag_a)), anchor="mm"))
+    lay = text_layer(lambda d, l: d.text((W // 2, 680), "Claude Code  +  the /mochi-nvim:build skill", font=ImageFont.truetype(MONO, 30), fill=(203, 166, 247, int(255 * tag_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     return img
 
@@ -191,8 +191,8 @@ def end_card(t, dur):
     mono = ImageFont.truetype(MONO, 34)
 
     def d3(d, l):
-        d.text((W // 2, 700), "github.com/kawre/markup.nvim", font=mono, fill=(205, 214, 244, int(255 * a3)), anchor="mm")
-        d.text((W // 2, 760), "npx skills add kawre/markup.nvim", font=ImageFont.truetype(MONO_R, 28), fill=(203, 166, 247, int(255 * a3)), anchor="mm")
+        d.text((W // 2, 700), "github.com/kawre/mochi.nvim", font=mono, fill=(205, 214, 244, int(255 * a3)), anchor="mm")
+        d.text((W // 2, 760), "npx skills add kawre/mochi.nvim", font=ImageFont.truetype(MONO_R, 28), fill=(203, 166, 247, int(255 * a3)), anchor="mm")
 
     l3 = text_layer(d3)
     img.paste(l3, (0, 0), l3)
@@ -267,8 +267,8 @@ def clip(name):
     return clips[name]
 
 
-CLAUDE_TAG = ("Claude Code · /markup-nvim:build", (215, 119, 87))
-NVIM_TAG = ("Neovim · markup.nvim", (166, 227, 161))
+CLAUDE_TAG = ("Claude Code · /mochi-nvim:build", (215, 119, 87))
+NVIM_TAG = ("Neovim · mochi.nvim", (166, 227, 161))
 
 
 def claude_window(key, t_clip, m):

@@ -1,5 +1,5 @@
 ignore:
-  - lua/markup/devkit
+  - lua/mochi/devkit
 
 coverage:
   status:
@@ -14,11 +14,11 @@ coverage:
 flags:
   lua:
     paths:
-      - lua/markup/
+      - lua/mochi/
     carryforward: true
   rust:
     paths:
-      - lua/markup/core/
+      - lua/mochi/core/
     carryforward: true
 
 comment:

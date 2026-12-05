@@ -1,4 +1,4 @@
--- markup.nvim file tree on signals and the native engine
+-- mochi.nvim file tree on signals and the native engine
 --
 -- Each folder owns an `open` signal, so a toggle touches that folder only, and
 -- a subtree is not mounted until it is first opened.
@@ -8,14 +8,14 @@
 --   <CR> o l  toggle or expand        h    collapse, or jump to parent
 --   E         expand everything       C    collapse everything
 --   b         run the benchmark       + / -  double or halve nodes
---   I         toggle the inspector, or use `:Markup inspect`
+--   I         toggle the inspector, or use `:Mochi inspect`
 
-local m = require("markup")
-local reactive = require("markup.reactive")
-local view = Markup.playground.preview
+local m = require("mochi")
+local reactive = require("mochi.reactive")
+local view = Mochi.playground.preview
 local api = vim.api
 
-local NODES = _G.MarkupTreeNodes or 20000
+local NODES = _G.MochiTreeNodes or 20000
 
 local colors = {
 	Guide = "#45475a",
@@ -42,11 +42,11 @@ local colors = {
 	BarDim = { fg = "#a6adc8", bg = "#313244" },
 }
 for name, value in pairs(colors) do
-	api.nvim_set_hl(0, "MarkupTree" .. name, type(value) == "string" and { fg = value } or value)
+	api.nvim_set_hl(0, "MochiTree" .. name, type(value) == "string" and { fg = value } or value)
 end
 
 local function hl(name)
-	return "MarkupTree" .. name
+	return "MochiTree" .. name
 end
 
 local file_types = {
@@ -128,7 +128,7 @@ local function generate(target)
 	local count = 0
 	local root = {
 		id = 0,
-		name = "markup-project",
+		name = "mochi-project",
 		dir = true,
 		children = {},
 		depth = 0,
@@ -402,13 +402,13 @@ local function benchmark()
 			r.lines
 		)
 	end
-	_G.MarkupTreeBench = report
+	_G.MochiTreeBench = report
 	vim.notify(table.concat(report, "\n"))
 end
 
 local function resize(factor)
-	_G.MarkupTreeNodes = math.max(1000, math.floor(NODES * factor))
-	vim.cmd("Markup playground run")
+	_G.MochiTreeNodes = math.max(1000, math.floor(NODES * factor))
+	vim.cmd("Mochi playground run")
 end
 
 local function toggle_cursor()
@@ -449,7 +449,7 @@ local bindings = {
 		vim.schedule(benchmark)
 	end,
 	I = function()
-		vim.cmd("Markup inspect")
+		vim.cmd("Mochi inspect")
 	end,
 	["+"] = function()
 		resize(2)
@@ -463,9 +463,9 @@ for lhs, fn in pairs(bindings) do
 	view.win:map("n", lhs, fn)
 end
 
--- Timings live in the inspector (`:Markup inspect`), so the preview only says
+-- Timings live in the inspector (`:Mochi inspect`), so the preview only says
 -- what the keys do.
-vim.wo[view.win.win].winbar = "%#MarkupTreeBarDim# <CR> toggle  E/C all  b bench  +/- nodes %="
+vim.wo[view.win.win].winbar = "%#MochiTreeBarDim# <CR> toggle  E/C all  b bench  +/- nodes %="
 
 vim.wo[view.win.win].cursorline = true
 vim.wo[view.win.win].wrap = false

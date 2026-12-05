@@ -1,5 +1,5 @@
 -- Compare after the original tests finish, outside animations and child-Neovim RPC.
-local dir = assert(vim.env.MARKUP_BROWSER_DIR)
+local dir = assert(vim.env.MOCHI_BROWSER_DIR)
 local ref = dofile("tests/browser/reference.lua")
 local compared, failures = 0, 0
 local skips, cases = {}, {}

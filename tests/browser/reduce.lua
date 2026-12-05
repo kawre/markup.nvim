@@ -7,7 +7,7 @@
 --- difference counts, so a seed can hide more than the one it shows: run it
 --- again once that one is fixed.
 ---
----   MARKUP_BROWSER_DIR=$(mktemp -d) nvim --headless --noplugin \
+---   MOCHI_BROWSER_DIR=$(mktemp -d) nvim --headless --noplugin \
 ---     -u scripts/minimal_init.lua -l tests/browser/reduce.lua <seed> <steps> <depth> [resize]
 ---
 --- `updates` seeds take 40 steps at depth 4, `deep trees` 20 at depth 7, and
@@ -17,11 +17,11 @@ local seed, steps, depth, resize =
 local F = dofile("tests/helpers/fuzz.lua")
 local ref = dofile("tests/browser/reference.lua")
 F.capture()
-Markup.animate.enabled = false
+Mochi.animate.enabled = false
 vim.o.lines, vim.o.columns = 20, 60
 
 local function measure(content, width)
-	local win = Markup.window({
+	local win = Mochi.window({
 		position = "float",
 		relative = "editor",
 		row = 0,
@@ -33,7 +33,7 @@ local function measure(content, width)
 		enter = false,
 		show = true,
 	})
-	local view = Markup.view(win)
+	local view = Mochi.view(win)
 	local ok, err = pcall(function()
 		view:render(content())
 		F.settle()

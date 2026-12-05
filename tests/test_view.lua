@@ -10,12 +10,12 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 15, 60
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 				function lines()
 					local result = vim.api.nvim_buf_get_lines(win.buf, 0, -1, false)
 					return vim.tbl_map(function(line)
@@ -526,7 +526,7 @@ local function boxes()
 				end
 			end
 		end
-		visit(require("markup.view.protocol").ROOT)
+		visit(require("mochi.view.protocol").ROOT)
 		return result
 	end)()]])
 end
@@ -659,7 +659,7 @@ T["css"]["a closing collapse in a grid is as short as a fresh one"] = function()
 	-- Found by tests/test_fuzz.lua once it compared boxes: closing kept the
 	-- collapse's height "auto", so the grid stretched it to its row.
 	run([[
-		Markup.animate.enabled = false
+		Mochi.animate.enabled = false
 		open = m.signal(true)
 		view:render(m.block({ m.grid({ columns = 2, m.collapse(open, function() return m.block({}) end), "x" }) }))
 		open(false)
@@ -1972,10 +1972,10 @@ T["press"]["press_key binds other keys instead"] = function()
 	run([[
 		pressed = 0
 		vim.cmd("only | new")
-		win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+		win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 		win.buf = vim.api.nvim_get_current_buf()
 		win:show()
-		view = Markup.view(win, { press_key = { "<Space>", "x" } })
+		view = Mochi.view(win, { press_key = { "<Space>", "x" } })
 		view:render(m.block({
 			m.button({ "press me", on_press = function() pressed = pressed + 1 end }),
 			m.block("below"),
@@ -1990,10 +1990,10 @@ end
 T["press"]["press_key = false binds nothing"] = function()
 	run([[
 		vim.cmd("only | new")
-		win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+		win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 		win.buf = vim.api.nvim_get_current_buf()
 		win:show()
-		view = Markup.view(win, { press_key = false })
+		view = Mochi.view(win, { press_key = false })
 		view:render(m.button({ "press me", on_press = function() end }))
 	]])
 	eq(child.lua_get([[vim.fn.maparg("<CR>", "n")]]), "")
@@ -2094,8 +2094,8 @@ T["updates match a fresh render"] = function()
 
 		local function fresh()
 			local buf = vim.api.nvim_create_buf(false, true)
-			local other = Markup.window({ buf = buf, position = "float", show = true, enter = false, width = 40, height = 5 })
-			local target = Markup.view(other)
+			local other = Mochi.window({ buf = buf, position = "float", show = true, enter = false, width = 40, height = 5 })
+			local target = Mochi.view(other)
 			target.commands:resize(vim.api.nvim_win_get_width(win.win))
 			target:render(Group(1))
 			local result = snapshot(target)
@@ -2198,8 +2198,8 @@ T["updates of flex cards in a grid match a fresh render"] = function()
 
 		local function fresh()
 			local buf = vim.api.nvim_create_buf(false, true)
-			local other = Markup.window({ buf = buf, position = "float", show = true, enter = false, width = 40, height = 5 })
-			local target = Markup.view(other)
+			local other = Mochi.window({ buf = buf, position = "float", show = true, enter = false, width = 40, height = 5 })
+			local target = Mochi.view(other)
 			target.commands:resize(vim.api.nvim_win_get_width(win.win))
 			target:render(Cards())
 			local result = snapshot(target)
@@ -2237,8 +2237,8 @@ T["hidden windows"] = new_set()
 
 T["hidden windows"]["fill when they open"] = function()
 	run([[
-		hidden = Markup.window({ position = "float", show = false, width = 30, height = 5, enter = false })
-		later = Markup.view(hidden)
+		hidden = Mochi.window({ position = "float", show = false, width = 30, height = 5, enter = false })
+		later = Mochi.view(hidden)
 		text = m.signal("first")
 		later:render(m.block(text))
 		text("second")
@@ -2254,8 +2254,8 @@ end
 
 T["hidden windows"]["lay out at the real width once open"] = function()
 	run([[
-		hidden = Markup.window({ position = "float", show = false, width = 30, height = 5, enter = false })
-		later = Markup.view(hidden)
+		hidden = Mochi.window({ position = "float", show = false, width = 30, height = 5, enter = false })
+		later = Mochi.view(hidden)
 		later:render(m.block({ "x", style = "Label" }))
 		hidden:show()
 		reactive.flush()
@@ -2265,8 +2265,8 @@ end
 
 T["hidden windows"]["fill again when reopened"] = function()
 	run([[
-		hidden = Markup.window({ position = "float", show = false, width = 30, height = 5, enter = false })
-		later = Markup.view(hidden)
+		hidden = Mochi.window({ position = "float", show = false, width = 30, height = 5, enter = false })
+		later = Mochi.view(hidden)
 		later:render(m.block("content"))
 		hidden:show()
 		reactive.flush()
@@ -2333,7 +2333,7 @@ T["snap"] = new_set()
 
 local function snap_view()
 	run([[
-		view = Markup.view(win, { snap = true })
+		view = Mochi.view(win, { snap = true })
 		pressed = nil
 		local function item(name)
 			return m.block({ name, width = "fit", click = click, on_press = function() pressed = name end })
@@ -2367,7 +2367,7 @@ end
 
 T["snap"]["passes over what is inert"] = function()
 	run([[
-		view = Markup.view(win, { snap = true })
+		view = Mochi.view(win, { snap = true })
 		away = m.signal(true)
 		local function item(name)
 			return m.block({ name, width = "fit", on_press = function() end })
@@ -2392,7 +2392,7 @@ end
 
 T["snap"]["what is inert is neither hovered nor pressed"] = function()
 	run([[
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		hovered, pressed = false, false
 		view:render(m.block({
 			inert = true,
@@ -2414,7 +2414,7 @@ T["hold_cursor"] = new_set()
 
 local function moving_view()
 	run([[
-		view = Markup.view(win, { snap = true })
+		view = Mochi.view(win, { snap = true })
 		above = m.signal(0)
 		hovered = {}
 		local function item(name)
@@ -2485,7 +2485,7 @@ end
 
 local function tall_view()
 	run([[
-		view = Markup.view(win, { snap = true })
+		view = Mochi.view(win, { snap = true })
 		local rows = {
 			m.block({ on_press = function() end, "button one" }),
 			m.block({ on_press = function() end, "button two" }),
@@ -2585,7 +2585,7 @@ end
 
 T["snap"]["text mode stops on text and buttons only"] = function()
 	child.lua([[
-		view = Markup.view(win, { snap = "text" })
+		view = Mochi.view(win, { snap = "text" })
 		view:render(m.block({
 			padding = { 1, 2 },
 			m.block("one"),
@@ -2618,7 +2618,7 @@ end
 --- Starts a text snapping view of `ui`, with the cursor on its first row.
 local function text_snapping(ui)
 	child.lua(([[
-		view = Markup.view(win, { snap = "text" })
+		view = Mochi.view(win, { snap = "text" })
 		view:render(%s)
 		reactive.flush()
 		vim.api.nvim_win_set_cursor(win.win, { 1, 0 })
@@ -2708,13 +2708,13 @@ end
 T["hide_cursor"] = new_set()
 
 local function hidden()
-	return child.lua_get("vim.o.guicursor:find('MarkupHiddenCursor', 1, true) ~= nil")
+	return child.lua_get("vim.o.guicursor:find('MochiHiddenCursor', 1, true) ~= nil")
 end
 
 local function hiding_view()
 	child.lua([[
 		original = vim.o.guicursor
-		view = Markup.view(win, { hide_cursor = true })
+		view = Mochi.view(win, { hide_cursor = true })
 		view:render(m.block("x"))
 		reactive.flush()
 	]])
@@ -2723,8 +2723,8 @@ end
 T["hide_cursor"]["hides it only in normal mode"] = function()
 	hiding_view()
 	eq(hidden(), true)
-	eq(child.lua_get("vim.o.guicursor:find(',n:MarkupHiddenCursor$') ~= nil"), true)
-	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MarkupHiddenCursor' }).blend"), 100)
+	eq(child.lua_get("vim.o.guicursor:find(',n:MochiHiddenCursor$') ~= nil"), true)
+	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MochiHiddenCursor' }).blend"), 100)
 end
 
 T["hide_cursor"]["comes back when leaving the window"] = function()
@@ -2754,15 +2754,15 @@ end
 T["hide_cursor"]["stays hidden between two hiding views"] = function()
 	child.lua([[
 		original = vim.o.guicursor
-		first = Markup.view(win, { hide_cursor = true })
+		first = Mochi.view(win, { hide_cursor = true })
 		first:render(m.block("first"))
 		reactive.flush()
 		vim.cmd("vsplit")
 		vim.cmd("enew")
-		other = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+		other = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 		other.buf = vim.api.nvim_get_current_buf()
 		other:show()
-		second = Markup.view(other, { hide_cursor = true })
+		second = Mochi.view(other, { hide_cursor = true })
 		second:render(m.block("second"))
 		reactive.flush()
 	]])
@@ -2777,7 +2777,7 @@ end
 T["hide_cursor"]["stays out of other views"] = function()
 	child.lua([[
 		original = vim.o.guicursor
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block("x"))
 		reactive.flush()
 	]])
@@ -2789,7 +2789,7 @@ T["click"] = new_set()
 local function click_view(mode)
 	child.lua(([[
 		pressed = nil
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		click = %s
 		local function button(name)
 			return m.block({ name, width = "fit", click = click, on_press = function() pressed = name end })
@@ -2966,7 +2966,7 @@ end
 T["click"]["each button says which click it takes"] = function()
 	child.lua([[
 		pressed = nil
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({
 			m.block({ "single", width = "fit", on_press = function() pressed = "single" end }),
 			m.block({ "double", width = "fit", click = "double", on_press = function() pressed = "double" end }),
@@ -2993,7 +2993,7 @@ T["click"]["picks a row of the picker"] = function()
 		picked = nil
 		local items = {}
 		for i, name in ipairs({ "first", "second", "third" }) do items[i] = { label = name, value = name } end
-		Markup.picker({ items = items, on_select = function(value) picked = value end })
+		Mochi.picker({ items = items, on_select = function(value) picked = value end })
 		reactive.flush()
 		for _, w in ipairs(vim.api.nvim_list_wins()) do
 			local config = vim.api.nvim_win_get_config(w)
@@ -3003,7 +3003,7 @@ T["click"]["picks a row of the picker"] = function()
 	-- Without a UI Neovim sends clicks past floats, so this hands the view what
 	-- a click on the second row gives.
 	child.lua([[
-		for view in pairs(Markup.views) do
+		for view in pairs(Mochi.views) do
 			if view.win.win == list then view:click({ line = 2, wincol = 3 }) end
 		end
 		vim.wait(20, function() return false end, 5)
@@ -3229,9 +3229,9 @@ T["border"]["half uses half blocks in the color of the background"] = function()
 	eq(lines(), { "▄▄▄▄▄▄", " ab", "▀▀▀▀▀▀" })
 
 	local groups = marks()
-	eq(groups[1][4], "MarkupEdge_Card")
-	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MarkupEdge_Card' }).fg"), 0x123456)
-	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MarkupEdge_Card' }).bg"), vim.NIL)
+	eq(groups[1][4], "MochiEdge_Card")
+	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MochiEdge_Card' }).fg"), 0x123456)
+	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MochiEdge_Card' }).bg"), vim.NIL)
 end
 
 T["border"]["half keeps the background off its rows"] = function()
@@ -3245,7 +3245,7 @@ T["border"]["half keeps the background off its rows"] = function()
 		table.insert(rows[mark[4]], mark[1])
 	end
 	eq(rows["Card"], { 1 })
-	eq(rows["MarkupEdge_Card"], { 0, 2 })
+	eq(rows["MochiEdge_Card"], { 0, 2 })
 end
 
 T["border"]["half follows the colorscheme"] = function()
@@ -3255,7 +3255,7 @@ T["border"]["half follows the colorscheme"] = function()
 		vim.api.nvim_set_hl(0, "Card", { bg = "#654321" })
 		vim.api.nvim_exec_autocmds("ColorScheme", {})
 	]])
-	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MarkupEdge_Card' }).fg"), 0x654321)
+	eq(child.lua_get("vim.api.nvim_get_hl(0, { name = 'MochiEdge_Card' }).fg"), 0x654321)
 end
 
 T["border"]["fixed elements keep their border"] = function()
@@ -3376,8 +3376,8 @@ end
 T["fixed"]["the width is known once a hidden window opens"] = function()
 	child.lua([[
 		vim.cmd("vnew")
-		hidden = Markup.window({ position = "right", width = 30, show = false, enter = false })
-		late = Markup.view(hidden)
+		hidden = Mochi.window({ position = "right", width = 30, show = false, enter = false })
+		late = Mochi.view(hidden)
 		late:render(m.block("x"))
 		reactive.flush()
 		hidden:show()
@@ -3436,7 +3436,7 @@ T["fixed"]["a borderless band tracks its highlight"] = function()
 	eq(child.lua_get("vim.wo[band.win.win].winhighlight"), "Normal:Visual")
 	run([[style({bg = "#123456"}); reactive.flush()]])
 	eq(
-		child.lua_get([[vim.wo[band.win.win].winhighlight:match("^Normal:MarkupStyle%d+$") ~= nil]]),
+		child.lua_get([[vim.wo[band.win.win].winhighlight:match("^Normal:MochiStyle%d+$") ~= nil]]),
 		true
 	)
 	run([[style(nil); reactive.flush()]])
@@ -3491,8 +3491,8 @@ end
 
 T["fixed"]["closes and reopens with its window"] = function()
 	run([[
-		host = Markup.window({ position = "right", enter = false, show = true, width = 0.4 })
-		hosted = Markup.view(host)
+		host = Mochi.window({ position = "right", enter = false, show = true, width = 0.4 })
+		hosted = Mochi.view(host)
 		hosted:render(m.block({ m.block({ "pinned", position = "fixed" }), m.block("body") }))
 		reactive.flush()
 		band = hosted.fixed[1]
@@ -3526,7 +3526,7 @@ end
 
 T["fixed"]["leaves the inspector alone"] = function()
 	fixed_view()
-	eq(child.lua_get("Markup.view.find(win.win) == view"), true)
+	eq(child.lua_get("Mochi.view.find(win.win) == view"), true)
 	eq(child.lua_get("band.view.devtool"), true)
 end
 
@@ -3611,7 +3611,7 @@ T["lifecycle"]["a collapse that unmounts before it measures sends nothing for it
 	run([[
 		reported = {}
 		vim.notify = function(message) reported[#reported + 1] = message end
-		Markup.animate.manual = true
+		Mochi.animate.manual = true
 		open = m.signal(false)
 		view:render(m.block({ m.collapse(open, function() return m.block("inside") end) }))
 		open(true)
@@ -3673,8 +3673,8 @@ T["destroy"] = new_set()
 
 T["destroy"]["reopening a window preserves its new contents and releases its old view"] = function()
 	run([[
-		host = Markup.window({ position = "right", width = 20 })
-		local hosted = Markup.view(host)
+		host = Mochi.window({ position = "right", width = 20 })
+		local hosted = Mochi.view(host)
 		hosted:render(m.block("old"))
 		weak = setmetatable({ hosted }, { __mode = "v" })
 		hosted:destroy()
@@ -3690,23 +3690,23 @@ end
 
 T["destroy"]["a collapse closing as the view goes away writes nothing late"] = function()
 	child.lua([[
-		Markup.animate.manual = true
-		Markup.animate.enabled = true
+		Mochi.animate.manual = true
+		Mochi.animate.enabled = true
 		errors = {}
 		vim.notify = function(message) errors[#errors + 1] = message end
 		open = m.signal(true)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ m.collapse(open, m.block({ "a", "b", "c" }), { duration = 100 }) }))
 		reactive.flush()
 		open(false)
 		reactive.flush()
-		Markup.animate.tick(30)
+		Mochi.animate.tick(30)
 		view:destroy()
-		Markup.animate.tick(200)
+		Mochi.animate.tick(200)
 		reactive.flush()
 	]])
 	eq(child.lua_get("errors"), {})
-	eq(child.lua_get("Markup.animate.count()"), 0)
+	eq(child.lua_get("Mochi.animate.count()"), 0)
 end
 
 T["memory"] = new_set()
@@ -3716,7 +3716,7 @@ T["memory"]["keeps no undo history of what it draws"] = function()
 		-- A buffer from elsewhere, with undo on as usual.
 		vim.bo[win.buf].undolevels = 1000
 		count = m.signal(0)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ function() return ("frame %d"):format(count()) end }))
 		reactive.flush()
 		for i = 1, 200 do
@@ -3737,7 +3737,7 @@ T["cursor"] = new_set()
 T["cursor"]["keeps its screen column when the text around it narrows"] = function()
 	child.lua([[
 		wide = m.signal(true)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ function() return (wide() and ("█"):rep(10) or (" "):rep(10)) .. "end" end }))
 		reactive.flush()
 		vim.api.nvim_set_current_win(win.win)
@@ -3754,7 +3754,7 @@ end
 T["cursor"]["comes back to its column when a line was short for a while"] = function()
 	child.lua([[
 		short = m.signal(false)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ function() return short() and "abc" or ("x"):rep(30) end }))
 		reactive.flush()
 		vim.api.nvim_set_current_win(win.win)
@@ -3773,7 +3773,7 @@ end
 T["cursor"]["stays at the end of a line after $"] = function()
 	child.lua([[
 		size = m.signal(10)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ function() return ("x"):rep(size()) end }))
 		reactive.flush()
 		vim.api.nvim_set_current_win(win.win)
@@ -3788,7 +3788,7 @@ end
 T["cursor"]["comes back to its row when the lines come back"] = function()
 	child.lua([[
 		count = m.signal(20)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block(function()
 			local lines = {}
 			for i = 1, count() do lines[i] = m.block("row " .. i) end
@@ -3811,7 +3811,7 @@ end
 T["cursor"]["holds its place and the scroll when lines come and go"] = function()
 	child.lua([[
 		count = m.signal(5)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({
 			m.block(function()
 				local lines = {}
@@ -3842,9 +3842,9 @@ end
 
 T["cursor"]["a slide that is part of a page leaves a cursor elsewhere alone"] = function()
 	child.lua([[
-		Markup.animate.enabled = false
+		Mochi.animate.enabled = false
 		page = m.signal(1)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		local rows = {}
 		for i = 1, 8 do rows[i] = m.block("row " .. i) end
 		view:render(m.block({
@@ -3865,9 +3865,9 @@ end
 
 T["cursor"]["a slide that is part of a page leaves a cursor on it alone too"] = function()
 	child.lua([[
-		Markup.animate.enabled = false
+		Mochi.animate.enabled = false
 		page = m.signal(1)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		local rows = {}
 		for i = 1, 8 do rows[i] = m.block("row " .. i) end
 		view:render(m.block({
@@ -3893,9 +3893,9 @@ end
 
 T["cursor"]["a slide that is the whole view still takes the cursor back to each page"] = function()
 	child.lua([[
-		Markup.animate.enabled = false
+		Mochi.animate.enabled = false
 		page = m.signal(1)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.slide(page, function(key)
 			local rows = {}
 			for i = 1, 8 do rows[i] = m.block(("page %d row %d"):format(key, i)) end
@@ -3920,7 +3920,7 @@ T["redraw"] = new_set()
 T["redraw"]["asks for the screen when Neovim has not drawn it for a frame"] = function()
 	child.lua([[
 		count = m.signal(0)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ function() return "frame " .. count() end }))
 		reactive.flush()
 		redraws = 0
@@ -3951,7 +3951,7 @@ T["resize"] = new_set()
 T["resize"]["follows the window on the next frame even if Neovim never said"] = function()
 	child.lua([[
 		count = m.signal(0)
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ function() return "frame " .. count() end }))
 		reactive.flush()
 		before = view.engine:describe(1).outer_width
@@ -3974,7 +3974,7 @@ T["resize"]["a window dragged wider is laid out a few times, and last at its siz
 	local screen = Screen.attach(child)
 	child.lua([[
 		vim.cmd("vsplit")
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({ white_space = "normal", ("word "):rep(40) }))
 		reactive.flush()
 		commits = 0
@@ -3994,7 +3994,7 @@ end
 
 T["resize"]["throttle answers at once, then the last of a burst"] = function()
 	child.lua([[
-		util = require("markup.util")
+		util = require("mochi.util")
 		calls = {}
 		throttled = util.throttle(function() calls[#calls + 1] = vim.uv.hrtime() end, 30)
 		for _ = 1, 10 do throttled() end
@@ -4016,7 +4016,7 @@ T["snap"]["waits for rows the buffer does not have yet"] = function()
 	child.lua([[
 		errors = {}
 		vim.notify = function(message) errors[#errors + 1] = message end
-		view = Markup.view(win, { snap = true })
+		view = Mochi.view(win, { snap = true })
 		view:render(m.block({ m.block({ "one", on_press = function() end }), m.block({ "two", on_press = function() end }) }))
 		reactive.flush()
 		vim.api.nvim_set_current_win(win.win)
@@ -4045,7 +4045,7 @@ T["protocol"]["a border that is not eight characters does not shift what follows
 	child.lua([[
 		errors = {}
 		vim.notify = function(message) errors[#errors + 1] = message end
-		view = Markup.view(win)
+		view = Mochi.view(win)
 		view:render(m.block({
 			m.block({ "boxed", border = { chars = "1234567" }, width = 20 }),
 			m.flex({ justify = "between", m.inline("left"), m.inline("right") }),

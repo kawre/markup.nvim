@@ -1,5 +1,5 @@
 --- The static tree used to reproduce and reduce a captured fuzz state.
-local m = require("markup")
+local m = require("mochi")
 local M = {}
 
 function M.freeze(world)

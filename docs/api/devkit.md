@@ -2,40 +2,40 @@
 
 # Devkit
 
-Tools for working on markup.nvim: the inspector, the stress test and the playground.
+Tools for working on mochi.nvim: the inspector, the stress test and the playground.
 
-## markup.devkit
+## mochi.devkit
 
-Source: `lua/markup/devkit/init.lua`
+Source: `lua/mochi/devkit/init.lua`
 
-### markup.devkit.inspect()
+### mochi.devkit.inspect()
 
 ```lua
-function markup.devkit.inspect()
+function mochi.devkit.inspect()
 ```
 
 Toggles the inspector for the view in the current window or tab.
 
-### markup.devkit.tree()
+### mochi.devkit.tree()
 
 ```lua
-function markup.devkit.tree()
-  -> markup.devkit.tree
+function mochi.devkit.tree()
+  -> mochi.devkit.tree
 ```
 
 The inspector. Loaded on first use, because it needs the native core.
 
-## markup.devkit.part
+## mochi.devkit.part
 
-Source: `lua/markup/devkit/tree.lua`
+Source: `lua/mochi/devkit/tree.lua`
 
 ```lua
----@alias markup.devkit.part [string, string?]
+---@alias mochi.devkit.part [string, string?]
 ```
 
-## markup.devkit.stress.timer
+## mochi.devkit.stress.timer
 
-Source: `lua/markup/devkit/stress.lua`
+Source: `lua/mochi/devkit/stress.lua`
 
 Fields:
 
@@ -44,9 +44,9 @@ Fields:
 - `stopped`: `boolean?`
 - `waited`: `number` - ms since it last ran
 
-## markup.devkit.tree
+## mochi.devkit.tree
 
-Source: `lua/markup/devkit/tree.lua`
+Source: `lua/mochi/devkit/tree.lua`
 
 Fields:
 
@@ -59,277 +59,277 @@ Fields:
 - `live`: `boolean` - refresh the tree as the view changes
 - `mark`: `boolean` - highlight the selected element in the view
 - `offsets`: `table<integer, integer>` - first child shown per parent
-- `options`: `markup.devkit.tree.option[]` - What the options popup lists, in order.
+- `options`: `mochi.devkit.tree.option[]` - What the options popup lists, in order.
 - `samples`: `{ at: number, ms: number }[]` - the last frames of the target, oldest first
 - `show_groups`: `boolean` - list the nodes components wrap content in
 - `stamps`: `table` - When each frame of the last second came, oldest at `first`. Separate from `samples`, which only keeps enough frames for the sparkline.
 - `timer`: `unknown` - Frames per second fall back to zero once the target goes quiet, which no commit would ever tell.
 
-### markup.devkit.tree:activate()
+### mochi.devkit.tree:activate()
 
 ```lua
-markup.devkit.tree:activate(row: table)
+mochi.devkit.tree:activate(row: table)
 ```
 
-### markup.devkit.tree:bind_events()
+### mochi.devkit.tree:bind_events()
 
 ```lua
-markup.devkit.tree:bind_events()
+mochi.devkit.tree:bind_events()
 ```
 
-### markup.devkit.tree:bind_keys()
+### mochi.devkit.tree:bind_keys()
 
 ```lua
-markup.devkit.tree:bind_keys()
+mochi.devkit.tree:bind_keys()
 ```
 
-### markup.devkit.tree:clear_marks()
+### mochi.devkit.tree:clear_marks()
 
 ```lua
-markup.devkit.tree:clear_marks()
+mochi.devkit.tree:clear_marks()
 ```
 
-### markup.devkit.tree:close()
+### mochi.devkit.tree:close()
 
 ```lua
-markup.devkit.tree:close()
+mochi.devkit.tree:close()
 ```
 
-### markup.devkit.tree:close_options()
+### mochi.devkit.tree:close_options()
 
 ```lua
-markup.devkit.tree:close_options()
+mochi.devkit.tree:close_options()
 ```
 
-### markup.devkit.tree:collect()
+### mochi.devkit.tree:collect()
 
 ```lua
-markup.devkit.tree:collect()
+mochi.devkit.tree:collect()
   -> table
 ```
 
 Rows for everything visible, walking only expanded nodes.
 
-### markup.devkit.tree:follow_cursor()
+### mochi.devkit.tree:follow_cursor()
 
 ```lua
-markup.devkit.tree:follow_cursor()
+mochi.devkit.tree:follow_cursor()
 ```
 
 Opens the path to the node under the target's cursor and selects it.
 
-### markup.devkit.tree:forget_before()
+### mochi.devkit.tree:forget_before()
 
 ```lua
-markup.devkit.tree:forget_before(at: any)
+mochi.devkit.tree:forget_before(at: any)
 ```
 
 Drops the times of frames older than `at`.
 
-### markup.devkit.tree.get()
+### mochi.devkit.tree.get()
 
 ```lua
-function markup.devkit.tree.get(target: markup.view)
-  -> (markup.devkit.tree)?
+function mochi.devkit.tree.get(target: mochi.view)
+  -> (mochi.devkit.tree)?
 ```
 
-### markup.devkit.tree:marks_of()
+### mochi.devkit.tree:marks_of()
 
 ```lua
-markup.devkit.tree:marks_of(node: markup.core.node)
+mochi.devkit.tree:marks_of(node: mochi.core.node)
   -> [integer, integer, integer, string][]
 ```
 
 The parts of `node` that are in the buffer: its margin, border, padding
 and content, each a box inside the one before.
 
-### markup.devkit.tree:measure()
+### mochi.devkit.tree:measure()
 
 ```lua
-markup.devkit.tree:measure()
+mochi.devkit.tree:measure()
   -> table
 ```
 
 Everything the performance pane shows, read now.
 
-### markup.devkit.tree:new()
+### mochi.devkit.tree:new()
 
 ```lua
-markup.devkit.tree:new(target: markup.view)
+mochi.devkit.tree:new(target: mochi.view)
 ```
 
-### markup.devkit.tree:open_options()
+### mochi.devkit.tree:open_options()
 
 ```lua
-markup.devkit.tree:open_options()
+mochi.devkit.tree:open_options()
 ```
 
 A popup over the tree with every option and whether it is on.
 
-### markup.devkit.tree:panel()
+### mochi.devkit.tree:panel()
 
 ```lua
-markup.devkit.tree:panel()
-  -> markup.element
+mochi.devkit.tree:panel()
+  -> mochi.element
 ```
 
-### markup.devkit.tree:phases()
+### mochi.devkit.tree:phases()
 
 ```lua
-markup.devkit.tree:phases()
+mochi.devkit.tree:phases()
   -> table
 ```
 
 One bar, split into how long each phase of the last frame took.
 
-### markup.devkit.tree:pulse()
+### mochi.devkit.tree:pulse()
 
 ```lua
-markup.devkit.tree:pulse()
-  -> markup.element
+mochi.devkit.tree:pulse()
+  -> mochi.element
 ```
 
 Frames per second, the last frame's time and a sparkline of the ones before.
 
-### markup.devkit.tree:refresh()
+### mochi.devkit.tree:refresh()
 
 ```lua
-markup.devkit.tree:refresh()
+mochi.devkit.tree:refresh()
 ```
 
 Updates what changed. Rows only rerun when their own text differs.
 
-### markup.devkit.tree:request_refresh()
+### mochi.devkit.tree:request_refresh()
 
 ```lua
-markup.devkit.tree:request_refresh()
+mochi.devkit.tree:request_refresh()
 ```
 
 Refreshes at most once per `REFRESH_MS`, however often the target commits.
 
-### markup.devkit.tree:reveal()
+### mochi.devkit.tree:reveal()
 
 ```lua
-markup.devkit.tree:reveal(key: any)
+mochi.devkit.tree:reveal(key: any)
 ```
 
 Scrolls the inspector to a row.
 
-### markup.devkit.tree:row()
+### mochi.devkit.tree:row()
 
 ```lua
-markup.devkit.tree:row(row: any)
-  -> markup.element
+mochi.devkit.tree:row(row: any)
+  -> mochi.element
 ```
 
-### markup.devkit.tree:sample()
+### mochi.devkit.tree:sample()
 
 ```lua
-markup.devkit.tree:sample()
+mochi.devkit.tree:sample()
 ```
 
 Remembers how long a frame of the target took.
 
-### markup.devkit.tree:scroll_to()
+### mochi.devkit.tree:scroll_to()
 
 ```lua
-markup.devkit.tree:scroll_to(key: integer)
+mochi.devkit.tree:scroll_to(key: integer)
 ```
 
 Scrolls the target so all of a node shows, or as much as fits from its
 top, centered when it has to move at all. The cursor stays in the
 inspector.
 
-### markup.devkit.tree:select()
+### mochi.devkit.tree:select()
 
 ```lua
-markup.devkit.tree:select(key: integer)
+mochi.devkit.tree:select(key: integer)
 ```
 
-### markup.devkit.tree:set_option()
+### mochi.devkit.tree:set_option()
 
 ```lua
-markup.devkit.tree:set_option(key: string, enabled: boolean)
+mochi.devkit.tree:set_option(key: string, enabled: boolean)
 ```
 
 Changes an option and redraws what it affects.
 
-### markup.devkit.tree:show_selection()
+### mochi.devkit.tree:show_selection()
 
 ```lua
-markup.devkit.tree:show_selection()
+mochi.devkit.tree:show_selection()
 ```
 
 Shows details for the selected node and marks it in the target.
 
-### markup.devkit.tree:stats()
+### mochi.devkit.tree:stats()
 
 ```lua
-markup.devkit.tree:stats()
-  -> markup.element
+mochi.devkit.tree:stats()
+  -> mochi.element
 ```
 
-### markup.devkit.tree:target_marks()
+### mochi.devkit.tree:target_marks()
 
 ```lua
-markup.devkit.tree:target_marks()
+mochi.devkit.tree:target_marks()
   -> [integer, integer, integer, string][]
 ```
 
 What is marked in the target, as `{ row, first_cell, end_cell, part }`
 from zero, where the part is "margin", "border", "padding" or "content".
 
-### markup.devkit.tree:tick_rate()
+### mochi.devkit.tree:tick_rate()
 
 ```lua
-markup.devkit.tree:tick_rate(now: any)
+mochi.devkit.tree:tick_rate(now: any)
   -> integer
 ```
 
 Animation ticks a second over about the last second, read on each update.
 
-### markup.devkit.tree.toggle()
+### mochi.devkit.tree.toggle()
 
 ```lua
-function markup.devkit.tree.toggle(target: markup.view)
-  -> (markup.devkit.tree)?
+function mochi.devkit.tree.toggle(target: mochi.view)
+  -> (mochi.devkit.tree)?
 ```
 
-### markup.devkit.tree:totals()
+### mochi.devkit.tree:totals()
 
 ```lua
-markup.devkit.tree:totals()
-  -> markup.element
+mochi.devkit.tree:totals()
+  -> mochi.element
 ```
 
 Counts of what the target is made of.
 
-### markup.devkit.tree:tree()
+### mochi.devkit.tree:tree()
 
 ```lua
-markup.devkit.tree:tree()
-  -> markup.element
+mochi.devkit.tree:tree()
+  -> mochi.element
 ```
 
-### markup.devkit.tree:update_perf()
+### mochi.devkit.tree:update_perf()
 
 ```lua
-markup.devkit.tree:update_perf()
+mochi.devkit.tree:update_perf()
 ```
 
 Redraws the performance pane when anything it shows has changed.
 
-### markup.devkit.tree:update_winbar()
+### mochi.devkit.tree:update_winbar()
 
 ```lua
-markup.devkit.tree:update_winbar()
+mochi.devkit.tree:update_winbar()
 ```
 
 The tree's title, with the flags, stays put while the tree scrolls.
 
-## markup.devkit.tree.option
+## mochi.devkit.tree.option
 
-Source: `lua/markup/devkit/tree.lua`
+Source: `lua/mochi/devkit/tree.lua`
 
 Fields:
 
@@ -341,46 +341,46 @@ Fields:
 - `set`: `fun(enabled: boolean)?`
 - `shortcut`: `string?`
 
-## markup.playground
+## mochi.playground
 
-Source: `lua/markup/playground.lua`
+Source: `lua/mochi/playground.lua`
 
 Fields:
 
 - `file`: `string?` - the playground file the tab shows, which `run` runs
-- `preview`: `(markup.view)?` - the view below the file, for it to render into
+- `preview`: `(mochi.view)?` - the view below the file, for it to render into
 - `shown`: `string?` - the file the preview shows, the one saved last
 
-### markup.playground.open()
+### mochi.playground.open()
 
 ```lua
-function markup.playground.open(opts?: markup.playground.opts)
+function mochi.playground.open(opts?: mochi.playground.opts)
 ```
 
 Opens a file of the playground in a tab, with a preview below it, and runs
 it. Saving a playground file runs it into the preview: switching to one
 only makes it the one `run` runs, so nothing runs before it is saved.
 
-### markup.playground.run()
+### mochi.playground.run()
 
 ```lua
-function markup.playground.run()
+function mochi.playground.run()
 ```
 
 Runs the playground file the tab shows.
 
-### markup.playground.stress_test()
+### mochi.playground.stress_test()
 
 ```lua
-function markup.playground.stress_test()
-  -> markup.view
+function mochi.playground.stress_test()
+  -> mochi.view
 ```
 
-Opens a view that keeps markup busy, with the inspector beside it.
+Opens a view that keeps mochi busy, with the inspector beside it.
 
-## markup.playground.opts
+## mochi.playground.opts
 
-Source: `lua/markup/playground.lua`
+Source: `lua/mochi/playground.lua`
 
 Fields:
 

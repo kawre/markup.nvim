@@ -1,7 +1,7 @@
 ;; extends
 
 ((identifier) @namespace.builtin
-							(#any-of? @namespace.builtin "Markup"))
+							(#any-of? @namespace.builtin "Mochi"))
 
 ; ((variable_declarator)
 ; 	name: (identifier) @require_var
@@ -9,7 +9,7 @@
 ; 		function: (identifier) @require_fn (#eq? @require_fn "require")
 ; 		arguments: (arguments
 ; 			(string
-; 				(string_fragment) @plugin_name (#eq? @plugin_name "markup")
+; 				(string_fragment) @plugin_name (#eq? @plugin_name "mochi")
 ; 			)
 ; 		)
 ; 	)
@@ -22,7 +22,7 @@
 ; 		value: (function_call
 ; 						 name: (identifier) (#any-of? "require")
 ; 						 arguments: (arguments
-; 													(string content: (string_content) (#eq? "markup"))))))
+; 													(string content: (string_content) (#eq? "mochi"))))))
 
 ; (assignment_statement
 ;   (variable_list
@@ -32,7 +32,7 @@
 ;       name: (identifier) @func.name (#eq? @func.name "require")
 ;       arguments: (arguments
 ;         (string
-;           (string_content) @str.content (#eq? @str.content "markup"))))))
+;           (string_content) @str.content (#eq? @str.content "mochi"))))))
 
 ; (assignment_statement
 ;   (expression_list
@@ -40,16 +40,16 @@
 ;       name: (identifier) @require.builtin (#eq? @require.builtin "require")
 ;       arguments: (arguments
 ;         (string
-;           (string_content) (#eq? @str.content "markup")))))
+;           (string_content) (#eq? @str.content "mochi")))))
 	
 ; (assignment_statement
 ;   (variable_list
-;     (identifier) @markup.import)
+;     (identifier) @mochi.import)
 ;   (expression_list
 ;     (function_call
 ;       name: (identifier) @func.name (#eq? @func.name "require")
 ;       arguments: (arguments
-;         (string (string_content) (#eq? "markup"))))))
+;         (string (string_content) (#eq? "mochi"))))))
 
 ; (assignment_statement
 ;   (variable_list
@@ -59,4 +59,4 @@
 ;       name: (identifier) @func (#eq? @func "require")
 ;       arguments: (arguments
 ;         (string
-;           (string_content) (#eq? "markup"))))))
+;           (string_content) (#eq? "mochi"))))))

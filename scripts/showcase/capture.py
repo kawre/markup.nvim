@@ -12,7 +12,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 NAME = sys.argv[1]
 scene = scenes.CLIPS[NAME]
 os.makedirs(os.path.join(HERE, "out"), exist_ok=True)
-env = dict(os.environ, MARKUP_REPO=REPO, SHOWCASE_DIR=HERE)
+env = dict(os.environ, MOCHI_REPO=REPO, SHOWCASE_DIR=HERE)
 env.setdefault("SHOWCASE_CLAUDE_CWD", os.path.expanduser("~/projects/nvim"))
 # The plugin Claude Code loads, with the skill: this repository, as it is installed.
 env.setdefault("SHOWCASE_PLUGIN_DIR", REPO)

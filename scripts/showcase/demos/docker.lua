@@ -5,7 +5,7 @@
 --
 -- Keys: j / k select, <CR> actions, r restart, s stop, f logs fullscreen,
 -- <Esc> leave it; in the popup j / k, <CR> or the action's letter, q close.
-local m = require("markup")
+local m = require("mochi")
 local T = require("demos.theme")
 local ic = T.ic
 
@@ -598,7 +598,7 @@ function M.open(opts)
 	function A.actions()
 		local c = containers[sel()]
 		local pick = m.signal(1)
-		local pop = Markup.window({
+		local pop = Mochi.window({
 			position = "float",
 			relative = "editor",
 			width = 44,
@@ -612,10 +612,10 @@ function M.open(opts)
 			minimal = true,
 			dim = 0.45,
 			wo = {
-				winhighlight = "NormalFloat:DPop,MarkupNormal:DPop,FloatBorder:DPopBorder,FloatTitle:DPopTitle",
+				winhighlight = "NormalFloat:DPop,MochiNormal:DPop,FloatBorder:DPopBorder,FloatTitle:DPopTitle",
 			},
 		})
-		local pview = Markup.view(pop, { hide_cursor = true, press_key = false })
+		local pview = Mochi.view(pop, { hide_cursor = true, press_key = false })
 		local rows = {}
 		for k, a in ipairs(ACTIONS) do
 			local on = function()

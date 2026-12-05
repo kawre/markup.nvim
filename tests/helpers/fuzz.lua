@@ -1,12 +1,12 @@
 --- Random UIs for property tests, loaded inside the child Neovim.
 ---
---- A seed makes a spec: a tree of every construct markup has, with some props
+--- A seed makes a spec: a tree of every construct mochi has, with some props
 --- and children tied to "knobs", signals with a small set of values each.
 --- Building the spec reads the knobs, so a fresh view of the same knobs is the
 --- oracle for any number of writes to them.
 
-local m = require("markup")
-local reactive = require("markup.reactive")
+local m = require("mochi")
+local reactive = require("mochi.reactive")
 
 local F = {}
 
@@ -320,7 +320,7 @@ function F.resize(columns)
 	vim.api.nvim_exec_autocmds("VimResized", {})
 	-- Without a UI Neovim never redraws, so `WinResized` never comes. A frame
 	-- is what it would have led to.
-	for view in pairs(Markup.views) do
+	for view in pairs(Mochi.views) do
 		view:request_commit()
 	end
 end
@@ -344,7 +344,7 @@ function F.settle()
 end
 
 --- Lines, highlights and engine size of a view, as one comparable string.
----@param view markup.view
+---@param view mochi.view
 function F.snapshot(view)
 	local marks = vim.tbl_map(function(mark)
 		return { mark[2], mark[3], mark[4].end_col, mark[4].hl_group }
@@ -377,7 +377,7 @@ function F.snapshot(view)
 			end
 		end
 	end
-	visit(require("markup.view.protocol").ROOT, "")
+	visit(require("mochi.view.protocol").ROOT, "")
 	return {
 		lines = vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false),
 		marks = marks,
@@ -393,11 +393,11 @@ end
 
 --- Renders `content` in a new view as wide as `like`, returning its snapshot
 --- and the effects, memos and scopes it keeps alive.
----@param like markup.view
+---@param like mochi.view
 ---@param content fun(): any
 function F.fresh(like, content)
 	local width = vim.api.nvim_win_get_width(like.win.win)
-	local win = Markup.window({
+	local win = Mochi.window({
 		position = "float",
 		relative = "editor",
 		row = 0,
@@ -409,7 +409,7 @@ function F.fresh(like, content)
 		enter = false,
 		show = true,
 	})
-	local view = Markup.view(win)
+	local view = Mochi.view(win)
 	local before = live()
 	view:render(content())
 	F.settle()
@@ -487,7 +487,7 @@ function F.replay(world, writes, width)
 	F.errors = {}
 	width = world.columns or width
 
-	local win = Markup.window({
+	local win = Mochi.window({
 		position = "float",
 		relative = "editor",
 		row = 0,
@@ -498,7 +498,7 @@ function F.replay(world, writes, width)
 		backdrop = false,
 		enter = false,
 	})
-	local view = Markup.view(win)
+	local view = Mochi.view(win)
 	local base = live()
 	local ok, result = pcall(function()
 		view:render(world.build())

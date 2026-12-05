@@ -1,13 +1,13 @@
 -- Git TUI: changes to stage, branches, the commit graph and a diff preview.
 -- The graph comes from `git log --graph --all`; the working tree from
 -- `git status --porcelain` (or demo files with `opts.demo_status`).
-local m = require("markup")
+local m = require("mochi")
 local T = require("demos.theme")
 local ic = T.ic
 
 local M = {}
 
-local REPO = vim.env.MARKUP_REPO or vim.fn.getcwd()
+local REPO = vim.env.MOCHI_REPO or vim.fn.getcwd()
 local LANES = { "Xmauve", "Xblue", "Xpeach", "Xteal", "Xpink", "Xyellow", "Xgreen", "Xsky" }
 
 local function git(args)
@@ -55,10 +55,10 @@ function M.read_log(n, revs)
 end
 
 local DEMO_FILES = {
-	{ path = "lua/markup/dashboard.lua", status = "A", staged = false, add = 248, del = 0 },
-	{ path = "lua/markup/view/card.lua", status = "A", staged = false, add = 61, del = 0 },
-	{ path = "lua/markup/init.lua", status = "M", staged = false, add = 12, del = 3 },
-	{ path = "lua/markup/playground.lua", status = "M", staged = false, add = 25, del = 0 },
+	{ path = "lua/mochi/dashboard.lua", status = "A", staged = false, add = 248, del = 0 },
+	{ path = "lua/mochi/view/card.lua", status = "A", staged = false, add = 61, del = 0 },
+	{ path = "lua/mochi/init.lua", status = "M", staged = false, add = 12, del = 3 },
+	{ path = "lua/mochi/playground.lua", status = "M", staged = false, add = 25, del = 0 },
 	{ path = "README.md", status = "M", staged = true, add = 18, del = 2 },
 	{ path = "tests/test_dashboard.lua", status = "A", staged = false, add = 94, del = 0 },
 }
@@ -69,7 +69,7 @@ local DIFF = {
 	{ " ", "M.signal = reactive.signal" },
 	{ "+", "--- Opens the welcome dashboard." },
 	{ "+", "function M.dashboard(opts)" },
-	{ "+", "  return require(\"markup.dashboard\").open(opts)" },
+	{ "+", "  return require(\"mochi.dashboard\").open(opts)" },
 	{ "+", "end" },
 	{ "-", "M.effect = reactive.effect" },
 }
@@ -280,7 +280,7 @@ function M.open(opts)
 				m.code({ d[2], lang = "lua" }, sign[2] or "Xtext"),
 			})
 		end
-		return T.card(m, "lua/markup/init.lua", ic(0xf440), "Xyellow", lines, {
+		return T.card(m, "lua/mochi/init.lua", ic(0xf440), "Xyellow", lines, {
 			overflow_x = "hidden",
 			badge = m.inline({ m.inline("+12 ", "Xgreen"), m.inline("-3", "Xred") }),
 		})
@@ -293,7 +293,7 @@ function M.open(opts)
 			padding = { 0, 1 },
 			m.inline({
 				m.inline(" " .. ic(0xe702) .. " ", "Xbgpeach"),
-				m.inline("  markup.nvim  ", "Xbtext"),
+				m.inline("  mochi.nvim  ", "Xbtext"),
 				m.inline(ic(0xe0a0) .. " master ", "Xbmauve"),
 				m.inline(" ↑1 ", "Xgreen"),
 				m.inline(function()

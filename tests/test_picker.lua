@@ -11,8 +11,8 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 30, 100
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
+				m = require("mochi")
+				reactive = require("mochi.reactive")
 				picked = nil
 				function open(extra)
 					local items = {}
@@ -25,7 +25,7 @@ local T = new_set({
 							value = i,
 						}
 					end
-					picker = Markup.picker(vim.tbl_extend("force", {
+					picker = Mochi.picker(vim.tbl_extend("force", {
 						title = "Pick",
 						items = items,
 						on_select = function(value) picked = value end,
@@ -50,7 +50,7 @@ local T = new_set({
 					for i = 1, count do
 						items[i] = { label = ("item %02d"):format(i), value = i }
 					end
-					picker = Markup.picker(vim.tbl_extend("force", {
+					picker = Mochi.picker(vim.tbl_extend("force", {
 						items = items,
 						height = height,
 						width = 40,
@@ -127,11 +127,11 @@ T["highlights what matched"] = function()
 	type("tw")
 	child.lua([[
 		matched = {}
-		for _, view in pairs(vim.tbl_keys(Markup.views)) do
+		for _, view in pairs(vim.tbl_keys(Mochi.views)) do
 			local buf = view.win.buf
 			if buf and vim.api.nvim_buf_is_valid(buf) then
 				for _, mark in ipairs(view:highlights()) do
-					if mark[4].hl_group == "MarkupPickerMatch" then
+					if mark[4].hl_group == "MochiPickerMatch" then
 						matched[#matched + 1] = vim.api.nvim_buf_get_text(buf, mark[2], mark[3], mark[2], mark[4].end_col, {})[1]
 					end
 				end
@@ -144,14 +144,14 @@ end
 --- What the first row of the list highlights as matched.
 local function first_row_matched()
 	return child.lua_get([[(function()
-		for view in pairs(Markup.views) do
+		for view in pairs(Mochi.views) do
 			local buf = view.win.buf
 			local win = view.win.win
 			-- The list, which is taller than the prompt.
 			if win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).height > 1 then
 				local matched = {}
 				for _, mark in ipairs(view:highlights()) do
-					if mark[2] == 0 and mark[4].hl_group == "MarkupPickerMatch" then
+					if mark[2] == 0 and mark[4].hl_group == "MochiPickerMatch" then
 						matched[#matched + 1] = vim.api.nvim_buf_get_text(buf, 0, mark[3], 0, mark[4].end_col, {})[1]
 					end
 				end
@@ -184,7 +184,7 @@ T["lights the label, not keywords that hold the same words"] = function()
 	-- As leetcode.nvim makes its items: the slug repeats the words, and the
 	-- number shows before the label.
 	child.lua([[
-		picker = Markup.picker({
+		picker = Mochi.picker({
 			items = {
 				{
 					label = "Two Sum",
@@ -350,7 +350,7 @@ T["a label too long is cut before the suffix"] = function()
 				value = i,
 			}
 		end
-		Markup.picker({ title = "Pick", items = items, on_select = function() end })
+		Mochi.picker({ title = "Pick", items = items, on_select = function() end })
 		reactive.flush()
 	]])
 	for _, line in ipairs(child.lua_get("list_lines()")) do
@@ -642,11 +642,11 @@ T["display"]["a scrollbar shows where the list is, when it does not all fit"] = 
 				if win ~= vim.api.nvim_get_current_win() and vim.api.nvim_win_get_config(win).relative ~= "" then
 					local buf = vim.api.nvim_win_get_buf(win)
 					local thumb, view = {}, nil
-					for other in pairs(Markup.views) do
+					for other in pairs(Mochi.views) do
 						if other.win.buf == buf then view = other end
 					end
 					for _, mark in ipairs(view and view:highlights() or {}) do
-						if mark[4].hl_group == "MarkupPickerThumb" then thumb[#thumb + 1] = mark[2] end
+						if mark[4].hl_group == "MochiPickerThumb" then thumb[#thumb + 1] = mark[2] end
 					end
 					return thumb
 				end
@@ -665,7 +665,7 @@ end
 
 T["display"]["a label that does not fit ends in an ellipsis"] = function()
 	child.lua([[
-		picker = Markup.picker({
+		picker = Mochi.picker({
 			width = 30,
 			items = { { label = ("long "):rep(20), value = 1, suffix = { { "50%" } } } },
 			on_select = function() end,
@@ -682,7 +682,7 @@ T["display"]["the count steps aside for a long query"] = function()
 	child.lua("open_many(40, 8)")
 	local function count_shown()
 		return child.lua_get([[#vim.tbl_filter(function(mark)
-			return mark[4].virt_text and mark[4].virt_text[1][2] == "MarkupPickerCount"
+			return mark[4].virt_text and mark[4].virt_text[1][2] == "MochiPickerCount"
 		end, vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) > 0]])
 	end
 	eq(count_shown(), true)
@@ -714,7 +714,7 @@ T["core"]["rows and matching of the caller's own"] = function()
 			problems[i] = { id = i, title = ("problem %02d"):format(i), hard = i % 3 == 0 }
 		end
 		seen = {}
-		picker = Markup.picker({
+		picker = Mochi.picker({
 			items = problems,
 			height = 8,
 			-- Words, and a filter of the caller's that is not in the query.
@@ -752,7 +752,7 @@ end
 T["core"]["items can change while it is open"] = function()
 	child.lua([[
 		items = m.signal({ { label = "one", value = 1 } })
-		picker = Markup.picker({ items = items, on_select = function(v) picked = v end })
+		picker = Mochi.picker({ items = items, on_select = function(v) picked = v end })
 		reactive.flush()
 	]])
 	eq(child.lua_get("#list_lines()"), 1)
@@ -903,7 +903,7 @@ T["matching"]["a long list is matched on a thread, and picked from the newest qu
 	child.lua([[
 		local items = {}
 		for i = 1, 30000 do items[i] = { label = ("item %05d"):format(i), value = i } end
-		picker = Markup.picker({ items = items, height = 8, on_select = function(v) picked = v end })
+		picker = Mochi.picker({ items = items, height = 8, on_select = function(v) picked = v end })
 		reactive.flush()
 		picker.query("item 12345")
 		reactive.flush()
@@ -928,7 +928,7 @@ T["matching"]["what matched is worked out for the rows that show"] = function()
 	child.lua([[
 		local items = {}
 		for i = 1, 500 do items[i] = { label = ("two sum %03d"):format(i), value = i } end
-		picker = Markup.picker({ items = items, height = 5, on_select = function() end })
+		picker = Mochi.picker({ items = items, height = 5, on_select = function() end })
 		reactive.flush()
 		picker.query("tsm")
 		reactive.flush()
@@ -943,18 +943,18 @@ end
 
 T["matching"]["without the engine's matcher it matches in Lua"] = function()
 	child.lua([[
-		local core = require("markup.core")
+		local core = require("mochi.core")
 		saved = core.create_matcher
 		core.create_matcher = nil
-		package.loaded["markup.picker"] = nil
-		Markup.picker = require("markup.picker")
+		package.loaded["mochi.picker"] = nil
+		Mochi.picker = require("mochi.picker")
 		open()
 		uses = picker.uses_native
 	]])
 	type("reverse<CR>")
 	child.lua([[
-		require("markup.core").create_matcher = saved
-		package.loaded["markup.picker"] = nil
+		require("mochi.core").create_matcher = saved
+		package.loaded["mochi.picker"] = nil
 	]])
 	eq(child.lua_get("uses"), false)
 	eq(child.lua_get("picked"), 4)
@@ -977,7 +977,7 @@ end
 
 T["layouts"]["windows of the caller's own"] = function()
 	child.lua([[
-		picker = Markup.picker({
+		picker = Mochi.picker({
 			items = { { label = "one", value = 1 }, { label = "two", value = 2 } },
 			on_select = function(v) picked = v end,
 			layout = function(p)
@@ -988,7 +988,7 @@ T["layouts"]["windows of the caller's own"] = function()
 				local input_win = vim.api.nvim_open_win(input, true, {
 					relative = "editor", row = 3, col = 1, width = 30, height = 1,
 				})
-				local list = Markup.window({
+				local list = Mochi.window({
 					position = "float", relative = "editor", row = 5, col = 1,
 					width = 30, height = 5, enter = false,
 				})

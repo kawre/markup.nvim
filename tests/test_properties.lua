@@ -23,8 +23,8 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 30, 80
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
+				m = require("mochi")
+				reactive = require("mochi.reactive")
 				F = dofile("tests/helpers/fuzz.lua")
 				F.capture()
 			]])
@@ -256,7 +256,7 @@ T["animate"]["a value lands on its target however time is cut"] = function(seed)
 		check(SPLIT .. [[
 		local seed = ...
 		local r = F.rng(seed)
-		local animate = Markup.animate
+		local animate = Mochi.animate
 		animate.manual = true
 		local easings = { "linear", "out_quad", "out_cubic", "out_quint", "in_out_cubic" }
 
@@ -300,7 +300,7 @@ T["animate"]["the same time gives the same value, cut into any ticks"] = functio
 		check(SPLIT .. [[
 		local seed = ...
 		local r = F.rng(seed)
-		local animate = Markup.animate
+		local animate = Mochi.animate
 		animate.manual = true
 		for case = 1, 10 do
 			local duration = r.int(10, 500)
@@ -328,7 +328,7 @@ T["animate"]["frames show the frame of the time, however time is cut"] = functio
 		check(SPLIT .. [[
 		local seed = ...
 		local r = F.rng(seed)
-		local animate = Markup.animate
+		local animate = Mochi.animate
 		animate.manual = true
 		for case = 1, 10 do
 			local count, interval = r.int(2, 6), r.pick({ 20, 50, 80, 100 })
@@ -404,7 +404,7 @@ T["window"]["dimming follows the popups still open, in any order"] = function(se
 					for _, entry in ipairs(open) do dimmed = dimmed or entry.dimmed[win] ~= nil end
 					if not dimmed then own[win] = api.nvim_get_hl_ns({ winid = win }) end
 				end
-				local popup = Markup.window({
+				local popup = Mochi.window({
 					width = 0.3, height = 0.3, dim = r.pick({ true, 0.3, 0.6 }), enter = true,
 				})
 				local dimmed = {}
@@ -445,7 +445,7 @@ T["window"]["dimming follows the popups still open, in any order"] = function(se
 				failure = ("seed %d: window %d did not get its own namespace back"):format(seed, win)
 				return
 			end
-			if vim.bo[api.nvim_win_get_buf(win)].filetype == "markup_backdrop" then
+			if vim.bo[api.nvim_win_get_buf(win)].filetype == "mochi_backdrop" then
 				failure = ("seed %d: a backdrop outlived its popup"):format(seed)
 				return
 			end
@@ -467,7 +467,7 @@ T["picker"]["highlights split a label without losing a character"] = function(se
 			[[
 		local seed = ...
 		local r = F.rng(seed)
-		local picker = require("markup.picker")
+		local picker = require("mochi.picker")
 		local chars = { "a", "b", "Z", " ", "-", "é", "日", "🙂", "e\u{301}" }
 		for case = 1, 50 do
 			local label = ""
@@ -502,7 +502,7 @@ T["picker"]["filtering keeps only items the query matches, in order of the query
 			[[
 		local seed = ...
 		local r = F.rng(seed)
-		local picker = require("markup.picker")
+		local picker = require("mochi.picker")
 		local words = { "apple", "Banana", "cherry", "date", "elder berry", "fig", "grape", "日本", "naïve" }
 		local items = {}
 		for i = 1, 30 do
@@ -555,10 +555,10 @@ T["text"]["wrapping keeps every character and stays inside the box"] = function(
 			[[
 		local seed = ...
 		local r = F.rng(seed)
-		local win = Markup.window({ position = "current", show = false, minimal = false })
+		local win = Mochi.window({ position = "current", show = false, minimal = false })
 		win.buf = vim.api.nvim_get_current_buf()
 		win:show()
-		local view = Markup.view(win)
+		local view = Mochi.view(win)
 		local words = { "a", "to", "word", "longer", "日本語", "é", "🙂", "averyveryverylongword", "x-y" }
 		for case = 1, 20 do
 			local parts = {}

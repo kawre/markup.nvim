@@ -10,7 +10,7 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 30, 100
 			child.lua([[
-				require("markup")
+				require("mochi")
 				vim.o.termguicolors = true
 				vim.api.nvim_set_hl(0, "Normal", { fg = "#cdd6f4", bg = "#1e1e2e" })
 				function floats()
@@ -25,7 +25,7 @@ local T = new_set({
 				end
 				function backdrop()
 					for _, float in ipairs(floats()) do
-						if float.ft == "markup_backdrop" then return float end
+						if float.ft == "mochi_backdrop" then return float end
 					end
 				end
 			]])
@@ -40,14 +40,14 @@ T["close"] = new_set()
 
 T["close"]["a view that keeps changing while closed shows where it got to"] = function()
 	child.lua([[
-		m = require("markup")
-		reactive = require("markup.reactive")
+		m = require("mochi")
+		reactive = require("mochi.reactive")
 		errors = {}
 		vim.notify = function(msg, level)
 			if level == vim.log.levels.ERROR then errors[#errors + 1] = tostring(msg) end
 		end
-		win = Markup.window({ position = "bottom", height = 5 })
-		view = Markup.view(win)
+		win = Mochi.window({ position = "bottom", height = 5 })
+		view = Mochi.view(win)
 		state = m.signal("queued")
 		view:render(m.block(function() return "judge: " .. state() end))
 		reactive.flush()
@@ -78,7 +78,7 @@ T["dim"]["dims the windows under it on a transparent background"] = function()
 		vim.api.nvim_set_hl(0, "Normal", { fg = "#cdd6f4" })
 		vim.cmd("doautocmd ColorScheme")
 		editor = vim.api.nvim_get_current_win()
-		popup = Markup.window({ width = 0.5, height = 0.5, dim = true, enter = true, text = { "hi" } })
+		popup = Mochi.window({ width = 0.5, height = 0.5, dim = true, enter = true, text = { "hi" } })
 		local ns = vim.api.nvim_get_hl_ns({ winid = editor })
 		dimmed_fg = ns > 0 and vim.api.nvim_get_hl(ns, { name = "Normal" }).fg or false
 	]])
@@ -98,22 +98,22 @@ end
 
 T["dim"]["lays a backdrop under the popup"] = function()
 	child.lua(
-		[[popup = Markup.window({ width = 0.5, height = 0.5, dim = true, enter = true, text = { "hi" } })]]
+		[[popup = Mochi.window({ width = 0.5, height = 0.5, dim = true, enter = true, text = { "hi" } })]]
 	)
 	eq(child.lua_get("backdrop() ~= nil"), true)
 	eq(child.lua_get("backdrop().z < vim.api.nvim_win_get_config(popup.win).zindex"), true)
 end
 
 T["dim"]["can be turned off"] = function()
-	child.lua([[popup = Markup.window({ width = 0.5, height = 0.5, dim = false, enter = true })]])
+	child.lua([[popup = Mochi.window({ width = 0.5, height = 0.5, dim = false, enter = true })]])
 	eq(child.lua_get("backdrop()"), vim.NIL)
 end
 
 T["dim"]["dims the floats already open, and gives their colors back"] = function()
 	child.lua([[
-		first = Markup.window({ width = 0.8, height = 0.8, dim = false, enter = true, text = { "first" } })
+		first = Mochi.window({ width = 0.8, height = 0.8, dim = false, enter = true, text = { "first" } })
 		own_ns = vim.api.nvim_get_hl_ns({ winid = first.win })
-		second = Markup.window({ width = 0.4, height = 0.4, dim = 0.4, enter = true, text = { "second" } })
+		second = Mochi.window({ width = 0.4, height = 0.4, dim = 0.4, enter = true, text = { "second" } })
 		first_z = vim.api.nvim_win_get_config(first.win).zindex
 		second_z = vim.api.nvim_win_get_config(second.win).zindex
 		dimmed_ns = vim.api.nvim_get_hl_ns({ winid = first.win })
@@ -146,7 +146,7 @@ T["dim"]["gives a float its winhighlight back"] = function()
 		})
 		vim.wo[float].winhighlight = "Normal:Special"
 		own = vim.api.nvim_get_hl_ns({ winid = float })
-		popup = Markup.window({ width = 0.5, height = 0.5, dim = true, enter = true })
+		popup = Mochi.window({ width = 0.5, height = 0.5, dim = true, enter = true })
 		popup:close()
 		after = vim.api.nvim_get_hl_ns({ winid = float })
 		-- Before Neovim 0.12 the group comes with the colors of what it links to.
@@ -163,7 +163,7 @@ T["dim"]["dims a float in the colors its winhighlight gives it"] = function()
 			relative = "editor", row = 1, col = 1, width = 10, height = 3, zindex = 40,
 		})
 		vim.wo[float].winhighlight = "Normal:Special"
-		popup = Markup.window({ width = 0.5, height = 0.5, dim = 0.5, enter = true })
+		popup = Mochi.window({ width = 0.5, height = 0.5, dim = 0.5, enter = true })
 		normal = vim.api.nvim_get_hl(vim.api.nvim_get_hl_ns({ winid = float }), { name = "Normal", link = false })
 	]])
 	-- Half as bright as Special, not as Normal.
@@ -176,9 +176,9 @@ T["dim"]["keeps a float dimmed while a popup over it is still open"] = function(
 		float = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false, {
 			relative = "editor", row = 1, col = 1, width = 10, height = 3, zindex = 40,
 		})
-		outer = Markup.window({ width = 0.6, height = 0.6, dim = true, enter = true })
+		outer = Mochi.window({ width = 0.6, height = 0.6, dim = true, enter = true })
 		dimmed = vim.api.nvim_get_hl_ns({ winid = float })
-		inner = Markup.window({ width = 0.3, height = 0.3, dim = true, enter = true })
+		inner = Mochi.window({ width = 0.3, height = 0.3, dim = true, enter = true })
 		inner:close()
 		after_inner = vim.api.nvim_get_hl_ns({ winid = float })
 		outer:close()
@@ -194,8 +194,8 @@ T["dim"]["closing the outer popup first leaves the inner one dimming"] = functio
 		float = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false, {
 			relative = "editor", row = 1, col = 1, width = 10, height = 3, zindex = 40,
 		})
-		outer = Markup.window({ width = 0.6, height = 0.6, dim = true, enter = true })
-		inner = Markup.window({ width = 0.3, height = 0.3, dim = true, enter = true })
+		outer = Mochi.window({ width = 0.6, height = 0.6, dim = true, enter = true })
+		inner = Mochi.window({ width = 0.3, height = 0.3, dim = true, enter = true })
 		dimmed = vim.api.nvim_get_hl_ns({ winid = float })
 		outer:close()
 		after_outer = vim.api.nvim_get_hl_ns({ winid = float })

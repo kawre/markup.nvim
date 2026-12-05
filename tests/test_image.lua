@@ -10,9 +10,9 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 20, 60
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				images = require("markup.image")
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				images = require("mochi.image")
 
 				-- Records what would reach the terminal.
 				shown, deleted, next_id = {}, {}, 0
@@ -41,10 +41,10 @@ local T = new_set({
 					return "\137PNG\r\n\26\n" .. u32(13) .. "IHDR" .. u32(width) .. u32(height) .. "rest"
 				end
 
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = true })
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = true })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 
 				function count()
 					return vim.tbl_count(shown)
@@ -133,7 +133,7 @@ end
 
 T["a collapse hides it while it is cut"] = function()
 	run([[
-		Markup.animate.manual = true
+		Mochi.animate.manual = true
 		open = m.signal(true)
 		view:render(m.block({ m.collapse(open, function() return m.image({ data = png(100, 100), width = 10 }) end, { duration = 100 }) }))
 	]])
@@ -141,11 +141,11 @@ T["a collapse hides it while it is cut"] = function()
 
 	-- Partway closed, the box is cut, and an image cannot be.
 	run("open(false)")
-	run("Markup.animate.tick(30)")
+	run("Mochi.animate.tick(30)")
 	eq(get("count()"), 0)
 
 	run("open(true)")
-	run("Markup.animate.tick(500)")
+	run("Mochi.animate.tick(500)")
 	eq(get("count()"), 1)
 end
 
@@ -315,8 +315,8 @@ T["covered"]["a float under the image's own float does not cover it"] = function
 		below = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), false, {
 			relative = "editor", row = 0, col = 0, width = 60, height = 18, zindex = 10,
 		})
-		float = Markup.window({ position = "float", row = 0, col = 0, width = 50, height = 15, zindex = 40, dim = false, enter = true })
-		float_view = Markup.view(float)
+		float = Mochi.window({ position = "float", row = 0, col = 0, width = 50, height = 15, zindex = 40, dim = false, enter = true })
+		float_view = Mochi.view(float)
 		float_view:render(m.block({ m.image({ data = png(200, 100), width = 20 }) }))
 		reactive.flush(); reactive.flush()
 		float_view:place_images()
@@ -328,8 +328,8 @@ T["frames"] = new_set()
 
 T["frames"]["play in a loop, each for its delay"] = function()
 	run([[
-		Markup.animate.manual = true
-		Markup.animate.enabled = true
+		Mochi.animate.manual = true
+		Mochi.animate.enabled = true
 		local function frame(n) return png(200, 100) .. "frame" .. n end
 		gif = { { data = frame(1), delay = 100 }, { data = frame(2), delay = 50 }, { data = frame(3), delay = 100 } }
 		uploaded = {}
@@ -342,7 +342,7 @@ T["frames"]["play in a loop, each for its delay"] = function()
 		view:render(m.block({ m.show(shown_flag, function() return m.image({ data = gif, width = 20 }) end) }))
 	]])
 	local function tick(ms)
-		run(("Markup.animate.tick(%d)"):format(ms))
+		run(("Mochi.animate.tick(%d)"):format(ms))
 		return get("uploaded[#uploaded]")
 	end
 	eq(get("uploaded[#uploaded]"), "frame1")
@@ -355,7 +355,7 @@ T["frames"]["play in a loop, each for its delay"] = function()
 
 	run("shown_flag(false)")
 	eq(get("count()"), 0)
-	eq(get("Markup.animate.count()"), 0)
+	eq(get("Mochi.animate.count()"), 0)
 end
 
 T["frames"]["a single frame is a still image"] = function()
@@ -363,7 +363,7 @@ T["frames"]["a single frame is a still image"] = function()
 		[[view:render(m.block({ m.image({ data = { { data = png(200, 100), delay = 100 } }, width = 20 }) }))]]
 	)
 	eq(get("count()"), 1)
-	eq(get("Markup.animate.count()"), 0)
+	eq(get("Mochi.animate.count()"), 0)
 end
 
 return T

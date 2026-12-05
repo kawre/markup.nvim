@@ -1,15 +1,15 @@
 -- Add current directory to 'runtimepath' to be able to use 'lua' files
 vim.cmd([[let &rtp.=','.getcwd()]])
 
-if vim.env.MARKUP_BROWSER_DIR then
+if vim.env.MOCHI_BROWSER_DIR then
 	dofile("tests/browser/capture.lua")
 end
 
--- Collect Lua coverage with LuaCov when `MARKUP_COVERAGE` is set (`make coverage`).
+-- Collect Lua coverage with LuaCov when `MOCHI_COVERAGE` is set (`make coverage`).
 -- Every Neovim, the test runner and each child, writes stats of its own, which
 -- `scripts/coverage.lua` merges into one report.
-if vim.env.MARKUP_COVERAGE then
-	local tree = vim.env.MARKUP_ROCKS or (vim.fn.getcwd() .. "/.tests/rocks")
+if vim.env.MOCHI_COVERAGE then
+	local tree = vim.env.MOCHI_ROCKS or (vim.fn.getcwd() .. "/.tests/rocks")
 	package.path = ("%s/share/lua/5.1/?.lua;%s/share/lua/5.1/?/init.lua;"):format(tree, tree)
 		.. package.path
 	-- cluacov, LuaCov's hook in C, when it is there: several times faster.
@@ -20,9 +20,9 @@ if vim.env.MARKUP_COVERAGE then
 	vim.fn.mkdir(".tests/coverage", "p")
 	runner.init({
 		statsfile = (".tests/coverage/luacov.stats.%d.out"):format(vim.fn.getpid()),
-		include = { "lua/markup/" },
+		include = { "lua/mochi/" },
 		-- Developer tools, not part of what the plugin does: not counted.
-		exclude = { "lua/markup/devkit/" },
+		exclude = { "lua/mochi/devkit/" },
 	})
 	vim.api.nvim_create_autocmd("VimLeavePre", {
 		callback = function()
@@ -40,9 +40,9 @@ if #vim.api.nvim_list_uis() == 0 then
 	-- Set up 'mini.test'
 	require("mini.test").setup()
 
-	-- With `MARKUP_TEST_TRACE`, name every case as it starts and ends, on stderr
+	-- With `MOCHI_TEST_TRACE`, name every case as it starts and ends, on stderr
 	-- and at once, so a case that hangs is named even when the output is piped.
-	if vim.env.MARKUP_TEST_TRACE then
+	if vim.env.MOCHI_TEST_TRACE then
 		local stdout = MiniTest.gen_reporter.stdout()
 		local seen = {}
 		MiniTest.config.execute.reporter = {
@@ -52,15 +52,15 @@ if #vim.api.nvim_list_uis() == 0 then
 				stdout.update(id)
 				local case = MiniTest.current.all_cases[id]
 				local state = case.exec and case.exec.state or "start"
-				if vim.env.MARKUP_BROWSER_DIR then
+				if vim.env.MOCHI_BROWSER_DIR then
 					local name = ("%d %s"):format(id, table.concat(case.desc, " | "))
 						.. " "
 						.. vim.inspect(case.args, { newline = "", indent = "" })
-					if vim.env.MARKUP_BROWSER_CASE ~= name then
-						vim.env.MARKUP_BROWSER_CASE = name
+					if vim.env.MOCHI_BROWSER_CASE ~= name then
+						vim.env.MOCHI_BROWSER_CASE = name
 						vim.fn.writefile(
 							{ name },
-							vim.env.MARKUP_BROWSER_DIR .. "/" .. vim.fn.getpid() .. ".cases",
+							vim.env.MOCHI_BROWSER_DIR .. "/" .. vim.fn.getpid() .. ".cases",
 							"a"
 						)
 					end

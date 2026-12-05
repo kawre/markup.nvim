@@ -36,7 +36,7 @@ function M.setup()
 	end
 	set("Normal", { fg = c.text, bg = c.base })
 	set("NormalFloat", { fg = c.text, bg = c.base })
-	set("MarkupNormal", { fg = c.text, bg = c.base })
+	set("MochiNormal", { fg = c.text, bg = c.base })
 	set("FloatBorder", { fg = c.surface1, bg = c.base })
 	set("LineNr", { fg = c.surface1 })
 	for name, col in pairs(c) do
@@ -139,7 +139,7 @@ end
 
 --- A full-screen view in the current window.
 function M.screen(opts)
-	local win = Markup.window({
+	local win = Mochi.window({
 		position = "float",
 		width = 0,
 		height = 0,
@@ -148,10 +148,7 @@ function M.screen(opts)
 		minimal = true,
 		backdrop = false,
 	})
-	return Markup.view(
-		win,
-		vim.tbl_extend("force", { hide_cursor = true, snap = true }, opts or {})
-	),
+	return Mochi.view(win, vim.tbl_extend("force", { hide_cursor = true, snap = true }, opts or {})),
 		win
 end
 

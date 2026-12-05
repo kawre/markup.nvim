@@ -28,7 +28,7 @@ function H.serialize(props)
 	end
 end
 
-function H.mock_markup()
+function H.mock_mochi()
 	local function serializer(_, key)
 		return function(props)
 			return ("m.%s(%s)"):format(key, H.serialize(props))

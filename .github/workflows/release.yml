@@ -2,7 +2,7 @@ name: Release
 
 # release-please keeps a pull request "chore(master): release x.y.z" up to date
 # from the conventional commits on master: the version in Cargo.toml,
-# lua/markup/config.lua and the lines of the docs marked
+# lua/mochi/config.lua and the lines of the docs marked
 # `x-release-please-version`, and CHANGELOG.md. Merging it saves the GitHub
 # release as a draft, without a tag; the assets job then builds the engine for
 # each platform and the skill as a zip, attaches them and publishes it, which

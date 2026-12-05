@@ -7,7 +7,7 @@
   body { margin: 0; font: 20px/20px cell; font-variant-ligatures: none; }
   /* A terminal has no scrollbars, to take room from what scrolls. */
   * { scrollbar-width: none; }
-  /* As markup.nvim: a word longer than its line breaks, but the narrowest a
+  /* As mochi.nvim: a word longer than its line breaks, but the narrowest a
      box can be is its longest word. */
   main { display: flow-root; white-space: pre-wrap; overflow-wrap: break-word; }
 </style>
@@ -38,7 +38,7 @@ function measure(root) {
   }
   // Each character's cells, as Neovim's buffer holds them: a wide character
   // takes its cell and the next, and what is drawn later covers what is
-  // under it, as markup.nvim paints later nodes over earlier ones.
+  // under it, as mochi.nvim paints later nodes over earlier ones.
   function textRows() {
     const rows = [];
     const height = Math.round(origin.height / lineHeight);
@@ -58,7 +58,7 @@ function measure(root) {
         const cells = Math.round(rect.width / cellWidth);
         const x = (rect.left - origin.left) / cellWidth;
         // A terminal has no part of a cell: what the browser puts half a cell
-        // in, markup.nvim puts in the cell to its left.
+        // in, mochi.nvim puts in the cell to its left.
         const col = Math.round(x - 0.01);
         const row = Math.floor(((rect.top + rect.bottom) / 2 - origin.top) / lineHeight);
         // Left of the first column, as a page slid out of sight: not drawn.

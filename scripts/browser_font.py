@@ -1,6 +1,6 @@
 """Writes tests/browser/cell.ttf: a font for comparing layouts with a browser.
 
-Every character is as many cells wide as Neovim says, which is what markup.nvim
+Every character is as many cells wide as Neovim says, which is what mochi.nvim
 lays text out with: half an em per cell, so at the page's 20px a cell is exactly
 10px, on any machine. Neovim gives the widths: `strdisplaywidth` of each code
 point, with the options it starts with, and none for what it joins to the
@@ -98,7 +98,7 @@ fb.setupHorizontalMetrics(metrics)
 # A terminal's baseline is the bottom of its cell: all of the line is above it,
 # so what sits on the baseline, such as an empty inline-block, ends on a row.
 fb.setupHorizontalHeader(ascent=UPEM, descent=0)
-fb.setupNameTable({"familyName": "markup cell", "styleName": "Regular"})
+fb.setupNameTable({"familyName": "mochi cell", "styleName": "Regular"})
 fb.setupOS2(
     sTypoAscender=UPEM, sTypoDescender=0, sTypoLineGap=0, usWinAscent=UPEM, usWinDescent=0
 )

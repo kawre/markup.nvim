@@ -1,6 +1,6 @@
 name: Docs
 
-# Writes docs/, doc/markup.txt, llms.txt and skills/ from the comments in the
+# Writes docs/, doc/mochi.txt, llms.txt and skills/ from the comments in the
 # code (scripts/docs.lua) after every push to master, and commits them there
 # when they changed.
 #

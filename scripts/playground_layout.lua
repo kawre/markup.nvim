@@ -1,4 +1,4 @@
--- markup.nvim layout showcase: flex, grid and absolute positioning.
+-- mochi.nvim layout showcase: flex, grid and absolute positioning.
 --
 -- Move into the preview with <C-w>j, then:
 --
@@ -6,8 +6,8 @@
 --   +  add a card           -  remove a card
 --   w  toggle wrapping in the text panel
 
-local m = require("markup")
-local view = Markup.playground.preview
+local m = require("mochi")
+local view = Mochi.playground.preview
 
 local modes = { "start", "center", "end", "between", "around", "evenly" }
 local mode = m.signal(4)
@@ -30,7 +30,7 @@ local function Header()
 		justify = "between",
 		padding = { 0, 1 },
 		style = "StatusLine",
-		m.inline("markup.nvim layouts", "Title"),
+		m.inline("mochi.nvim layouts", "Title"),
 		m.inline(function()
 			return ("justify: %s"):format(modes[mode()])
 		end),

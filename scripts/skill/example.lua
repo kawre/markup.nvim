@@ -1,12 +1,12 @@
--- A whole markup.nvim app in one file: services you move through with j and k,
+-- A whole mochi.nvim app in one file: services you move through with j and k,
 -- a panel that follows the selection, live logs from a timer, an actions
 -- popup on <CR> and a toast. Read it top to bottom, or run it with
 --
---   :luafile skills/markup-nvim/example.lua
+--   :luafile skills/mochi-nvim/example.lua
 --
 -- It uses only highlight groups every colorscheme has. The patterns are in
 -- recipes.md, one at a time.
-local m = require("markup")
+local m = require("mochi")
 
 ---------------------------------------------------------------------------
 -- State. Signals are what the UI reads: write one and only the text, styles
@@ -143,7 +143,7 @@ end)
 
 --- Destroys a view and closes its window. Closing the window alone leaves the
 --- view mounted and its timers running; `view:unmount()` alone leaves it in
---- `Markup.views`.
+--- `Mochi.views`.
 local function close(view, win)
 	view:destroy()
 	win:close()
@@ -151,7 +151,7 @@ end
 
 --- The actions of a service, in a window of its own over a dimmed screen.
 local function open_actions(i)
-	local pop = Markup.window({
+	local pop = Mochi.window({
 		width = 30,
 		height = 4,
 		border = "rounded",
@@ -160,7 +160,7 @@ local function open_actions(i)
 		enter = true,
 		dim = 0.5,
 	})
-	local view = Markup.view(pop, { snap = true })
+	local view = Mochi.view(pop, { snap = true })
 	local function action(label, run)
 		return m.button({
 			on_press = function()
@@ -239,7 +239,7 @@ local App = m.component(function()
 	})
 end)
 
-local win = Markup.window({
+local win = Mochi.window({
 	position = "float",
 	width = 0,
 	height = 0,
@@ -248,7 +248,7 @@ local win = Markup.window({
 	enter = true,
 	backdrop = false,
 })
-local view = Markup.view(win, { hide_cursor = true })
+local view = Mochi.view(win, { hide_cursor = true })
 view:render(App())
 
 win:map("n", "q", function()

@@ -13,16 +13,16 @@ def git(*args):
 def release_only(base, head):
     manifest = ".release-please-manifest.json"
     # Match the version fields release-please owns. In Cargo.lock only the
-    # local markup package may change; dependencies must still go through CI.
+    # local mochi package may change; dependencies must still go through CI.
     fields = {
         manifest: rb'(?m)^  "\.": "{v}"$',
-        "Cargo.toml": rb'\[package\]\nname = "markup"\nversion = "{v}"',
-        "Cargo.lock": rb'\[\[package\]\]\nname = "markup"\nversion = "{v}"',
+        "Cargo.toml": rb'\[package\]\nname = "mochi"\nversion = "{v}"',
+        "Cargo.lock": rb'\[\[package\]\]\nname = "mochi"\nversion = "{v}"',
         ".claude-plugin/plugin.json": rb'(?m)^  "version": "{v}",$',
         ".claude-plugin/marketplace.json": rb'(?m)^      "version": "{v}"$',
-        "lua/markup/config.lua": rb'(?m)^\tversion = "{v}", -- x-release-please-version$',
+        "lua/mochi/config.lua": rb'(?m)^\tversion = "{v}", -- x-release-please-version$',
         "llms.txt": rb'(?m)^Version {v} <!-- x-release-please-version -->$',
-        "skills/markup-nvim/SKILL.md": rb'(?m)^(?:  version: "{v}" # x-release-please-version|For markup\.nvim {v}\. <!-- x-release-please-version -->)$',
+        "skills/mochi-nvim/SKILL.md": rb'(?m)^(?:  version: "{v}" # x-release-please-version|For mochi\.nvim {v}\. <!-- x-release-please-version -->)$',
     }
     changed = git("diff", "--name-only", "-z", base, head).decode().split("\0")[:-1]
     if set(changed) != set(fields) | {"CHANGELOG.md"}:
@@ -45,7 +45,7 @@ def release_only(base, head):
             lambda match: match[0].replace(old, new),
             before,
         )
-        if count != (2 if path == "skills/markup-nvim/SKILL.md" else 1) or expected != after:
+        if count != (2 if path == "skills/mochi-nvim/SKILL.md" else 1) or expected != after:
             return False
     return True
 

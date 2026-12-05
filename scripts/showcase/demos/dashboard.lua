@@ -4,7 +4,7 @@
 --
 -- Keys: the letter on a button focuses it, h / l / <Tab> move the focus,
 -- <CR> opens the focused one.
-local m = require("markup")
+local m = require("mochi")
 local T = require("demos.theme")
 local ic = T.ic
 
@@ -40,7 +40,7 @@ local AGENTS = {
 -- Demo data; `M.projects()` reads real repositories when `real` is set.
 local PROJECTS = {
 	{
-		name = "markup.nvim",
+		name = "mochi.nvim",
 		branch = "master",
 		dirty = 3,
 		ahead = 1,

@@ -1,4 +1,4 @@
--- Runs every workload of the stress test (lua/markup/devkit/stress.lua) for a
+-- Runs every workload of the stress test (lua/mochi/devkit/stress.lua) for a
 -- fixed number of frames, with its timers and clocks moved by hand, and counts
 -- the work each one does: nodes laid out, commands sent, lines written.
 --
@@ -8,10 +8,10 @@
 --
 -- nvim --headless -u NONE -i NONE -c "luafile scripts/bench.lua"
 --
--- MARKUP_BENCH=check  fail when a count went up (`make bench_check`)
--- MARKUP_BENCH=update write the counts as the new baseline (`make bench_update`)
--- MARKUP_BENCH_OUT    also write the results to this JSON file
--- MARKUP_BENCH_ONLY   run only the workload of this name
+-- MOCHI_BENCH=check  fail when a count went up (`make bench_check`)
+-- MOCHI_BENCH=update write the counts as the new baseline (`make bench_update`)
+-- MOCHI_BENCH_OUT    also write the results to this JSON file
+-- MOCHI_BENCH_ONLY   run only the workload of this name
 
 -- Wide enough that neither column of the stress test squeezes the other.
 vim.o.showtabline = 0
@@ -25,15 +25,15 @@ local BASELINE = "scripts/bench_counts.json"
 -- What is held to the baseline. Times are not.
 local COUNTS = { "layouts", "commands", "lines", "commits" }
 
-local mode = vim.env.MARKUP_BENCH or "run"
+local mode = vim.env.MOCHI_BENCH or "run"
 
-require("markup").setup({})
-local reactive = require("markup.reactive")
-local stress = require("markup.devkit.stress")
+require("mochi").setup({})
+local reactive = require("mochi.reactive")
+local stress = require("mochi.devkit.stress")
 
 -- Nothing moves on its own: the test's timers, its clock and every animation
 -- wait for `advance`, so a run does the same work on any machine.
-Markup.animate.manual = true
+Mochi.animate.manual = true
 stress.manual = true
 
 --- The workloads: each setting on its own at the `insane` preset's step, and
@@ -170,7 +170,7 @@ end
 
 local results, order = {}, {}
 for _, workload in ipairs(workloads()) do
-	if not vim.env.MARKUP_BENCH_ONLY or vim.env.MARKUP_BENCH_ONLY == workload.name then
+	if not vim.env.MOCHI_BENCH_ONLY or vim.env.MOCHI_BENCH_ONLY == workload.name then
 		results[workload.name] = run(workload)
 		order[#order + 1] = workload.name
 	end
@@ -259,7 +259,7 @@ elseif mode == "update" then
 	say(("wrote %s"):format(BASELINE))
 end
 
-if vim.env.MARKUP_BENCH_OUT then
+if vim.env.MOCHI_BENCH_OUT then
 	local all = {}
 	for _, name in ipairs(order) do
 		local r = results[name]
@@ -277,7 +277,7 @@ if vim.env.MARKUP_BENCH_OUT then
 			diff = r.diff,
 		}
 	end
-	write_json(vim.env.MARKUP_BENCH_OUT, all)
+	write_json(vim.env.MOCHI_BENCH_OUT, all)
 end
 
 io.stdout:write(table.concat(out, "\n") .. "\n")

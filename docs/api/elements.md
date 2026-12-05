@@ -2,478 +2,478 @@
 
 # Elements and props
 
-require("markup"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.
+require("mochi"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.
 
-## markup
+## mochi
 
-Source: `lua/markup/init.lua`
+Source: `lua/mochi/init.lua`
 
 Fields:
 
 - `spinner`: `function` - The old name of `loader`.
 
-### markup.animated()
+### mochi.animated()
 
 ```lua
-function markup.animated(initial: number, defaults?: markup.animate.value_opts)
-  -> fun(target?: number, opts?: markup.animate.value_opts):number
+function mochi.animated(initial: number, defaults?: mochi.animate.value_opts)
+  -> fun(target?: number, opts?: mochi.animate.value_opts):number
 ```
 
 A number that animates towards the values written to it.
-See: `markup.animate.value`
+See: `mochi.animate.value`
 
-### markup.block()
+### mochi.block()
 
 ```lua
-function markup.factory.element.block(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.call()
+### mochi.call()
 
 ```lua
-function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.call(type: any, props?: mochi.factory.element.props, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.canvas()
+### mochi.canvas()
 
 ```lua
-function markup.canvas(props: markup.canvas.props)
-  -> markup.element
+function mochi.canvas(props: mochi.canvas.props)
+  -> mochi.element
 ```
 
 A 2D cell surface drawn directly, independent of the layout engine.
-See: `markup.view.mount.canvas`
+See: `mochi.view.mount.canvas`
 
-### markup.class()
+### mochi.class()
 
 ```lua
-function markup.factory.element.class(Class: table)
+function mochi.factory.element.class(Class: table)
   -> function
 ```
 
-### markup.code()
+### mochi.code()
 
 ```lua
-function markup.code(...any)
+function mochi.code(...any)
 ```
 
 Code, colored by tree-sitter when given a `lang`.
-See: `markup.view.components.code`
+See: `mochi.view.components.code`
 
-### markup.collapse()
+### mochi.collapse()
 
 ```lua
-function markup.collapse(when: fun():any, content: any, opts?: { duration: number })
-  -> markup.element
+function mochi.collapse(when: fun():any, content: any, opts?: { duration: number })
+  -> mochi.element
 ```
 
 Like `show`, but the height animates and hidden content unmounts afterwards.
-See: `markup.view.mount.collapse`
+See: `mochi.view.mount.collapse`
 
-### markup.component()
+### mochi.component()
 
 ```lua
-function markup.factory.element.component(fn: fun(props?: <T>):any)
+function mochi.factory.element.component(fn: fun(props?: <T>):any)
   -> fun(props?: <T>):any
 ```
 
-### markup.each()
+### mochi.each()
 
 ```lua
-function markup.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: (fun(item: <T>):any)? })
-  -> markup.element
+function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: (fun(item: <T>):any)? })
+  -> mochi.element
 ```
 
 Mounts a row per key. Read item() and index() in dynamic children or props
 to follow replacements and reorders while keeping row-local state.
 
-### markup.flex()
+### mochi.flex()
 
 ```lua
-function markup.factory.element.flex(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.fragment()
+### mochi.fragment()
 
 ```lua
-function markup.factory.element.fragment(props?: markup.factory.element.fragment.props)
-  -> markup.element
+function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.props)
+  -> mochi.element
 ```
 
-### markup.frames()
+### mochi.frames()
 
 ```lua
-function markup.frames(values: <T>[], opts?: { interval: number })
+function mochi.frames(values: <T>[], opts?: { interval: number })
   -> fun():<T>
 ```
 
 Cycles through values, such as a loader.
-See: `markup.animate.frames`
+See: `mochi.animate.frames`
 
-### markup.image()
+### mochi.image()
 
 ```lua
-function markup.image(props: markup.image.props)
-  -> markup.element
+function mochi.image(props: mochi.image.props)
+  -> mochi.element
 ```
 
 An image, drawn over its box in the layout.
-See: `markup.view.mount.image`
+See: `mochi.view.mount.image`
 
-### markup.inblock()
+### mochi.inblock()
 
 ```lua
-function markup.factory.element.inblock(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.inblock(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.inline()
+### mochi.inline()
 
 ```lua
-function markup.factory.element.inline(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.input()
+### mochi.input()
 
 ```lua
-function markup.input(props?: markup.input.props, style?: markup.factory.element.style)
-  -> markup.element
+function mochi.input(props?: mochi.input.props, style?: mochi.factory.element.style)
+  -> mochi.element
 ```
 
 A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
-See: `markup.view.mount.input`
+See: `mochi.view.mount.input`
 
-### markup.loader()
+### mochi.loader()
 
 ```lua
-function markup.loader(props?: markup.view.loader)
-  -> markup.element
+function mochi.loader(props?: mochi.view.loader)
+  -> mochi.element
 ```
 
 An animated mark for work in progress, a random one unless named.
-See: `markup.view.components.loader`
+See: `mochi.view.components.loader`
 
-### markup.newl()
+### mochi.newl()
 
 ```lua
-function markup.factory.element.newl()
-  -> markup.element
+function mochi.factory.element.newl()
+  -> mochi.element
 ```
 
-### markup.progress()
+### mochi.progress()
 
 ```lua
-function markup.progress(props: markup.view.progress)
-  -> markup.element
+function mochi.progress(props: mochi.view.progress)
+  -> mochi.element
 ```
 
 A bar with eighths of a cell of precision.
-See: `markup.view.components.progress`
+See: `mochi.view.components.progress`
 
-### markup.show()
+### mochi.show()
 
 ```lua
-function markup.show(when: fun():any, content: any, fallback?: any)
-  -> markup.element
+function mochi.show(when: fun():any, content: any, fallback?: any)
+  -> mochi.element
 ```
 
 Renders `content` while `when()` is truthy, and `fallback` otherwise.
-See: `markup.view.mount.show`
+See: `mochi.view.mount.show`
 
-### markup.slide()
+### mochi.slide()
 
 ```lua
-function markup.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: markup.slide.opts)
-  -> markup.element
+function mochi.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.slide.opts)
+  -> mochi.element
 ```
 
 Shows the page for `key()`, sliding sideways whenever it changes.
-See: `markup.view.mount.slide`
+See: `mochi.view.mount.slide`
 
-### markup.text()
+### mochi.text()
 
 ```lua
-function markup.factory.element.text(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.text(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.use_key()
+### mochi.use_key()
 
 ```lua
-function markup.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode: string })
+function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode: string })
 ```
 
 Binds a key for as long as the calling component stays mounted.
 
-### markup.use_view()
+### mochi.use_view()
 
 ```lua
-function markup.use_view()
-  -> markup.view
+function mochi.use_view()
+  -> mochi.view
 ```
 
 The view a component is rendered in.
 
-## markup.align
+## mochi.align
 
-Source: `lua/markup/factory/element.lua`
-
-```lua
----@alias markup.align "start"|"end"|"center"|"stretch"
-```
-
-## markup.border
-
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 ```lua
----@alias markup.border "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
+---@alias mochi.align "start"|"end"|"center"|"stretch"
 ```
 
-## markup.edges
+## mochi.border
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
+
+```lua
+---@alias mochi.border "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
+```
+
+## mochi.edges
+
+Source: `lua/mochi/factory/element.lua`
 
 one value for every side, or CSS order: `{ y, x }`, `{ top, x, bottom }`, `{ top, right, bottom, left }`
 
 ```lua
----@alias markup.edges integer|integer[]
+---@alias mochi.edges integer|integer[]
 ```
 
-## markup.element
+## mochi.element
 
-Source: `lua/markup/element/init.lua`
+Source: `lua/mochi/element/init.lua`
 
 Fields:
 
-- `props`: `markup.node.props` - Props every element takes. When a prop accepts a value or a function, the function is read again whenever a signal it reads changes.
+- `props`: `mochi.node.props` - Props every element takes. When a prop accepts a value or a function, the function is read again whenever a signal it reads changes.
 - `type`: `string` - basically a tag name or a function/class
-- `typeof`: `markup.element.typeof` - more specific type of the element
+- `typeof`: `mochi.element.typeof` - more specific type of the element
 
-### markup.element.new()
+### mochi.element.new()
 
 ```lua
-function markup.element.new(type: any, props: any)
-  -> markup.element
+function mochi.element.new(type: any, props: any)
+  -> mochi.element
 ```
 
-## markup.element.typeof
+## mochi.element.typeof
 
-Source: `lua/markup/element/init.lua`
+Source: `lua/mochi/element/init.lua`
 
 ```lua
----@alias markup.element.typeof
+---@alias mochi.element.typeof
 ---| "function"
 ---| "class"
 ---| "fragment"
 ---| "element"
 ```
 
-## markup.factory
+## mochi.factory
 
-Source: `lua/markup/factory/init.lua`
+Source: `lua/mochi/factory/init.lua`
 
 Fields:
 
-- `element`: `markup.factory.element`
+- `element`: `mochi.factory.element`
 
-## markup.factory.element
+## mochi.factory.element
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
-### markup.factory.element.block()
+### mochi.factory.element.block()
 
 ```lua
-function markup.factory.element.block(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.factory.element.call()
+### mochi.factory.element.call()
 
 ```lua
-function markup.factory.element.call(type: any, props?: markup.factory.element.props, style?: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.call(type: any, props?: mochi.factory.element.props, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.factory.element.class()
+### mochi.factory.element.class()
 
 ```lua
-function markup.factory.element.class(Class: table)
+function mochi.factory.element.class(Class: table)
   -> function
 ```
 
-### markup.factory.element.component()
+### mochi.factory.element.component()
 
 ```lua
-function markup.factory.element.component(fn: fun(props?: <T>):any)
+function mochi.factory.element.component(fn: fun(props?: <T>):any)
   -> fun(props?: <T>):any
 ```
 
-### markup.factory.element.flex()
+### mochi.factory.element.flex()
 
 ```lua
-function markup.factory.element.flex(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.factory.element.fragment()
+### mochi.factory.element.fragment()
 
 ```lua
-function markup.factory.element.fragment(props?: markup.factory.element.fragment.props)
-  -> markup.element
+function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.props)
+  -> mochi.element
 ```
 
-### markup.factory.element.inblock()
+### mochi.factory.element.inblock()
 
 ```lua
-function markup.factory.element.inblock(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.inblock(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.factory.element.inline()
+### mochi.factory.element.inline()
 
 ```lua
-function markup.factory.element.inline(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-### markup.factory.element.newl()
+### mochi.factory.element.newl()
 
 ```lua
-function markup.factory.element.newl()
-  -> markup.element
+function mochi.factory.element.newl()
+  -> mochi.element
 ```
 
-### markup.factory.element.text()
+### mochi.factory.element.text()
 
 ```lua
-function markup.factory.element.text(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
-  -> markup.element
+function mochi.factory.element.text(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
 ```
 
-## markup.factory.element.children
+## mochi.factory.element.children
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 ```lua
----@alias markup.factory.element.children number|string|table|fun(): any
+---@alias mochi.factory.element.children number|string|table|fun(): any
 ```
 
-## markup.factory.element.fragment.props
+## mochi.factory.element.fragment.props
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 ```lua
----@alias markup.factory.element.fragment.props
----| { children?: markup.factory.element.children }
----| markup.factory.element.children
+---@alias mochi.factory.element.fragment.props
+---| { children?: mochi.factory.element.children }
+---| mochi.factory.element.children
 ```
 
-## markup.factory.element.new
+## mochi.factory.element.new
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 ```lua
----@alias markup.factory.element.new
----| fun(props?: markup.factory.element.props, style?: markup.factory.element.style|fun(): markup.factory.element.style?): markup.element
+---@alias mochi.factory.element.new
+---| fun(props?: mochi.factory.element.props, style?: mochi.factory.element.style|fun(): mochi.factory.element.style?): mochi.element
 ```
 
-## markup.factory.element.props
+## mochi.factory.element.props
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 ```lua
----@alias markup.factory.element.props
----| { children?: markup.factory.element.children }
----| markup.factory.element.children
----| markup.node.props
+---@alias mochi.factory.element.props
+---| { children?: mochi.factory.element.children }
+---| mochi.factory.element.children
+---| mochi.node.props
 ```
 
-## markup.factory.element.style
+## mochi.factory.element.style
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 highlight group, or attributes of one
 
 ```lua
----@alias markup.factory.element.style string|markup.highlight
+---@alias mochi.factory.element.style string|mochi.highlight
 ```
 
-## markup.justify
+## mochi.justify
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 ```lua
----@alias markup.justify "start"|"end"|"center"|"between"|"around"|"evenly"|"stretch"
+---@alias mochi.justify "start"|"end"|"center"|"between"|"around"|"evenly"|"stretch"
 ```
 
-## markup.length
+## mochi.length
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 cells, or as wide as there is room, the content, or the parent
 
 ```lua
----@alias markup.length integer|"auto"|"fit"|"full"
+---@alias mochi.length integer|"auto"|"fit"|"full"
 ```
 
-## markup.node.props
+## mochi.node.props
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 Props every element takes. When a prop accepts a value or a function, the
 function is read again whenever a signal it reads changes.
 
 Fields:
 
-- `align`: `(fun():markup.align|markup.align)?`
-- `align_content`: `(fun():markup.justify|markup.justify)?`
-- `align_self`: `("auto"|fun():"auto"|markup.align|markup.align)?`
+- `align`: `(fun():mochi.align|mochi.align)?`
+- `align_content`: `(fun():mochi.justify|mochi.justify)?`
+- `align_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
-- `basis`: `(fun():markup.length|markup.length)?`
-- `border`: `(fun():markup.border|false|markup.border|false)?` - drawn inside the box, around the padding
+- `basis`: `(fun():mochi.length|mochi.length)?`
+- `border`: `(fun():mochi.border|false|mochi.border|false)?` - drawn inside the box, around the padding
 - `border_sides`: `(("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?` - the sides to draw, all by default
-- `border_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight of the border
+- `border_style`: `(fun():(mochi.factory.element.style)?|mochi.factory.element.style)?` - highlight of the border
 - `bottom`: `(integer|fun():integer)?`
-- `children`: `(markup.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
+- `children`: `(mochi.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
 - `click`: `("double"|"single"|false)?` - which click of the mouse presses it, single by default
 - `column`: `(integer|fun():integer)?` - grid column to start in
 - `column_gap`: `(integer|fun():integer)?`
 - `column_span`: `(integer|fun():integer)?`
-- `columns`: `(integer|fun():integer|markup.track[]|markup.track[])?` - grid columns, or how many equal ones
+- `columns`: `(integer|fun():integer|mochi.track[]|mochi.track[])?` - grid columns, or how many equal ones
 - `direction`: `("column"|"row"|fun():"column"|"row")?` - Flex and grid
 - `display`: `("block"|"flex"|"grid"|"inline")?` - overrides the tag's layout mode when the element mounts
 - `gap`: `(integer|fun():integer|integer[]|integer[])?` - between children, or `{ rows, columns }`
 - `grow`: `(number|fun():number)?`
-- `height`: `(fun():markup.length|markup.length)?` - as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
+- `height`: `(fun():mochi.length|mochi.length)?` - as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
 - `inert`: `(boolean|fun():boolean)?` - the element and all in it take no cursor: no snapping onto them, no hover, no press
-- `inset`: `(fun():markup.edges|markup.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
+- `inset`: `(fun():mochi.edges|mochi.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
 - `interactive`: `(boolean|fun():boolean)?` - a place the cursor can land, without `on_press`
-- `justify`: `(fun():markup.justify|markup.justify)?`
-- `justify_items`: `(fun():markup.align|markup.align)?`
-- `justify_self`: `("auto"|fun():"auto"|markup.align|markup.align)?`
+- `justify`: `(fun():mochi.justify|mochi.justify)?`
+- `justify_items`: `(fun():mochi.align|mochi.align)?`
+- `justify_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `left`: `(integer|fun():integer)?`
-- `margin`: `(fun():markup.edges|markup.edges)?` - vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
+- `margin`: `(fun():mochi.edges|mochi.edges)?` - vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
 - `margin_bottom`: `(integer|fun():integer)?`
 - `margin_left`: `(integer|fun():integer)?`
 - `margin_right`: `(integer|fun():integer)?`
 - `margin_top`: `(integer|fun():integer)?`
-- `max_height`: `(fun():markup.length|markup.length)?`
-- `max_width`: `(fun():markup.length|markup.length)?`
-- `min_height`: `(fun():markup.length|markup.length)?`
-- `min_width`: `(fun():markup.length|markup.length)?`
+- `max_height`: `(fun():mochi.length|mochi.length)?`
+- `max_width`: `(fun():mochi.length|mochi.length)?`
+- `min_height`: `(fun():mochi.length|mochi.length)?`
+- `min_width`: `(fun():mochi.length|mochi.length)?`
 - `on_hover`: `fun(hovered: boolean)?` - called as the cursor comes onto the element and leaves it
 - `on_press`: `fun()?` - called on <CR>, or on a click, which makes the element a place the cursor can land
 - `order`: `(integer|fun():integer)?`
-- `overflow`: `(fun():markup.overflow|markup.overflow)?` - sets `overflow_x` and `overflow_y`, as in CSS
-- `overflow_x`: `(fun():markup.overflow|markup.overflow)?` - cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
-- `overflow_y`: `(fun():markup.overflow|markup.overflow)?` - cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
+- `overflow`: `(fun():mochi.overflow|mochi.overflow)?` - sets `overflow_x` and `overflow_y`, as in CSS
+- `overflow_x`: `(fun():mochi.overflow|mochi.overflow)?` - cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
+- `overflow_y`: `(fun():mochi.overflow|mochi.overflow)?` - cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
 - `overlay`: `boolean?` - with `fixed`, float over the content rather than pushing it down
-- `padding`: `(fun():markup.edges|markup.edges)?`
+- `padding`: `(fun():mochi.edges|mochi.edges)?`
 - `padding_bottom`: `(integer|fun():integer)?`
 - `padding_left`: `(integer|fun():integer)?`
 - `padding_right`: `(integer|fun():integer)?`
@@ -484,25 +484,25 @@ Fields:
 - `row`: `(integer|fun():integer)?` - grid row to start in
 - `row_gap`: `(integer|fun():integer)?`
 - `row_span`: `(integer|fun():integer)?`
-- `rows`: `(integer|fun():integer|markup.track[]|markup.track[])?` - grid rows, or how many equal ones
+- `rows`: `(integer|fun():integer|mochi.track[]|mochi.track[])?` - grid rows, or how many equal ones
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children
-- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
+- `style`: `(fun():(mochi.factory.element.style)?|mochi.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
 - `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
 - `white_space`: `("normal"|"nowrap"|fun():"normal"|"nowrap")?` - whether text wraps, inherited
-- `width`: `(fun():markup.length|markup.length)?`
+- `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`
 - `z`: `(integer|fun():integer)?`
 
-## markup.track
+## mochi.track
 
-Source: `lua/markup/factory/element.lua`
+Source: `lua/mochi/factory/element.lua`
 
 cells, as wide as the content, or a share such as `"1fr"`
 
 ```lua
----@alias markup.track integer|"auto"|string
+---@alias mochi.track integer|"auto"|string
 ```

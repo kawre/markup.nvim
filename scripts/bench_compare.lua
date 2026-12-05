@@ -1,5 +1,5 @@
 -- Compares the times of two builds, each run several times by scripts/bench.lua
--- with MARKUP_BENCH_OUT, as a Markdown table of medians.
+-- with MOCHI_BENCH_OUT, as a Markdown table of medians.
 --
 -- nvim -l scripts/bench_compare.lua <dir of base results> <dir of head results>
 --

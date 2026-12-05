@@ -1,14 +1,14 @@
 ---
-name: markup-nvim
+name: mochi-nvim
 user-invocable: false
-description: Build reactive user interfaces inside Neovim with markup.nvim - elements with CSS-like props (block, inline, button, flex, grid), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("markup"), Markup.view, Markup.window, Markup.picker or Markup.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with markup.nvim.
+description: Build reactive user interfaces inside Neovim with mochi.nvim - elements with CSS-like props (block, inline, button, flex, grid), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("mochi"), Mochi.view, Mochi.window, Mochi.picker or Mochi.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with mochi.nvim.
 metadata:
   version: "{{version}}" # x-release-please-version
 ---
 
-# markup.nvim
+# mochi.nvim
 
-For markup.nvim {{version}}. <!-- x-release-please-version -->
+For mochi.nvim {{version}}. <!-- x-release-please-version -->
 
 A Neovim plugin for building reactive UIs. You describe the UI as elements
 with CSS-like props. A layout engine in Rust lays them out and draws them into
@@ -16,7 +16,7 @@ a buffer. Signals update only the parts that read them.
 
 ## Before you build
 
-### 1. Check that `markup.nvim` is installed
+### 1. Check that `mochi.nvim` is installed
 
 Before writing a UI, inspect the user's Neovim config files first
 (`vim.fn.stdpath("config")`, usually `~/.config/nvim` — check `init.lua` and
@@ -24,30 +24,30 @@ Before writing a UI, inspect the user's Neovim config files first
 starting Neovim against a `lazy.nvim` config can auto-clone missing specs and
 write `lazy-lock.json`.
 
-If `markup.nvim` is **not** in their config:
+If `mochi.nvim` is **not** in their config:
 
 - Tell the user it is missing, offer to add it using whichever plugin manager
   their config already uses, and **wait for confirmation before installing or
   writing UI code**:
-  - **lazy.nvim**: `{ "kawre/markup.nvim", version = "*" }` (lazy.nvim runs
+  - **lazy.nvim**: `{ "kawre/mochi.nvim", version = "*" }` (lazy.nvim runs
     `build.lua` automatically to download the release engine).
   - **vim.pack (Neovim 0.12+)**: add a `PackChanged` autocmd that runs
     `vim.system({ "nvim", "-l", "build.lua" }, { cwd = ev.data.path }):wait()`
-    when `ev.data.spec.name == "markup.nvim"` and `ev.data.kind ~= "delete"`,
-    before `vim.pack.add({ { src = "https://github.com/kawre/markup.nvim", version = vim.version.range("*") } })`.
-  - **Other plugin managers**: add `kawre/markup.nvim` and run
+    when `ev.data.spec.name == "mochi.nvim"` and `ev.data.kind ~= "delete"`,
+    before `vim.pack.add({ { src = "https://github.com/kawre/mochi.nvim", version = vim.version.range("*") } })`.
+  - **Other plugin managers**: add `kawre/mochi.nvim` and run
     `nvim -l build.lua` in the plugin directory.
 
-Once `markup.nvim` is configured, verify that both the plugin and its native
+Once `mochi.nvim` is configured, verify that both the plugin and its native
 engine load (without `-u NONE`, so plugins load):
 
 ```sh
-nvim --headless -c 'lua local ok, err = pcall(function() require("markup"); require("markup.core") end); print(ok and "OK" or err)' -c q
+nvim --headless -c 'lua local ok, err = pcall(function() require("mochi"); require("mochi.core") end); print(ok and "OK" or err)' -c q
 ```
 
-If `markup` loads but `markup.core` fails, the native engine has not been
+If `mochi` loads but `mochi.core` fails, the native engine has not been
 fetched or built yet: tell the user to run `nvim -l build.lua` in the plugin
-directory (or `:Lazy build markup.nvim`) and check with `:checkhealth markup`.
+directory (or `:Lazy build mochi.nvim`) and check with `:checkhealth mochi`.
 
 ### 2. Decide where the UI files go
 
@@ -100,7 +100,7 @@ Never uninstall a plugin or delete its config on your own. After they answer,
 say exactly what you changed and how to undo it. If the user already asked to
 replace or disable it, do that and say so; there is nothing to ask. If nothing
 overlaps, carry on without mentioning it. Ask this together with the question
-about installing `markup.nvim` when both apply, so the user is asked once.
+about installing `mochi.nvim` when both apply, so the user is asked once.
 
 ## Mental model
 
@@ -108,24 +108,24 @@ about installing `markup.nvim` when both apply, so the user is asked once.
 signals -> elements (m.block, m.inline, ...) -> view:render() -> engine (Rust) -> buffer
 ```
 
-- `local m = require("markup")` gives the element constructors, signals and
-  components. Requiring it also sets the global `Markup`, which loads modules
-  on first use: `Markup.window`, `Markup.view`, `Markup.picker`,
-  `Markup.animate`, `Markup.util`, ...
-- A **window** (`Markup.window(opts)`) is a float or split with a buffer.
-- A **view** (`Markup.view(win, opts)`) draws elements into that window.
+- `local m = require("mochi")` gives the element constructors, signals and
+  components. Requiring it also sets the global `Mochi`, which loads modules
+  on first use: `Mochi.window`, `Mochi.view`, `Mochi.picker`,
+  `Mochi.animate`, `Mochi.util`, ...
+- A **window** (`Mochi.window(opts)`) is a float or split with a buffer.
+- A **view** (`Mochi.view(win, opts)`) draws elements into that window.
   Call `view:render(element)` once. After that the UI updates by itself when
   the signals it reads change. Do not render again to update it.
 
 ## Minimal example
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local count = m.signal(0)
 
-local win = Markup.window({ width = 30, height = 5, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ width = 30, height = 5, border = "rounded", enter = true })
+local view = Mochi.view(win)
 
 view:render(m.block({
   padding = { 0, 1 },
@@ -177,7 +177,7 @@ Children can be strings, numbers, elements, lists of them, or **functions**
 (including signals). A function child is re-read when the signals it reads
 change, and only that part updates.
 
-Props (all of them are in `reference/elements.md` under `markup.node.props`):
+Props (all of them are in `reference/elements.md` under `mochi.node.props`):
 
 - Box: `width`, `height`, `min_*`, `max_*` (cells, `"auto"`, `"fit"`, `"full"`),
   `margin`, `padding` (one number, or CSS order such as `{ y, x }`),
@@ -228,7 +228,7 @@ m.untrack(fn)                           -- read without subscribing
 ```
 
 Updates are batched and applied on the next turn of the event loop. In tests,
-call `require("markup.reactive").flush()` to apply them at once.
+call `require("mochi.reactive").flush()` to apply them at once.
 
 ## Components and control flow
 
@@ -262,7 +262,7 @@ view:render(m.block({
 ## Windows
 
 ```lua
-local win = Markup.window({
+local win = Mochi.window({
   width = 0.5, height = 0.4, -- a fraction of the editor, or cells
   border = "rounded",
   enter = true,
@@ -272,17 +272,17 @@ win:close()
 ```
 
 `position` (such as `"current"`, `"bottom"`, `"right"`) and `relative` make
-splits and windows relative to others. `Markup.window` also takes Neovim float
+splits and windows relative to others. `Mochi.window` also takes Neovim float
 options (`title`, `title_pos`, `footer`, `footer_pos`), `keys`, and
 `win:on(event, cb, opts)` (`{ buf = true }` scopes to the window's buffer;
 `{ win = true }` scopes `WinClosed` to catch `:q`/`:close`; omitting `opts`
 registers a global autocmd). Update options dynamically via `win.opts.*` +
 `win:update()`.
 
-For multi-window layouts, call `Markup.layout({ wins = { ... }, layout = { ... } })`
+For multi-window layouts, call `Mochi.layout({ wins = { ... }, layout = { ... } })`
 and then `layout:show()` (and destroy every view before `layout:close()`).
-`markup.overflow` has no `"scroll"` value: to scroll a long log or list
-natively with `j`/`k`/`G`/`gg`, render it in its own `Markup.window`. See
+`mochi.overflow` has no `"scroll"` value: to scroll a long log or list
+natively with `j`/`k`/`G`/`gg`, render it in its own `Mochi.window`. See
 `reference/window.md` and `reference/layout.md`.
 
 ## Animation, loaders, canvas, images, picker
@@ -299,18 +299,18 @@ natively with `j`/`k`/`G`/`gg`, render it in its own `Markup.window`. See
   draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
   `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`
   defaults to `"inline"`**: pass `display = "block"` for a block surface. See
-  `reference/misc.md` (`markup.canvas.props` / `markup.canvas.context`).
+  `reference/misc.md` (`mochi.canvas.props` / `mochi.canvas.context`).
 - `m.image({ data = png_bytes, width = 20, height?, alt? })` draws an image
   over its box; `alt` (string, function or element) renders when terminal image
   support is unavailable.
-- `Markup.picker({ title, items = { { label, value } }, on_select })` is a
+- `Mochi.picker({ title, items = { { label, value } }, on_select })` is a
   fuzzy picker.
-- `Markup.animate.set_fps(n)` changes the frame rate (60 by default).
+- `Mochi.animate.set_fps(n)` changes the frame rate (60 by default).
 
 ## Verify and inspect your UI
 
 Always test and visually inspect a UI after writing or editing it — do not
-hand back code you have not rendered. Because markup.nvim draws into real
+hand back code you have not rendered. Because mochi.nvim draws into real
 Neovim buffers, you can inspect the exact rendered frame, highlights and key
 interactions headlessly:
 
@@ -327,8 +327,8 @@ In the check script (see the full helper in `recipes.md`, last recipe):
 
 1. **Size the screen first:** set `vim.o.columns, vim.o.lines = 100, 30` before
    opening the UI (and check a smaller size like `80, 24` for full-screen apps).
-2. **Dump every open view line by line:** call `require("markup.reactive").flush()`,
-   loop over `for view in pairs(Markup.views)`, and print `w x h` plus every
+2. **Dump every open view line by line:** call `require("mochi.reactive").flush()`,
+   loop over `for view in pairs(Mochi.views)`, and print `w x h` plus every
    line of `vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)`. Read the
    printed frame to check borders, alignment, padding, spacing and truncation.
 3. **Catch clipping and overflow:** check `#lines > h` (rows cut off at the
@@ -346,18 +346,18 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    (or `view:snap_cursor()` / `view:update_hover()`), and test clicks with
    `view:click({ winid = win.win, line = row, column = col }, "single" | "double")`.
 6. **Verify cleanup:** send the close key (such as `q`), then check that no
-   `Markup.views` remain open, `Markup.animate.count() == 0`, and no `vim.uv`
+   `Mochi.views` remain open, `Mochi.animate.count() == 0`, and no `vim.uv`
    timers leaked. If the UI used `m.loader` or `m.animated`, wait one frame
    (`vim.wait(30, function() return false end)`) before counting `vim.uv`
    timers, since the shared animation clock closes itself on its next tick.
 
-For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
-`Markup.devkit.inspect()`) opens the live element tree and box model inspector.
+For interactive debugging inside a live Neovim session, `:MochiInspect` (or
+`Mochi.devkit.inspect()`) opens the live element tree and box model inspector.
 
 ## Pitfalls
 
 - **`<CR>` presses, like a click.** The view binds it to `view:press()`. Choose
-  other keys with `Markup.view(win, { press_key = { "<CR>", "<Space>" } })`, or
+  other keys with `Mochi.view(win, { press_key = { "<CR>", "<Space>" } })`, or
   none with `press_key = false`. A component's `m.use_key("<CR>", ...)` takes it
   over while mounted. Do not bind `<CR>` to `view:press()` yourself.
 - **`width` is the content box.** Padding and border are added around it, as
@@ -368,20 +368,20 @@ For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
   `hidden` on either axis cuts off both and lets a flex item shrink.
 - **`m.code({ lang = ... })` needs a tree-sitter parser for `lang`.** Without
   one installed on the runtimepath, it falls back silently to plain text in the
-  `MarkupCode` style.
+  `MochiCode` style.
 - **The API changes between releases** before 1.0. When code written for
   another version does not work, `reference/migration.md` lists the breaking
   changes of each release.
 - **Render once.** Change signals to update the UI. Do not call
   `view:render()` again for every change.
-- **A view's window is drawn in `NormalFloat`**, through `MarkupNormal`, even
+- **A view's window is drawn in `NormalFloat`**, through `MochiNormal`, even
   when it is a split.
-- **The engine must be built** (`cargo build --release`). `:checkhealth markup`
+- **The engine must be built** (`cargo build --release`). `:checkhealth mochi`
   reports whether it loads.
 - Neovim 0.10 or newer.
 - **Closing a window does not stop its view.** Timers and `m.on_cleanup`
   callbacks keep running, and `view:unmount()` alone leaves the view registered
-  in `Markup.views`: call `view:destroy()`, then `win:close()`.
+  in `Mochi.views`: call `view:destroy()`, then `win:close()`.
 - **`m.each` rows keep what they were made with.** Read `item()` inside a
   function child, or a row shows its first value after the item changes.
 - **`nowrap` text pushes the rest of its row out.** Give its box
@@ -401,7 +401,7 @@ For interactive debugging inside a live Neovim session, `:MarkupInspect` (or
   `view:snap_cursor()` (and `view:update_hover()` if using `on_hover`) inside
   `view:after_commit(...)` when you want focus on the first button on open.
 - **`m.<unknown>` creates an element constructor.** Reactive helpers not on
-  `m` (such as `scope` and `dispose`) live on `require("markup.reactive")` —
+  `m` (such as `scope` and `dispose`) live on `require("mochi.reactive")` —
   calling `m.scope(...)` silently builds a `<scope>` element.
 - **`position = "absolute"` uses the border box as its origin.** Inside a
   bordered `position = "relative"` parent, `top = 0` sits on the top border row
@@ -418,15 +418,15 @@ with its full signature. Read only the file for what you are working on;
 | --- | --- |
 | `recipes.md` | complete, tested patterns for the UIs asked for most |
 | `example.lua` | a whole app in one file |
-| `reference/elements.md` | `require("markup")`, element constructors, every prop and its type |
+| `reference/elements.md` | `require("mochi")`, element constructors, every prop and its type |
 | `reference/reactive.md` | signals, memos, effects, owners |
-| `reference/view.md` | `Markup.view`, components, loaders, progress |
-| `reference/window.md` | `Markup.window` and its options, backdrop, dim |
-| `reference/animate.md` | `Markup.animate`, easings |
-| `reference/picker.md` | `Markup.picker` |
+| `reference/view.md` | `Mochi.view`, components, loaders, progress |
+| `reference/window.md` | `Mochi.window` and its options, backdrop, dim |
+| `reference/animate.md` | `Mochi.animate`, easings |
+| `reference/picker.md` | `Mochi.picker` |
 | `reference/image.md` | images |
-| `reference/layout.md` | `Markup.layout`, boxes of windows |
+| `reference/layout.md` | `Mochi.layout`, boxes of windows |
 | `reference/misc.md` | config, commands, logging, utilities |
-| `reference/devkit.md` | the inspector and stress test, for working on markup.nvim |
+| `reference/devkit.md` | the inspector and stress test, for working on mochi.nvim |
 | `reference/internals.md` | engine bindings and view internals, rarely needed |
 | `reference/migration.md` | the breaking changes of each release, for code written against an older one |

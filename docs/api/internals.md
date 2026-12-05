@@ -2,46 +2,46 @@
 
 # Internals
 
-What the view, the engine and the object system use inside. Plugins built on markup.nvim do not need these.
+What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
 
-## markup.core
+## mochi.core
 
-Source: `lua/markup/core/init.lua`
+Source: `lua/mochi/core/init.lua`
 
 Fields:
 
-- `create_engine`: `fun(width: integer):markup.core.engine`
+- `create_engine`: `fun(width: integer):mochi.core.engine`
 - `grapheme_ends`: `fun(text: string):integer[]?`
 
-## markup.core.children
+## mochi.core.children
 
-Source: `lua/markup/core/init.lua`
+Source: `lua/mochi/core/init.lua`
 
 Fields:
 
-- `[integer]`: `markup.core.node`
+- `[integer]`: `mochi.core.node`
 - `total`: `integer` - children there are in all, past `limit` too
 
-## markup.core.engine
+## mochi.core.engine
 
-Source: `lua/markup/core/init.lua`
+Source: `lua/mochi/core/init.lua`
 
 Fields:
 
-- `child_position`: `fun(self: markup.core.engine, id: integer, flatten: boolean):integer?`
-- `children`: `fun(self: markup.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):markup.core.children`
-- `commit`: `fun(self: markup.core.engine, ops: any[], len: integer):table`
-- `describe`: `fun(self: markup.core.engine, id: integer):markup.core.node`
-- `node_at`: `fun(self: markup.core.engine, row: integer, col: integer):integer?`
-- `node_count`: `fun(self: markup.core.engine):integer`
-- `path_at`: `fun(self: markup.core.engine, row: integer, col: integer):integer[]`
-- `reset_frame`: `fun(self: markup.core.engine)`
-- `snap`: `fun(self: markup.core.engine, from_row: integer, from_col: integer, row: integer, col: integer, text?: boolean):integer?, integer?`
-- `visible_rect`: `fun(self: markup.core.engine, id: integer):integer?, integer?, integer?, integer?, boolean?`
+- `child_position`: `fun(self: mochi.core.engine, id: integer, flatten: boolean):integer?`
+- `children`: `fun(self: mochi.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):mochi.core.children`
+- `commit`: `fun(self: mochi.core.engine, ops: any[], len: integer):table`
+- `describe`: `fun(self: mochi.core.engine, id: integer):mochi.core.node`
+- `node_at`: `fun(self: mochi.core.engine, row: integer, col: integer):integer?`
+- `node_count`: `fun(self: mochi.core.engine):integer`
+- `path_at`: `fun(self: mochi.core.engine, row: integer, col: integer):integer[]`
+- `reset_frame`: `fun(self: mochi.core.engine)`
+- `snap`: `fun(self: mochi.core.engine, from_row: integer, from_col: integer, row: integer, col: integer, text?: boolean):integer?, integer?`
+- `visible_rect`: `fun(self: mochi.core.engine, id: integer):integer?, integer?, integer?, integer?, boolean?`
 
-## markup.core.node
+## mochi.core.node
 
-Source: `lua/markup/core/init.lua`
+Source: `lua/mochi/core/init.lua`
 
 Fields:
 
@@ -69,84 +69,84 @@ Fields:
 - `x`: `integer?`
 - `y`: `integer?`
 
-## markup.global
+## mochi.global
 
-Source: `lua/markup/init.lua`
+Source: `lua/mochi/init.lua`
 
 Fields:
 
-- `animate`: `markup.animate`
-- `cmd`: `markup.cmd`
-- `config`: `markup.config`
-- `core`: `markup.core`
-- `devkit`: `markup.devkit`
-- `factory`: `markup.factory`
-- `image`: `markup.image`
-- `layout`: `markup.layout`
-- `log`: `markup.logger`
-- `object`: `markup.object`
-- `picker`: `fun(opts: markup.picker.opts):markup.picker.instance|markup.picker` - call it to open a picker in windows of its own
-- `playground`: `markup.playground`
-- `reactive`: `markup.reactive`
-- `singleton`: `markup.singleton`
-- `util`: `markup.util`
-- `view`: `markup.view`
-- `views`: `table<markup.view, true>` - every view open, weakly
-- `window`: `markup.window`
+- `animate`: `mochi.animate`
+- `cmd`: `mochi.cmd`
+- `config`: `mochi.config`
+- `core`: `mochi.core`
+- `devkit`: `mochi.devkit`
+- `factory`: `mochi.factory`
+- `image`: `mochi.image`
+- `layout`: `mochi.layout`
+- `log`: `mochi.logger`
+- `object`: `mochi.object`
+- `picker`: `fun(opts: mochi.picker.opts):mochi.picker.instance|mochi.picker` - call it to open a picker in windows of its own
+- `playground`: `mochi.playground`
+- `reactive`: `mochi.reactive`
+- `singleton`: `mochi.singleton`
+- `util`: `mochi.util`
+- `view`: `mochi.view`
+- `views`: `table<mochi.view, true>` - every view open, weakly
+- `window`: `mochi.window`
 
-## markup.object
+## mochi.object
 
-Source: `lua/markup/object.lua`
+Source: `lua/mochi/object.lua`
 
 ```lua
----@alias markup.object
+---@alias mochi.object
 ---| fun(type?: string): {}
 ```
 
-## markup.view.commands
+## mochi.view.commands
 
-Source: `lua/markup/view/protocol.lua`
+Source: `lua/mochi/view/protocol.lua`
 
-### markup.view.commands:clear()
+### mochi.view.commands:clear()
 
 ```lua
-markup.view.commands:clear(id: any)
+mochi.view.commands:clear(id: any)
 ```
 
-### markup.view.commands:create()
+### mochi.view.commands:create()
 
 ```lua
-markup.view.commands:create(id: any, display: any, canvas: any)
+mochi.view.commands:create(id: any, display: any, canvas: any)
 ```
 
-### markup.view.commands:create_text()
+### mochi.view.commands:create_text()
 
 ```lua
-markup.view.commands:create_text(id: any, text: any)
+mochi.view.commands:create_text(id: any, text: any)
 ```
 
-### markup.view.commands:insert()
+### mochi.view.commands:insert()
 
 ```lua
-markup.view.commands:insert(parent: any, child: any, before?: integer)
+mochi.view.commands:insert(parent: any, child: any, before?: integer)
 ```
 
-### markup.view.commands:remove()
+### mochi.view.commands:remove()
 
 ```lua
-markup.view.commands:remove(id: any)
+mochi.view.commands:remove(id: any)
 ```
 
-### markup.view.commands:resize()
+### mochi.view.commands:resize()
 
 ```lua
-markup.view.commands:resize(width: any)
+mochi.view.commands:resize(width: any)
 ```
 
-### markup.view.commands:set_border()
+### mochi.view.commands:set_border()
 
 ```lua
-markup.view.commands:set_border(id: any, preset?: string|markup.view.border_preset|false, sides?: string[], hl_id: integer)
+mochi.view.commands:set_border(id: any, preset?: string|mochi.view.border_preset|false, sides?: string[], hl_id: integer)
 ```
 
 ```lua
@@ -154,10 +154,10 @@ preset:
    | false
 ```
 
-### markup.view.commands:set_canvas()
+### mochi.view.commands:set_canvas()
 
 ```lua
-markup.view.commands:set_canvas(id: any, width: any, height: any, count: any, runs: { count: integer[], ranges: string[], starts: integer[], texts: string[], widths: integer[], cells: string[] })
+mochi.view.commands:set_canvas(id: any, width: any, height: any, count: any, runs: { count: integer[], ranges: string[], starts: integer[], texts: string[], widths: integer[], cells: string[] })
 ```
 
 Replaces a canvas's surface with `count` rows, each the number of its runs,
@@ -165,22 +165,22 @@ then each one's start, text, width and cells, then its packed highlight
 ranges. A row of one run from the left edge, the most common, leaves out
 the count and the start: it starts with its text.
 
-### markup.view.commands:set_style()
+### mochi.view.commands:set_style()
 
 ```lua
-markup.view.commands:set_style(id: any, name: string, value: any)
+mochi.view.commands:set_style(id: any, name: string, value: any)
 ```
 
-### markup.view.commands:set_text()
+### mochi.view.commands:set_text()
 
 ```lua
-markup.view.commands:set_text(id: any, text: any)
+mochi.view.commands:set_text(id: any, text: any)
 ```
 
-### markup.view.commands:set_tracks()
+### mochi.view.commands:set_tracks()
 
 ```lua
-markup.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer|(string|integer)[])
+mochi.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer|(string|integer)[])
 ```
 
 A number makes that many equal tracks.
@@ -191,40 +191,40 @@ axis:
    | "rows"
 ```
 
-## markup.view.hl
+## mochi.view.hl
 
-Source: `lua/markup/view/hl.lua`
+Source: `lua/mochi/view/hl.lua`
 
-### markup.view.hl.canvas()
+### mochi.view.hl.canvas()
 
 ```lua
-function markup.view.hl.canvas(id: integer)
+function mochi.view.hl.canvas(id: integer)
   -> integer
 ```
 
 The group a canvas cell of style `id` draws with, `0` for no style. See
 `define_canvas`.
 
-### markup.view.hl.canvas_background()
+### mochi.view.hl.canvas_background()
 
 ```lua
-function markup.view.hl.canvas_background(id: any, apply: any)
+function mochi.view.hl.canvas_background(id: any, apply: any)
   -> function
 ```
 
-### markup.view.hl.edge()
+### mochi.view.hl.edge()
 
 ```lua
-function markup.view.hl.edge(group: string)
+function mochi.view.hl.edge(group: string)
   -> string
 ```
 
 A group drawing in the background color of `group`, for half block edges.
 
-### markup.view.hl.id()
+### mochi.view.hl.id()
 
 ```lua
-function markup.view.hl.id(style?: markup.factory.element.style|false)
+function mochi.view.hl.id(style?: mochi.factory.element.style|false)
   -> integer
 ```
 
@@ -239,30 +239,30 @@ style:
    | false
 ```
 
-### markup.view.hl.name()
+### mochi.view.hl.name()
 
 ```lua
-function markup.view.hl.name(id: integer)
+function mochi.view.hl.name(id: integer)
   -> string
 ```
 
-### markup.view.hl.sync_edge()
+### mochi.view.hl.sync_edge()
 
 ```lua
-function markup.view.hl.sync_edge(group: string)
+function mochi.view.hl.sync_edge(group: string)
 ```
 
 Redraws the edge of a group whose colors just changed, such as an animated one.
 
-## markup.view.mount
+## mochi.view.mount
 
-Source: `lua/markup/view/mount.lua`
+Source: `lua/mochi/view/mount.lua`
 
-### markup.view.mount.canvas()
+### mochi.view.mount.canvas()
 
 ```lua
-function markup.view.mount.canvas(props: markup.canvas.props)
-  -> markup.element
+function mochi.view.mount.canvas(props: mochi.canvas.props)
+  -> mochi.element
 ```
 
 A 2D cell surface drawn directly by `draw(ctx)`, which never lays anything
@@ -275,39 +275,39 @@ background under it. A background in its own `style` hides what
 is under it. Takes all standard box props (`border`, `padding`, `margin`,
 `on_press`, ...).
 
-### markup.view.mount.collapse()
+### mochi.view.mount.collapse()
 
 ```lua
-function markup.view.mount.collapse(when: fun():any, content: any, opts?: { duration: number })
-  -> markup.element
+function mochi.view.mount.collapse(when: fun():any, content: any, opts?: { duration: number })
+  -> mochi.element
 ```
 
 Like `show`, but the height animates and hidden content unmounts afterwards.
 
-### markup.view.mount.each()
+### mochi.view.mount.each()
 
 ```lua
-function markup.view.mount.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: fun(item: <T>):any })
-  -> markup.element
+function mochi.view.mount.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: fun(item: <T>):any })
+  -> mochi.element
 ```
 
 Mounts each key once. The render callback receives accessors for its current
 item and one-based index. Items are their own key unless `opts.key` says otherwise.
 
-### markup.view.mount.image()
+### mochi.view.mount.image()
 
 ```lua
-function markup.view.mount.image(props: markup.image.props)
-  -> markup.element
+function mochi.view.mount.image(props: mochi.image.props)
+  -> mochi.element
 ```
 
 An image, as a box in the layout that it is drawn over.
 
-### markup.view.mount.input()
+### mochi.view.mount.input()
 
 ```lua
-function markup.view.mount.input(props?: markup.input.props, style?: markup.factory.element.style)
-  -> markup.element
+function mochi.view.mount.input(props?: mochi.input.props, style?: mochi.factory.element.style)
+  -> mochi.element
 ```
 
 A text input with native Neovim modal editing. With `white_space = "pre-wrap"`,
@@ -316,66 +316,66 @@ default height then fits the text. Set `height` to keep the box a fixed size.
 In a wrapped input, Insert-mode Enter adds a newline. Normal-mode Enter or
 Insert-mode Ctrl-Enter submits.
 
-### markup.view.mount.show()
+### mochi.view.mount.show()
 
 ```lua
-function markup.view.mount.show(when: fun():any, content: any, fallback?: any)
-  -> markup.element
+function mochi.view.mount.show(when: fun():any, content: any, fallback?: any)
+  -> mochi.element
 ```
 
 Renders `content` while `when()` is truthy, and `fallback` otherwise.
 
-### markup.view.mount.slide()
+### mochi.view.mount.slide()
 
 ```lua
-function markup.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: markup.slide.opts)
-  -> markup.element
+function mochi.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.slide.opts)
+  -> mochi.element
 ```
 
-## markup.view.protocol
+## mochi.view.protocol
 
-Source: `lua/markup/view/protocol.lua`
+Source: `lua/mochi/view/protocol.lua`
 
 Fields:
 
-- `borders`: `table<string, markup.view.border_preset>` - Top left, top, top right, right, bottom right, bottom, bottom left, left.
+- `borders`: `table<string, mochi.view.border_preset>` - Top left, top, top right, right, bottom right, bottom, bottom left, left.
 - `style`: `table` - Style properties by name, with the encoder for each value.
 - `valid_utf8`: `function` - Text with every byte that is not part of a UTF-8 character replaced, as what is drawn holds it.
 
-### markup.view.protocol.char_width()
+### mochi.view.protocol.char_width()
 
 ```lua
-function markup.view.protocol.char_width(character: string)
+function mochi.view.protocol.char_width(character: string)
   -> integer
 ```
 
 Display width of one UTF-8 character, cached until `ambiwidth` or cell widths change.
 
-### markup.view.protocol.check_cell_widths()
+### mochi.view.protocol.check_cell_widths()
 
 ```lua
-function markup.view.protocol.check_cell_widths()
+function mochi.view.protocol.check_cell_widths()
 ```
 
 Forgets measured characters after `setcellwidths()`, which has no event.
 
-### markup.view.protocol.commands()
+### mochi.view.protocol.commands()
 
 ```lua
-function markup.view.protocol.commands()
-  -> markup.view.commands
+function mochi.view.protocol.commands()
+  -> mochi.view.commands
 ```
 
-### markup.view.protocol.expand_tabs()
+### mochi.view.protocol.expand_tabs()
 
 ```lua
-function markup.view.protocol.expand_tabs(text: any)
+function mochi.view.protocol.expand_tabs(text: any)
   -> unknown
 ```
 
-## markup.view.stats
+## mochi.view.stats
 
-Source: `lua/markup/view/init.lua`
+Source: `lua/mochi/view/init.lua`
 
 Fields:
 
