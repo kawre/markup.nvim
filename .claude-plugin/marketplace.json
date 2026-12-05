@@ -1,12 +1,12 @@
 {
-  "name": "mochi-nvim",
+  "name": "mochi",
   "owner": {
     "name": "kawre"
   },
   "description": "mochi.nvim's skill for AI agents: building reactive user interfaces inside Neovim.",
   "plugins": [
     {
-      "name": "mochi-nvim",
+      "name": "mochi",
       "source": "./",
       "description": "A skill for building reactive user interfaces inside Neovim with mochi.nvim.",
       "version": "0.9.0"

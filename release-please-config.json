@@ -12,7 +12,7 @@
       "bump-patch-for-minor-pre-major": false,
       "extra-files": [
         "lua/mochi/config.lua",
-        "skills/mochi-nvim/SKILL.md",
+        "skills/mochi/SKILL.md",
         "llms.txt",
         {
           "type": "json",

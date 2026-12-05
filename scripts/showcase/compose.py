@@ -225,7 +225,7 @@ def title_card(t, dur):
     lay = text_layer(lambda d, l: d.text((W // 2, 640 + (1 - sub_a) * 20), "Any TUI you can imagine. One prompt away.", font=inter(52, "SemiBold"), fill=(243, 231, 220, int(255 * sub_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     tag_a = min(ease((t - 0.8) / 0.6), a_out)
-    lay = text_layer(lambda d, l: d.text((W // 2, 730), "Claude Code  +  the /mochi-nvim:build skill", font=ImageFont.truetype(MONO, 30), fill=(242, 155, 183, int(255 * tag_a)), anchor="mm"))
+    lay = text_layer(lambda d, l: d.text((W // 2, 730), "Claude Code  +  the /mochi:build skill", font=ImageFont.truetype(MONO, 30), fill=(242, 155, 183, int(255 * tag_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     return img
 
@@ -321,7 +321,7 @@ def clip(name):
     return clips[name]
 
 
-CLAUDE_TAG = ("Claude Code · /mochi-nvim:build", (215, 119, 87))
+CLAUDE_TAG = ("Claude Code · /mochi:build", (215, 119, 87))
 NVIM_TAG = ("Neovim · mochi.nvim", (174, 203, 138))
 
 

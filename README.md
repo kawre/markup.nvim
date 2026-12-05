@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/9e8aed3f-4885-46e5-99f8-115a763a5c58
 > [!NOTE]
 > mochi.nvim is still in early development, and its API may change until
 > version 1.0. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md), and
-> the [migration notes](skills/mochi-nvim/reference/migration.md) say what code
+> the [migration notes](skills/mochi/reference/migration.md) say what code
 > written for an older release has to change.
 
 ## 👋 Hi, what is this?
@@ -97,13 +97,13 @@ For Claude Code, install it as a plugin. Run these inside Claude Code:
 ```
 
 ```
-/plugin install mochi-nvim@mochi-nvim
+/plugin install mochi@mochi
 ```
 
 Then ask for an interface:
 
 ```
-/mochi-nvim:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs
+/mochi:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs
 ```
 
 The agent looks at your Neovim config first. It asks before it installs
@@ -117,8 +117,8 @@ same skill format. Install it with:
 npx skills add kawre/mochi.nvim
 ```
 
-Outside Claude Code the skill is called `mochi-nvim`. You can also take
-`mochi-nvim-skill.zip` from a release, or copy `skills/mochi-nvim` to where your
+Outside Claude Code the skill is called `mochi`. You can also take
+`mochi-skill.zip` from a release, or copy `skills/mochi` to where your
 agent looks for skills. The skill and `llms.txt` are generated from the code,
 and carry its version.
 
@@ -147,13 +147,13 @@ npx skills add kawre/mochi.nvim
 5. **Check the summary and confirm.** It lists every place the skill will be
    written. Answer **Yes** at `Proceed with installation?`.
 6. **Ask your agent.** Start the agent and describe the interface you want. Say
-   that it is for mochi.nvim, or name the skill, `mochi-nvim`.
+   that it is for mochi.nvim, or name the skill, `mochi`.
 
 To skip the questions, say what you want in flags. This installs the skill
 globally for Claude Code without asking anything:
 
 ```sh
-npx skills add kawre/mochi.nvim --skill mochi-nvim -g -a claude-code -y
+npx skills add kawre/mochi.nvim --skill mochi -g -a claude-code -y
 ```
 
 To see the skill without installing it, add `--list`. To look after it later:
@@ -161,7 +161,7 @@ To see the skill without installing it, add `--list`. To look after it later:
 ```sh
 npx skills list -g              # what is installed
 npx skills update               # get the newest version
-npx skills remove --global mochi-nvim  # take it out again
+npx skills remove --global mochi  # take it out again
 ```
 
 </details>

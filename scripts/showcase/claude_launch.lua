@@ -1,6 +1,6 @@
 -- Opens the real Claude Code CLI in a terminal, with a clean environment, in
 -- `SHOWCASE_CLAUDE_CWD`: a folder Claude Code trusts. It loads this repository as a
--- plugin, from `SHOWCASE_PLUGIN_DIR`, so the skill is `/mochi-nvim:build`. Nothing
+-- plugin, from `SHOWCASE_PLUGIN_DIR`, so the skill is `/mochi:build`. Nothing
 -- typed into it is ever sent.
 vim.o.number = false
 vim.o.signcolumn = "no"
