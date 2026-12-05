@@ -223,7 +223,8 @@ mochi.devkit.tree:pulse()
   -> mochi.element
 ```
 
-The last frame's time, the slowest recent one and a sparkline of them.
+The last frame's time, how many frames a second the slowest recent one
+would allow, that frame's time, and a sparkline of them.
 
 ### mochi.devkit.tree:refresh()
 
@@ -262,7 +263,9 @@ mochi.devkit.tree:row(row: any)
 mochi.devkit.tree:sample()
 ```
 
-Remembers how long a frame of the target took.
+Remembers how long a frame of the target took. A commit that lays out
+nothing and writes nothing, which a busy view makes between its frames,
+takes no time worth showing: it would read as a frame of 0 ms.
 
 ### mochi.devkit.tree:scroll_to()
 
