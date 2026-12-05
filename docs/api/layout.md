@@ -121,7 +121,7 @@ Fields:
 - `row`: `(number|fun(self: markup.window):number)?` - Row of the window. Use <1 for relative row. (default: center)
 - `scratch_ft`: `string?` - filetype to use for scratch buffers
 - `show`: `boolean?` - Show the window immediately (default: true)
-- `style`: `string?` - merges with config from `Snacks.config.styles[style]`
+- `style`: `string?` - merges with config from `markup.window.styles[style]`
 - `text`: `(string|fun():string|string[]|string[])?` - Initial lines to set in the buffer
 - `w`: `table<string, any>?` - window local variables
 - `width`: `(number|fun(self: markup.window):number)?` - Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
@@ -184,7 +184,7 @@ Fields:
 - `row`: `(number|fun(self: markup.window):number)?` - Row of the window. Use <1 for relative row. (default: center)
 - `scratch_ft`: `string?` - filetype to use for scratch buffers
 - `show`: `boolean?` - Show the window immediately (default: true)
-- `style`: `string?` - merges with config from `Snacks.config.styles[style]`
+- `style`: `string?` - merges with config from `markup.window.styles[style]`
 - `text`: `(string|fun():string|string[]|string[])?` - Initial lines to set in the buffer
 - `w`: `table<string, any>?` - window local variables
 - `width`: `(number|fun(self: markup.window):number)?` - Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)

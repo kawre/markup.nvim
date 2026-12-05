@@ -21,9 +21,9 @@ signatures and types, from the LuaCATS annotations in `lua/`.
   Classes: `markup.image`, `markup.image.backend`, `markup.image.frame`, `markup.image.props`
 - [layout.md](layout.md): `Markup.layout`: windows arranged in boxes.
   Classes: `markup.layout`, `markup.layout.box`, `markup.layout.config`, `markup.layout.widget`, `markup.layout.window`
-- [misc.md](misc.md): Setup and config, commands, logging, lists and utilities.
-  Classes: `markup.canvas.context`, `markup.canvas.props`, `markup.cmd`, `markup.config`, `markup.highlight`, `markup.input.cluster`, `markup.input.handle`, `markup.input.props`, `markup.list`, `markup.logger`, `markup.overflow`, `markup.signal`, `markup.slide.opts`, `markup.util`
+- [misc.md](misc.md): Setup and config, commands, logging and utilities.
+  Classes: `markup.canvas.context`, `markup.canvas.props`, `markup.cmd`, `markup.config`, `markup.highlight`, `markup.input.cluster`, `markup.input.handle`, `markup.input.props`, `markup.logger`, `markup.overflow`, `markup.signal`, `markup.slide.opts`, `markup.util`
 - [devkit.md](devkit.md): Tools for working on markup.nvim: the inspector, the stress test and the playground.
   Classes: `markup.devkit`, `markup.devkit.part`, `markup.devkit.stress.timer`, `markup.devkit.tree`, `markup.devkit.tree.option`, `markup.playground`, `markup.playground.opts`
 - [internals.md](internals.md): What the view, the engine and the object system use inside. Plugins built on markup.nvim do not need these.
-  Classes: `markup.core`, `markup.core.children`, `markup.core.engine`, `markup.core.node`, `markup.global`, `markup.object`, `markup.object.type`, `markup.view.commands`, `markup.view.hl`, `markup.view.mount`, `markup.view.protocol`, `markup.view.stats`
+  Classes: `markup.core`, `markup.core.children`, `markup.core.engine`, `markup.core.node`, `markup.global`, `markup.object`, `markup.view.commands`, `markup.view.hl`, `markup.view.mount`, `markup.view.protocol`, `markup.view.stats`

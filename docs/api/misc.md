@@ -2,7 +2,7 @@
 
 # Configuration and utilities
 
-Setup and config, commands, logging, lists and utilities.
+Setup and config, commands, logging and utilities.
 
 ## markup.canvas.context
 
@@ -365,200 +365,6 @@ Fields:
 - `wrap`: `(boolean|fun():boolean)?`
 - `z`: `(integer|fun():integer)?`
 
-## markup.list
-
-Source: `lua/markup/collection/list.lua`
-
-### markup.list.concat()
-
-```lua
-function table.concat(list: table, sep?: string, i?: integer, j?: integer)
-  -> string
-```
-
-Given a list where all elements are strings or numbers, returns the string `list[i]..sep..list[i+1] ··· sep..list[j]`.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.concat"])
-
-### markup.list:contains()
-
-```lua
-markup.list:contains(value: any)
-```
-
-### markup.list.create()
-
-```lua
-function table.create(nseq: integer, nrec?: integer)
-  -> table
-```
-
-Creates a new empty table, preallocating memory. This preallocation may help performance and save memory when you know in advance how many elements the table will have. Parameter `nseq` is a hint for how many elements the table will have as a sequence. Optional parameter `nrec` is a hint for how many other elements the table will have; its default is zero.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.create"])
-
-### markup.list:every()
-
-```lua
-markup.list:every(fn: any)
-  -> boolean
-```
-
-### markup.list:extend()
-
-```lua
-markup.list:extend(...table)
-  -> markup.list
-```
-
-### markup.list:filter()
-
-```lua
-markup.list:filter(fn: any)
-```
-
-### markup.list:find()
-
-```lua
-markup.list:find(fn: any)
-  -> unknown|nil
-```
-
-### markup.list.foreach()
-
-```lua
-function table.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
-  -> <T>|nil
-```
-
-Executes the given f over all elements of table. For each element, f is called with the index and respective value as arguments. If f returns a non-nil value, then the loop is broken, and this value is returned as the final value of foreach.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreach"])
-
-### markup.list.foreachi()
-
-```lua
-function table.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
-  -> <T>|nil
-```
-
-Executes the given f over the numerical indices of table. For each index, f is called with the index and respective value as arguments. Indices are visited in sequential order, from 1 to n, where n is the size of the table. If f returns a non-nil value, then the loop is broken and this value is returned as the result of foreachi.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreachi"])
-
-### markup.list.getn()
-
-```lua
-function table.getn(list: <T>[])
-  -> integer
-```
-
-Returns the number of elements in the table. This function is equivalent to `#list`.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.getn"])
-
-### markup.list.insert()
-
-```lua
-function table.insert(list: table, pos: integer, value: any)
-```
-
-Inserts element `value` at position `pos` in `list`.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.insert"])
-
-### markup.list:map()
-
-```lua
-markup.list:map(apply: any)
-  -> markup.list
-```
-
-Returns a new array with the values of the current array.
-
-### markup.list.maxn()
-
-```lua
-function table.maxn(table: table)
-  -> integer
-```
-
-Returns the largest positive numerical index of the given table, or zero if the table has no positive numerical indices.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.maxn"])
-
-### markup.list.move()
-
-```lua
-function table.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
-  -> a2: table
-```
-
-Moves elements from table `a1` to table `a2`.
-```lua
-a2[t],··· =
-a1[f],···,a1[e]
-return a2
-```
-
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.move"])
-
-### markup.list.new()
-
-```lua
-function markup.list.new(tbl: any)
-  -> markup.list
-```
-
-### markup.list.pack()
-
-```lua
-function table.pack(...any)
-  -> table
-```
-
-Returns a new table with all arguments stored into keys `1`, `2`, etc. and with a field `"n"` with the total number of arguments.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.pack"])
-
-### markup.list.remove()
-
-```lua
-function table.remove(list: table, pos?: integer)
-  -> any
-```
-
-Removes from `list` the element at position `pos`, returning the value of the removed element.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.remove"])
-
-### markup.list.sort()
-
-```lua
-function table.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
-```
-
-Sorts list elements in a given order, *in-place*, from `list[1]` to `list[#list]`.
-
-[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.sort"])
-
-### markup.list:unpack()
-
-```lua
-markup.list:unpack(i?: integer, j?: integer)
-  -> unknown
-  2. unknown
-  3. unknown
-  4. unknown
-  5. unknown
-  6. unknown
-  7. unknown
-  8. unknown
-  9. unknown
- 10. unknown
-```
-
 ## markup.logger
 
 Source: `lua/markup/log.lua`
@@ -604,13 +410,6 @@ Fields:
 
 Source: `lua/markup/util.lua`
 
-### markup.util.benchmark()
-
-```lua
-function markup.util.benchmark(fn: any)
-  -> unknown
-```
-
 ### markup.util.blend()
 
 ```lua
@@ -625,13 +424,6 @@ function markup.util.bo(buf: number, bo: table|vim.bo)
 ```
 
 Set buffer-local options.
-
-### markup.util.call()
-
-```lua
-function markup.util.call(value: any, ...any)
-  -> unknown
-```
 
 ### markup.util.color()
 
@@ -653,13 +445,6 @@ Check if the colorscheme is transparent.
 
 ```lua
 function markup.util.keycode(str: string)
-```
-
-### markup.util.lookup()
-
-```lua
-function markup.util.lookup(tbl: any, key: any, fn: any)
-  -> function|unknown
 ```
 
 ### markup.util.normkey()
@@ -688,23 +473,6 @@ function markup.util.throttle(fn: function, ms: integer)
 Calls `fn` at once, and then at most once every `ms` while it keeps being
 asked for, with the last ask always answered: for what fires many times in a
 row, such as each step of dragging a window's edge.
-
-### markup.util.typeof()
-
-```lua
-function markup.util.typeof(obj: table, type: markup.object.type)
-  -> boolean
-```
-
-```lua
-type:
-   | "element"
-   | "fiber"
-   | "node"
-   | "box"
-   | "list"
-   | "stack"
-```
 
 ### markup.util.wo()
 

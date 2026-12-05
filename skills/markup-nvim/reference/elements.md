@@ -271,8 +271,6 @@ Source: `lua/markup/element/init.lua`
 ---| "class"
 ---| "fragment"
 ---| "element"
----| "root"
----| "context"
 ```
 
 ## markup.factory

@@ -83,7 +83,6 @@ Fields:
 - `factory`: `markup.factory`
 - `image`: `markup.image`
 - `layout`: `markup.layout`
-- `list`: `markup.list`
 - `log`: `markup.logger`
 - `object`: `markup.object`
 - `picker`: `fun(opts: markup.picker.opts):markup.picker.instance|markup.picker` - call it to open a picker in windows of its own
@@ -102,20 +101,6 @@ Source: `lua/markup/object.lua`
 ```lua
 ---@alias markup.object
 ---| fun(type?: string): {}
-```
-
-## markup.object.type
-
-Source: `lua/markup/util.lua`
-
-```lua
----@alias markup.object.type
----| "element"
----| "fiber"
----| "node"
----| "box"
----| "list"
----| "stack"
 ```
 
 ## markup.view.commands

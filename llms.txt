@@ -24,7 +24,7 @@ Start with the skill, then the topic of the API you need.
 - [docs/api/picker.md](docs/api/picker.md): `Markup.picker`: a fuzzy picker in a popup.
 - [docs/api/image.md](docs/api/image.md): Images in views, and the backends that draw them.
 - [docs/api/layout.md](docs/api/layout.md): `Markup.layout`: windows arranged in boxes.
-- [docs/api/misc.md](docs/api/misc.md): Setup and config, commands, logging, lists and utilities.
+- [docs/api/misc.md](docs/api/misc.md): Setup and config, commands, logging and utilities.
 - [docs/api/devkit.md](docs/api/devkit.md): Tools for working on markup.nvim: the inspector, the stress test and the playground.
 - [docs/api/internals.md](docs/api/internals.md): What the view, the engine and the object system use inside. Plugins built on markup.nvim do not need these.
 

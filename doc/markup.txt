@@ -52,11 +52,9 @@ CONTENTS                                                     *markup-contents*
     markup.layout.widget..............................|markup.layout.widget|
     markup.layout.window..............................|markup.layout.window|
     markup.length............................................|markup.length|
-    markup.list................................................|markup.list|
     markup.logger............................................|markup.logger|
     markup.node.props....................................|markup.node.props|
     markup.object............................................|markup.object|
-    markup.object.type..................................|markup.object.type|
     markup.overflow........................................|markup.overflow|
     markup.picker............................................|markup.picker|
     markup.picker.core_opts........................|markup.picker.core_opts|
@@ -1222,8 +1220,6 @@ markup.element.typeof
                           | "class"
                           | "fragment"
                           | "element"
-                          | "root"
-                          | "context"
 <
 
 ==============================================================================
@@ -1357,9 +1353,6 @@ markup.global.image                                      *markup.global.image*
 
 markup.global.layout                                    *markup.global.layout*
     markup.layout
-
-markup.global.list                                        *markup.global.list*
-    markup.list
 
 markup.global.log                                          *markup.global.log*
     markup.logger
@@ -2039,7 +2032,7 @@ markup.layout.box.show                                *markup.layout.box.show*
 
 markup.layout.box.style                              *markup.layout.box.style*
     string?
-    merges with config from `Snacks.config.styles[style]`
+    merges with config from `markup.window.styles[style]`
 
 markup.layout.box.text                                *markup.layout.box.text*
     (string|fun():string|string[]|string[])?
@@ -2217,7 +2210,7 @@ markup.layout.window.show                          *markup.layout.window.show*
 
 markup.layout.window.style                        *markup.layout.window.style*
     string?
-    merges with config from `Snacks.config.styles[style]`
+    merges with config from `markup.window.styles[style]`
 
 markup.layout.window.text                          *markup.layout.window.text*
     (string|fun():string|string[]|string[])?
@@ -2249,132 +2242,6 @@ cells, or as wide as there is room, the content, or the parent
 >lua
     markup.length = integer|"auto"|"fit"|"full"
 <
-
-==============================================================================
-markup.list                                                      *markup.list*
-
-    lua/markup/collection/list.lua
-
-markup.list.concat()                                    *markup.list.concat()*
-    function table.concat(list: table, sep?: string, i?: integer, j?: integer)
-      -> string
-    Given a list where all elements are strings or numbers, returns the string `list[i]..sep..list[i+1] ··· sep..list[j]`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.concat"])
-
-markup.list:contains()                                *markup.list:contains()*
-    markup.list:contains(value: any)
-
-markup.list.create()                                    *markup.list.create()*
-    function table.create(nseq: integer, nrec?: integer)
-      -> table
-    Creates a new empty table, preallocating memory. This preallocation may help performance and save memory when you know in advance how many elements the table will have. Parameter `nseq` is a hint for how many elements the table will have as a sequence. Optional parameter `nrec` is a hint for how many other elements the table will have; its default is zero.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.create"])
-
-markup.list:every()                                      *markup.list:every()*
-    markup.list:every(fn: any)
-      -> boolean
-
-markup.list:extend()                                    *markup.list:extend()*
-    markup.list:extend(...table)
-      -> markup.list
-
-markup.list:filter()                                    *markup.list:filter()*
-    markup.list:filter(fn: any)
-
-markup.list:find()                                        *markup.list:find()*
-    markup.list:find(fn: any)
-      -> unknown|nil
-
-markup.list.foreach()                                  *markup.list.foreach()*
-    function table.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
-      -> <T>|nil
-    Executes the given f over all elements of table. For each element, f is called with the index and respective value as arguments. If f returns a non-nil value, then the loop is broken, and this value is returned as the final value of foreach.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreach"])
-
-markup.list.foreachi()                                *markup.list.foreachi()*
-    function table.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
-      -> <T>|nil
-    Executes the given f over the numerical indices of table. For each index, f is called with the index and respective value as arguments. Indices are visited in sequential order, from 1 to n, where n is the size of the table. If f returns a non-nil value, then the loop is broken and this value is returned as the result of foreachi.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreachi"])
-
-markup.list.getn()                                        *markup.list.getn()*
-    function table.getn(list: <T>[])
-      -> integer
-    Returns the number of elements in the table. This function is equivalent to `#list`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.getn"])
-
-markup.list.insert()                                    *markup.list.insert()*
-    function table.insert(list: table, pos: integer, value: any)
-    Inserts element `value` at position `pos` in `list`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.insert"])
-
-markup.list:map()                                          *markup.list:map()*
-    markup.list:map(apply: any)
-      -> markup.list
-    Returns a new array with the values of the current array.
-
-markup.list.maxn()                                        *markup.list.maxn()*
-    function table.maxn(table: table)
-      -> integer
-    Returns the largest positive numerical index of the given table, or zero if the table has no positive numerical indices.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.maxn"])
-
-markup.list.move()                                        *markup.list.move()*
-    function table.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
-      -> a2: table
-    Moves elements from table `a1` to table `a2`.
->lua
-    a2[t],··· =
-    a1[f],···,a1[e]
-    return a2
-<
-
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.move"])
-
-markup.list.new()                                          *markup.list.new()*
-    function markup.list.new(tbl: any)
-      -> markup.list
-
-markup.list.pack()                                        *markup.list.pack()*
-    function table.pack(...any)
-      -> table
-    Returns a new table with all arguments stored into keys `1`, `2`, etc. and with a field `"n"` with the total number of arguments.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.pack"])
-
-markup.list.remove()                                    *markup.list.remove()*
-    function table.remove(list: table, pos?: integer)
-      -> any
-    Removes from `list` the element at position `pos`, returning the value of the removed element.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.remove"])
-
-markup.list.sort()                                        *markup.list.sort()*
-    function table.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
-    Sorts list elements in a given order, *in-place*, from `list[1]` to `list[#list]`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.sort"])
-
-markup.list:unpack()                                    *markup.list:unpack()*
-    markup.list:unpack(i?: integer, j?: integer)
-      -> unknown
-      2. unknown
-      3. unknown
-      4. unknown
-      5. unknown
-      6. unknown
-      7. unknown
-      8. unknown
-      9. unknown
-     10. unknown
 
 ==============================================================================
 markup.logger                                                  *markup.logger*
@@ -2630,20 +2497,6 @@ markup.object                                                  *markup.object*
 
 >lua
     markup.object = | fun(type?: string): {}
-<
-
-==============================================================================
-markup.object.type                                        *markup.object.type*
-
-    lua/markup/util.lua
-
->lua
-    markup.object.type = | "element"
-                       | "fiber"
-                       | "node"
-                       | "box"
-                       | "list"
-                       | "stack"
 <
 
 ==============================================================================
@@ -3366,10 +3219,6 @@ markup.util                                                      *markup.util*
 
     lua/markup/util.lua
 
-markup.util.benchmark()                              *markup.util.benchmark()*
-    function markup.util.benchmark(fn: any)
-      -> unknown
-
 markup.util.blend()                                      *markup.util.blend()*
     function markup.util.blend(fg: string, bg: string, alpha: number)
       -> string
@@ -3377,10 +3226,6 @@ markup.util.blend()                                      *markup.util.blend()*
 markup.util.bo()                                            *markup.util.bo()*
     function markup.util.bo(buf: number, bo: table|vim.bo)
     Set buffer-local options.
-
-markup.util.call()                                        *markup.util.call()*
-    function markup.util.call(value: any, ...any)
-      -> unknown
 
 markup.util.color()                                      *markup.util.color()*
     function markup.util.color(group: string|string[], prop?: string)
@@ -3393,10 +3238,6 @@ markup.util.is_transparent()                    *markup.util.is_transparent()*
 
 markup.util.keycode()                                  *markup.util.keycode()*
     function markup.util.keycode(str: string)
-
-markup.util.lookup()                                    *markup.util.lookup()*
-    function markup.util.lookup(tbl: any, key: any, fn: any)
-      -> function|unknown
 
 markup.util.normkey()                                  *markup.util.normkey()*
     function markup.util.normkey(key: string)
@@ -3413,19 +3254,6 @@ markup.util.throttle()                                *markup.util.throttle()*
     Calls `fn` at once, and then at most once every `ms` while it keeps being
     asked for, with the last ask always answered: for what fires many times in a
     row, such as each step of dragging a window's edge.
-
-markup.util.typeof()                                    *markup.util.typeof()*
-    function markup.util.typeof(obj: table, type: markup.object.type)
-      -> boolean
->lua
-    type:
-       | "element"
-       | "fiber"
-       | "node"
-       | "box"
-       | "list"
-       | "stack"
-<
 
 markup.util.wo()                                            *markup.util.wo()*
     function markup.util.wo(win: number, bo: table|vim.bo)
@@ -4936,7 +4764,7 @@ markup.window.config.show                          *markup.window.config.show*
 
 markup.window.config.style                        *markup.window.config.style*
     string?
-    merges with config from `Snacks.config.styles[style]`
+    merges with config from `markup.window.styles[style]`
 
 markup.window.config.text                          *markup.window.config.text*
     (string|fun():string|string[]|string[])?
