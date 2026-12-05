@@ -1,3 +1,4 @@
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local lvls = vim.log.levels
 
 ---@class mochi.logger

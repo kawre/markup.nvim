@@ -167,11 +167,13 @@ holds the children and its keys are props. Shorthands: `m.inline("text")`,
 | `m.block` | Starts on a new line and takes the full width, like a CSS block |
 | `m.inline` | A run of text in the line, like a CSS inline span |
 | `m.button` | A block as wide as its content, interactive, pressed by `on_press` |
-| `m.flex` / `m.hflex` / `m.vflex` | Flexbox, row by default, `vflex` is a column |
+| `m.flex` | Flexbox, a row by default, `direction = "column"` for a column |
 | `m.grid` | CSS grid, with `columns` and `rows` |
 | `m.code` | Code, colored by tree-sitter when given `lang` (`display = "block"` for a block) |
 | `m.newl` | An empty line |
 | `m.fragment` | Children without a box of their own |
+
+These are all the tags: any other `m.` name, such as `m.vflex`, is an error.
 
 Children can be strings, numbers, elements, lists of them, or **functions**
 (including signals). A function child is re-read when the signals it reads
@@ -184,7 +186,7 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
   `border` (`"single"`, `"rounded"`, `"double"`, `"heavy"`, `"half"`),
   `border_style`, `border_sides`, `overflow`, `overflow_x`, `overflow_y`,
   `text_overflow`, `white_space`.
-- Flex and grid: `direction`, `vertical`, `reverse`, `wrap`, `justify`,
+- Flex and grid: `direction`, `reverse`, `wrap`, `justify`,
   `align`, `align_self`, `gap`, `grow`, `shrink`, `basis`, `columns`, `rows`,
   `column`, `row`, `column_span`, `row_span`.
 - Position: `position` (`"static"`, `"relative"`, `"absolute"`, `"fixed"`),
@@ -370,7 +372,11 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
    `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
    (or `view:snap_cursor()` / `view:update_hover()`), and test clicks with
-   `view:click({ winid = win.win, line = row, column = col }, "single" | "double")`.
+   `view:click({ line = row, wincol = col }, "single" | "double")` (1-based
+   `line` and `wincol`, as `getmousepos()` returns). To test live resizes
+   headlessly, change `vim.o.columns, vim.o.lines`, fire
+   `vim.api.nvim_exec_autocmds("VimResized", {})` so `Mochi.window` resizes the
+   float and the view lays out for it, then flush.
 6. **Verify cleanup:** send the close key (such as `q`), then check that no
    `Mochi.views` remain open, `Mochi.animate.count() == 0`, and no `vim.uv`
    timers leaked. If the UI used `m.loader` or `m.animated`, wait one frame

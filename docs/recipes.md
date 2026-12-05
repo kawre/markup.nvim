@@ -490,7 +490,7 @@ local win = Mochi.window({ width = 50, height = HEIGHT, border = "rounded", ente
 local view = Mochi.view(win)
 
 view:render(m.block({
-  height = HEIGHT, -- as tall as the window; use vim.o.lines for a full-screen one
+  height = HEIGHT, -- as tall as the window; use function() return view:rows() end for a full-screen one
   m.block("Inbox", "Title"),
   m.block("3 new messages", "Comment"),
   m.block({
@@ -1102,9 +1102,19 @@ win:map("n", "+", function()
   count(count() + 1)
 end)
 
+local function uv_timers()
+  local n = 0
+  vim.uv.walk(function(h)
+    if vim.uv.handle_get_type(h) == "timer" and not h:is_closing() then
+      n = n + 1
+    end
+  end)
+  return n
+end
+
 local function inspect(label)
   reactive.flush()
-  print("=== " .. label .. " ===")
+  print(string.format("=== %s (anim=%d, timers=%d) ===", label, Mochi.animate.count(), uv_timers()))
   for v in pairs(Mochi.views) do
     local w, buf = v.win.win, v.win.buf
     if w and vim.api.nvim_win_is_valid(w) then
@@ -1133,6 +1143,9 @@ end
 inspect("initial")
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("+++", true, false, true), "tx", false)
 inspect("after +++")
+-- After closing the UI (e.g. feeding "q"), wait 30 ms if it used animations
+-- and assert next(Mochi.views) == nil, Mochi.animate.count() == 0, and
+-- uv_timers() == baseline.
 ```
 
 A mistake in a prop, such as an invalid `display` value, stops

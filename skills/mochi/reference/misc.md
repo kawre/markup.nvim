@@ -173,7 +173,6 @@ Fields:
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
 - `transition`: `(mochi.transition)?` - how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
-- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
 - `white_space`: `("normal"|"nowrap"|fun():"normal"|"nowrap")?` - whether text wraps, inherited
 - `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`
@@ -367,7 +366,6 @@ Fields:
 - `top`: `(integer|fun():integer)?`
 - `transition`: `(mochi.transition)?` - how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 - `value`: `(string|fun():string|fun(value?: string):string)?` - controlled signal, controlled getter, or initial string value
-- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
 - `white_space`: `("normal"|"nowrap"|"pre-wrap"|fun():"normal"|"nowrap")?` - use "pre-wrap" for word wrapping and preserved line breaks
 - `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`

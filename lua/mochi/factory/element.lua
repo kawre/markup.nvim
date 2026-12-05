@@ -1,3 +1,4 @@
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local Element = require("mochi.element")
 
 --- Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
@@ -55,7 +56,6 @@ local Element = require("mochi.element")
 ---@field white_space? "normal"|"nowrap"|fun(): "normal"|"nowrap" whether text wraps, inherited
 --- Flex and grid
 ---@field direction? "row"|"column"|fun(): "row"|"column"
----@field vertical? boolean|fun(): boolean shorthand for `direction = "column"`
 ---@field reverse? boolean|fun(): boolean
 ---@field wrap? boolean|fun(): boolean
 ---@field justify? mochi.justify|fun(): mochi.justify
@@ -177,20 +177,11 @@ function M.inline(props, style)
 end
 
 ---@type mochi.factory.element.new
-function M.text(props, style)
-	return M.call("inline", props, style)
-end
-
----@type mochi.factory.element.new
 function M.block(props, style)
 	return M.call("block", props, style)
 end
 
----@type mochi.factory.element.new
-function M.inblock(props, style)
-	return M.call("inblock", props, style)
-end
-
+--- An empty row.
 function M.newl()
 	return M.call("newl", {})
 end
@@ -200,20 +191,23 @@ function M.flex(props, style)
 	return M.call("flex", props, style)
 end
 
+---@type mochi.factory.element.new
+function M.grid(props, style)
+	return M.call("grid", props, style)
+end
+
+--- A block as wide as its content that the cursor lands on.
+---@type mochi.factory.element.new
+function M.button(props, style)
+	return M.call("button", props, style)
+end
+
 ---@generic T
 ---@param fn fun(props?: T): any
 ---@return fun(props?: T): any
 function M.component(fn)
 	return function(props)
 		return M.call(fn, props)
-	end
-end
-
----@param Class table
-function M.class(Class)
-	return function(...)
-		Class.typeof = "class"
-		return M.call(Class, ...)
 	end
 end
 

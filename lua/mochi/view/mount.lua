@@ -6,10 +6,10 @@
 --- mount and unmount their contents. Those parts each own a `contents` node, a
 --- transparent group in the tree, so they never need to know their position.
 
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local protocol = require("mochi.view.protocol")
 local reactive = require("mochi.reactive")
 local hl = require("mochi.view.hl")
-local defaults = require("mochi.view.defaults")
 local motion = require("mochi.view.motion")
 
 local DISPLAY = protocol.display
@@ -25,22 +25,28 @@ local M = {}
 local tags = {
 	block = DISPLAY.block,
 	inline = DISPLAY.inline,
-	text = DISPLAY.inline,
 	button = DISPLAY.block,
 	newl = DISPLAY.block,
 	flex = DISPLAY.flex,
-	hflex = DISPLAY.flex,
-	vflex = DISPLAY.flex,
 	grid = DISPLAY.grid,
 }
+
+--- The error for an element mochi.nvim has no tag for.
+---@param tag any
+---@return string
+function M.unknown(tag)
+	local names = vim.tbl_keys(tags)
+	table.sort(names)
+	return ("mochi has no element `%s`: the tags are %s"):format(
+		tostring(tag),
+		table.concat(names, ", ")
+	)
+end
 
 local tag_props = {
 	button = { width = "fit", interactive = true },
 	newl = { height = 1 },
-	vflex = { direction = "column" },
 }
-
-local unsupported = { inblock = true }
 
 --- Expands `margin = { 1, 2 }` style shorthands, CSS order.
 local function expand_edges(result, name, value)
@@ -228,16 +234,6 @@ local function apply_props(view, id, tag, props, transitions)
 			for side, side_value in pairs(expand(value)) do
 				expanded[side] = side_value
 			end
-		elseif name == "vertical" then
-			-- A shorthand, so `direction` wins, as `padding_left` does over `padding`.
-			if props.direction == nil then
-				local function direction(vertical)
-					return vertical and "column" or "row"
-				end
-				bind_style(view, id, "direction", type(value) == "function" and function()
-					return direction(value())
-				end or direction(value), transitions)
-			end
 		elseif name == "columns" or name == "rows" then
 			if type(value) == "function" then
 				effect(function()
@@ -261,9 +257,6 @@ local function apply_props(view, id, tag, props, transitions)
 	end
 
 	local style = props.style
-	if style == nil then
-		style = defaults[tag]
-	end
 	if tag == "canvas" and style ~= nil then
 		effect(function()
 			local current = style
@@ -439,11 +432,10 @@ local function mount_host(view, parent, before, element)
 	end
 
 	local tag = element.type
-	if unsupported[tag] then
-		error(("`%s` is not implemented by the engine yet"):format(tag), 0)
+	local display = tags[tag]
+	if not display then
+		error(M.unknown(tag), 0)
 	end
-
-	local display = tags[tag] or DISPLAY.block
 	if props.display ~= nil then
 		display = DISPLAY[props.display]
 		if not display or display == DISPLAY.contents then
@@ -966,7 +958,6 @@ function Slide.mount(view, parent, before, props)
 	local function render(item)
 		local key = item()
 		return factory.block({
-			width = "full",
 			position = "relative",
 			top = 0,
 			left = 0,
@@ -974,9 +965,14 @@ function Slide.mount(view, parent, before, props)
 			starting = function(space)
 				return { left = forward and space.width or -space.width }
 			end,
-			-- Out of the flow, so the new page takes its place as it moves off.
+			-- Out of the flow, so the new page takes its place as it moves off,
+			-- as wide as it was in it.
 			leaving = function(box)
-				return { position = "absolute", left = forward and -box.width or box.width }
+				return {
+					position = "absolute",
+					width = box.width,
+					left = forward and -box.width or box.width,
+				}
 			end,
 			on_transition_end = function()
 				if key == current_key and had_cursor then

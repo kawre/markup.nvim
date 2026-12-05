@@ -12,6 +12,7 @@
 --- cursor, m mark the selection in the view, r refresh, q close. Moving onto
 --- an element scrolls the view to it.
 
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local m = require("mochi")
 local reactive = require("mochi.reactive")
 local protocol = require("mochi.view.protocol")

@@ -170,10 +170,13 @@ T["static"]["accepts numbers, lists and nothing"] = function()
 	eq(lines(), { "123" })
 end
 
-T["static"]["rejects layouts the engine lacks"] = function()
+T["static"]["names what is not an element"] = function()
 	expect.error(function()
-		run([[view:render(m.inblock("a"))]])
-	end, "not implemented")
+		run([[m.vflex("a")]])
+	end, "mochi has no `m.vflex`")
+	expect.error(function()
+		run([[view:render(m("strong", "a"))]])
+	end, "mochi has no element `strong`: the tags are block, button, flex, grid, inline, newl")
 end
 
 T["white_space"] = new_set()
@@ -715,7 +718,9 @@ T["css"]["a box sized to its content is no narrower than its longest word"] = fu
 end
 
 T["css"]["text in a column keeps its longest word"] = function()
-	run([[view:render(m.flex({ vertical = true, align = "start", width = 3, "ipsum dolor" }))]])
+	run(
+		[[view:render(m.flex({ direction = "column", align = "start", width = 3, "ipsum dolor" }))]]
+	)
 	eq(boxes(), { { 0, 0, 3, 2 } })
 	eq(lines(), { "ipsum", "dolor" })
 end
@@ -757,7 +762,7 @@ T["css"]["an empty flex item can shrink below its specified width"] = function()
 end
 
 T["css"]["a wrapped column fits centered items to their flex line"] = function()
-	run([[view:render(m.flex({ width = 3, vertical = true, wrap = true, align = "center",
+	run([[view:render(m.flex({ width = 3, direction = "column", wrap = true, align = "center",
 		m.block("aa bb"), "abcdefghij" }))]])
 	eq(boxes(), { { 0, 0, 3, 3 }, { 2, 0, 5, 2 } })
 end
@@ -880,33 +885,12 @@ T["flex"]["lays items out in a row"] = function()
 	eq(lines(), { "a bb c" })
 end
 
--- Found by tests/test_fuzz.lua, seeds 123 and 166: both set the direction,
--- and whichever `pairs` met last won.
-T["flex"]["direction wins over vertical"] = function()
-	run([[view:render(m.flex({ vertical = true, direction = "row", m.block("a"), m.block("b") }))]])
-	eq(lines(), { "ab" })
-end
-
-T["flex"]["direction wins over vertical when it changes"] = function()
+T["flex"]["direction can follow a signal"] = function()
 	run([[
-		direction = m.signal("column")
-		view:render(m.flex({ vertical = true, direction = direction, m.block("a"), m.block("b") }))
-		direction("row")
-		reactive.flush()
+		direction = m.signal("row")
+		view:render(m.flex({ direction = direction, m.block("a"), m.block("b") }))
 		first = lines()
-		view:render(m.flex({ vertical = true, direction = direction, m.block("a"), m.block("b") }))
-		reactive.flush()
-	]])
-	eq(child.lua_get("first"), { "ab" })
-	eq(lines(), { "ab" })
-end
-
-T["flex"]["vertical can follow a signal"] = function()
-	run([[
-		vertical = m.signal(false)
-		view:render(m.flex({ vertical = vertical, m.block("a"), m.block("b") }))
-		first = lines()
-		vertical(true)
+		direction("column")
 		reactive.flush()
 	]])
 	eq(child.lua_get("first"), { "ab" })
@@ -925,11 +909,9 @@ T["flex"]["grows an item into free space"] = function()
 	eq(lines(), { "a                end" })
 end
 
-T["flex"]["stacks with vflex and vertical"] = function()
-	run(
-		[[view:render(m.block({ m.vflex({ m.block("a"), m.block("b") }), m.flex({ vertical = true, m.block("c") }) }))]]
-	)
-	eq(lines(), { "a", "b", "c" })
+T["flex"]["stacks as a column"] = function()
+	run([[view:render(m.flex({ direction = "column", m.block("a"), m.block("b") }))]])
+	eq(lines(), { "a", "b" })
 end
 
 T["flex"]["centers on both axes"] = function()
@@ -3735,6 +3717,25 @@ T["lifecycle"]["holds more nodes than mlua has handles"] = function()
 end
 
 T["destroy"] = new_set()
+
+T["destroy"]["a float sized to the editor wraps again when the editor resizes"] = function()
+	run([[
+		float = Mochi.window({ width = 0.5, height = 5 })
+		float:show()
+		local sized = Mochi.view(float)
+		sized:render(m.block("one two three four five six seven eight nine ten eleven twelve"))
+		reactive.flush()
+		before = #vim.api.nvim_buf_get_lines(float.buf, 0, -1, false)
+		vim.o.columns = 40
+		-- Headless, Neovim says nothing more: no `WinResized` follows.
+		vim.api.nvim_exec_autocmds("VimResized", {})
+		reactive.flush()
+		after = vim.api.nvim_buf_get_lines(float.buf, 0, -1, false)
+	]])
+	-- Half of 40 columns: 20 cells, where it was 30.
+	eq(child.lua_get("#after > before"), true)
+	eq(child.lua_get("after[1]"), "one two three four")
+end
 
 T["destroy"]["reopening a window preserves its new contents and releases its old view"] = function()
 	run([[

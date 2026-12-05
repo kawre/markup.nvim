@@ -76,20 +76,14 @@ Source: `lua/mochi/init.lua`
 Fields:
 
 - `animate`: `mochi.animate`
-- `cmd`: `mochi.cmd`
-- `config`: `mochi.config`
-- `core`: `mochi.core`
 - `devkit`: `mochi.devkit`
-- `factory`: `mochi.factory`
 - `image`: `mochi.image`
 - `layout`: `mochi.layout`
 - `list`: `fun(tbl?: table):mochi.list|mochi.list` - call it to make a list with methods
 - `log`: `mochi.logger`
-- `object`: `mochi.object`
 - `picker`: `fun(opts: mochi.picker.opts):mochi.picker.instance|mochi.picker` - call it to open a picker in windows of its own
 - `playground`: `mochi.playground`
 - `reactive`: `mochi.reactive`
-- `singleton`: `mochi.singleton`
 - `util`: `mochi.util`
 - `view`: `mochi.view`
 - `views`: `table<mochi.view, true>` - every view open, weakly
@@ -460,6 +454,15 @@ function mochi.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?
 ```
 
 Shows the page for `key()`, sliding sideways whenever it changes.
+
+### mochi.view.mount.unknown()
+
+```lua
+function mochi.view.mount.unknown(tag: any)
+  -> string
+```
+
+The error for an element mochi.nvim has no tag for.
 
 ## mochi.view.protocol
 

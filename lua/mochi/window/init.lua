@@ -1,6 +1,7 @@
 -- Adapted from folke/snacks.nvim (https://github.com/folke/snacks.nvim),
 -- licensed under the Apache License, Version 2.0, with modifications.
 
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local styles = require("mochi.window.styles")
 
 ---@class mochi.window
@@ -148,6 +149,7 @@ local event_stack = {} ---@type string[]
 --@private
 ---@param ...? mochi.window.config|string|{}
 ---@return mochi.window.config
+---@package
 function M.resolve(...)
 	local done = {} ---@type table<string, boolean>
 	local merge = {} ---@type mochi.window.config[]
@@ -247,6 +249,7 @@ function M:new(opts)
 	end
 end
 
+---@package
 function M:on_resize()
 	if self.opts.resize ~= false then
 		self:update()
@@ -255,6 +258,7 @@ end
 
 ---@param actions string|string[]
 ---@return (fun(): boolean|string?) action, string? desc
+---@package
 function M:action(actions)
 	actions = type(actions) == "string" and { actions } or actions
 	---@cast actions string[]
@@ -600,6 +604,7 @@ function M:update()
 	end
 end
 
+---@package
 function M:on_current_tab()
 	return self:win_valid()
 		and vim.api.nvim_get_current_tabpage() == vim.api.nvim_win_get_tabpage(self.win)
@@ -685,6 +690,7 @@ function M:show()
 	return self
 end
 
+---@package
 function M:fixbuf()
 	-- window closes, so delete the autocmd
 	if not self:win_valid() then
@@ -890,6 +896,7 @@ end
 ---@param brightness number
 ---@param source? integer
 ---@return integer
+---@package
 function M.dim_namespace(brightness, source)
 	local own = source and source > 0 and vim.api.nvim_get_hl(source, {}) or {}
 	local name = "mochi_dim_" .. math.floor(brightness * 100)
@@ -1070,6 +1077,7 @@ function M:text(from, to)
 end
 
 ---@return { height: number, width: number }
+---@package
 function M:parent_size()
 	return {
 		height = self.opts.relative == "win" and vim.api.nvim_win_get_height(self.opts.win)
@@ -1127,11 +1135,13 @@ function M:size()
 	return { height = height, width = width }
 end
 
+---@package
 function M:has_border()
 	return self.opts.border and self.opts.border ~= "" and self.opts.border ~= "none"
 end
 
 --- Calculate the size of the border
+---@package
 function M:border_size()
 	-- The array specifies the eight
 	-- chars building up the border in a clockwise fashion

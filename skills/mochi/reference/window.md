@@ -8,23 +8,6 @@
 
 Source: `lua/mochi/window/init.lua`
 
-### mochi.window:action()
-
-```lua
-mochi.window:action(actions: string|string[])
-  -> action: fun():(boolean|string)?
-  2. desc: string?
-```
-
-### mochi.window:border_size()
-
-```lua
-mochi.window:border_size()
-  -> { top: number, right: number, bottom: number, left: number }
-```
-
-Calculate the size of the border
-
 ### mochi.window:buf_valid()
 
 ```lua
@@ -51,38 +34,10 @@ mochi.window:dim(parent?: mochi.window.Dim)
   -> mochi.window.Dim
 ```
 
-### mochi.window.dim_namespace()
-
-```lua
-function mochi.window.dim_namespace(brightness: number, source?: integer)
-  -> integer
-```
-
-A highlight namespace with every group as it is, only darker: `brightness`
-of each color, which is what a black backdrop of that opacity leaves.
-
-With `source`, the namespace of a window, its groups are dimmed instead of
-the global ones of the same name. That is how `winhighlight` keeps coloring
-a window while it is dimmed.
-
-### mochi.window:fixbuf()
-
-```lua
-mochi.window:fixbuf()
-  -> boolean|nil
-```
-
 ### mochi.window:focus()
 
 ```lua
 mochi.window:focus()
-```
-
-### mochi.window:has_border()
-
-```lua
-mochi.window:has_border()
-  -> boolean
 ```
 
 ### mochi.window:hide()
@@ -133,19 +88,6 @@ mochi.window:on(event: string|string[], cb: fun(self: mochi.window, ev: vim.api.
   -> unsubscribe: function
 ```
 
-### mochi.window:on_current_tab()
-
-```lua
-mochi.window:on_current_tab()
-  -> boolean
-```
-
-### mochi.window:on_resize()
-
-```lua
-mochi.window:on_resize()
-```
-
 ### mochi.window:on_show()
 
 ```lua
@@ -155,24 +97,10 @@ mochi.window:on_show(listener: fun(self: mochi.window))
 
 Calls `listener` every time the window opens.
 
-### mochi.window:parent_size()
-
-```lua
-mochi.window:parent_size()
-  -> { height: number, width: number }
-```
-
 ### mochi.window:redraw()
 
 ```lua
 mochi.window:redraw()
-```
-
-### mochi.window.resolve()
-
-```lua
-function mochi.window.resolve(...string|mochi.window.config)
-  -> mochi.window.config
 ```
 
 ### mochi.window:scratch()

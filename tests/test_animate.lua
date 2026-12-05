@@ -509,7 +509,8 @@ T["centered content wider than the window stays on screen"] = function()
 		errors = {}
 		vim.notify = function(message) errors[#errors + 1] = message end
 		view.commands:resize(10)
-		view:render(m.vflex({
+		view:render(m.flex({
+			direction = "column",
 			align = "center",
 			m.block({ width = 30, style = "Visual", "wide" }),
 		}))
@@ -1442,17 +1443,6 @@ T["loader"]["blooms from a dot to a flower and back"] = function()
 		get("seen"),
 		{ 0xF09DF, 0xF09DE, 0xF0765, 0xF09F0, 0xF024A, 0xF09F0, 0xF0765, 0xF09DE, 0xF09DF }
 	)
-end
-
-T["loader"]["spinner is still a name for it"] = function()
-	run([[
-		view:render(m.spinner({ name = "dots" }))
-		reactive.flush()
-		components = require("mochi.view.components")
-	]])
-	eq(get("lines()"), { "⠋" })
-	eq(get("components.spinners == components.loaders"), true)
-	eq(get("vim.deep_equal(components.spinner_names(), components.loader_names())"), true)
 end
 
 T["progress"] = new_set()

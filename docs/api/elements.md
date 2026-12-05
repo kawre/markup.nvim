@@ -11,7 +11,6 @@ Source: `lua/mochi/init.lua`
 Fields:
 
 - `motion`: `mochi.motion` - Presets of the `transition`, `starting` and `leaving` props: `collapse` and `slide`. See: `mochi.motion`
-- `spinner`: `function` - The old name of `loader`.
 
 ### mochi.animated()
 
@@ -30,6 +29,15 @@ function mochi.factory.element.block(props: mochi.factory.element.props, style: 
   -> mochi.element
 ```
 
+### mochi.button()
+
+```lua
+function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
+A block as wide as its content that the cursor lands on.
+
 ### mochi.call()
 
 ```lua
@@ -46,13 +54,6 @@ function mochi.canvas(props: mochi.canvas.props)
 
 A 2D cell surface drawn directly, independent of the layout engine.
 See: `mochi.view.mount.canvas`
-
-### mochi.class()
-
-```lua
-function mochi.factory.element.class(Class: table)
-  -> function
-```
 
 ### mochi.code()
 
@@ -104,6 +105,13 @@ function mochi.frames(values: <T>[], opts?: { interval: number })
 Cycles through values, such as a loader.
 See: `mochi.animate.frames`
 
+### mochi.grid()
+
+```lua
+function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
 ### mochi.image()
 
 ```lua
@@ -113,13 +121,6 @@ function mochi.image(props: mochi.image.props)
 
 An image, drawn over its box in the layout.
 See: `mochi.view.mount.image`
-
-### mochi.inblock()
-
-```lua
-function mochi.factory.element.inblock(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
 
 ### mochi.inline()
 
@@ -155,6 +156,8 @@ function mochi.factory.element.newl()
   -> mochi.element
 ```
 
+An empty row.
+
 ### mochi.progress()
 
 ```lua
@@ -174,13 +177,6 @@ function mochi.show(when: fun():any, content: any, fallback?: any)
 
 Renders `content` while `when()` is truthy, and `fallback` otherwise.
 See: `mochi.view.mount.show`
-
-### mochi.text()
-
-```lua
-function mochi.factory.element.text(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
 
 ### mochi.use_key()
 
@@ -249,7 +245,6 @@ Source: `lua/mochi/element/init.lua`
 ```lua
 ---@alias mochi.element.typeof
 ---| "function"
----| "class"
 ---| "fragment"
 ---| "element"
 ```
@@ -273,18 +268,20 @@ function mochi.factory.element.block(props: mochi.factory.element.props, style: 
   -> mochi.element
 ```
 
+### mochi.factory.element.button()
+
+```lua
+function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
+A block as wide as its content that the cursor lands on.
+
 ### mochi.factory.element.call()
 
 ```lua
 function mochi.factory.element.call(type: any, props?: mochi.factory.element.props, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
   -> mochi.element
-```
-
-### mochi.factory.element.class()
-
-```lua
-function mochi.factory.element.class(Class: table)
-  -> function
 ```
 
 ### mochi.factory.element.component()
@@ -308,10 +305,10 @@ function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.p
   -> mochi.element
 ```
 
-### mochi.factory.element.inblock()
+### mochi.factory.element.grid()
 
 ```lua
-function mochi.factory.element.inblock(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
   -> mochi.element
 ```
 
@@ -329,12 +326,7 @@ function mochi.factory.element.newl()
   -> mochi.element
 ```
 
-### mochi.factory.element.text()
-
-```lua
-function mochi.factory.element.text(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
+An empty row.
 
 ## mochi.factory.element.children
 
@@ -476,7 +468,6 @@ Fields:
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
 - `transition`: `(mochi.transition)?` - how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
-- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
 - `white_space`: `("normal"|"nowrap"|fun():"normal"|"nowrap")?` - whether text wraps, inherited
 - `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`

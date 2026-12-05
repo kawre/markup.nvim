@@ -46,13 +46,6 @@ mochi.layout:is_hidden(win: string)
 
 Check if a window is hidden
 
-### mochi.layout:needs_layout()
-
-```lua
-mochi.layout:needs_layout(win: string)
-  -> boolean
-```
-
 ### mochi.layout:new()
 
 ```lua
