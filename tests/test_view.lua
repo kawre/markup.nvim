@@ -4113,13 +4113,17 @@ T["redraw"]["asks for the screen when Neovim has not drawn it for a frame"] = fu
 			end,
 			__index = cmd,
 		})
-		vim.wait(60, function() return false end, 5)
+		-- A clock the test moves, so a slow machine takes no extra frame.
+		local hrtime, now = vim.uv.hrtime, vim.uv.hrtime()
+		vim.uv.hrtime = function() return now end
+		now = now + 60e6
 		count(1)
 		reactive.flush()
 		after_quiet = redraws
 		count(2)
 		reactive.flush()
 		right_after = redraws
+		vim.uv.hrtime = hrtime
 		vim.cmd = cmd
 	]])
 	eq(child.lua_get("after_quiet"), 1)

@@ -15,6 +15,7 @@ local uv = vim.uv or vim.loop
 ---@field wait? integer ms to wait after the script and the keys, for timers and animations (300)
 ---@field args? string[] arguments for the child after `--embed`: none loads the user's config; `{ "-u", "NONE", "--cmd", "set rtp+=." }` loads a plugin repository alone
 ---@field font_size? integer px, for the page (16)
+---@field browser? string the browser that takes the PNG, a name on PATH or a path: Firefox when its file name says so, Chromium's arguments otherwise. `$CHROME_BIN` when not given, then the first of chromium, chromium-browser, google-chrome, google-chrome-stable and firefox on PATH
 
 ---@class mochi.devkit.screenshot.result
 ---@field html string the page
@@ -123,30 +124,12 @@ local function page(grid, hl, defaults, font_size)
 	}, "\n")
 end
 
---- A headless browser that can take a screenshot, and the arguments for it.
-local function browser(html, png, width, height)
-	local url = "file://" .. html
-	for _, name in ipairs({
-		"chromium",
-		"chromium-browser",
-		"google-chrome",
-		"google-chrome-stable",
-	}) do
-		if vim.fn.executable(name) == 1 then
-			return {
-				name,
-				"--headless",
-				"--disable-gpu",
-				"--hide-scrollbars",
-				"--screenshot=" .. png,
-				("--window-size=%d,%d"):format(width, height),
-				url,
-			}
-		end
-	end
-	if vim.fn.executable("firefox") == 1 then
+--- The arguments that make `name` take a screenshot: Firefox's when its file
+--- name says Firefox, Chromium's otherwise.
+local function browser_cmd(name, url, png, width, height)
+	if vim.fs.basename(name):match("firefox") then
 		return {
-			"firefox",
+			name,
 			"--headless",
 			"--screenshot",
 			png,
@@ -155,6 +138,41 @@ local function browser(html, png, width, height)
 			url,
 		}
 	end
+	return {
+		name,
+		"--headless",
+		"--disable-gpu",
+		"--hide-scrollbars",
+		"--screenshot=" .. png,
+		("--window-size=%d,%d"):format(width, height),
+		url,
+	}
+end
+
+--- A headless browser that can take a screenshot, and the arguments for it:
+--- `choice`, then `$CHROME_BIN`, then the first Chromium or Firefox on PATH.
+---@return string[]? cmd, string? err
+local function browser(choice, html, png, width, height)
+	local url = "file://" .. html
+	choice = choice or vim.env.CHROME_BIN
+	if choice and choice ~= "" then
+		if vim.fn.executable(choice) ~= 1 then
+			return nil, ("browser %s is not executable"):format(choice)
+		end
+		return browser_cmd(choice, url, png, width, height)
+	end
+	for _, name in ipairs({
+		"chromium",
+		"chromium-browser",
+		"google-chrome",
+		"google-chrome-stable",
+		"firefox",
+	}) do
+		if vim.fn.executable(name) == 1 then
+			return browser_cmd(name, url, png, width, height)
+		end
+	end
+	return nil, "no Chromium or Firefox to take the PNG; open the page instead"
 end
 
 --- Runs `opts.script` in a child Neovim and writes what its screen shows.
@@ -336,9 +354,9 @@ local function screenshot(opts)
 		-- A monospace cell is about 0.6em wide and the line 1.15em, plus the padding.
 		local width = math.ceil(columns * font_size * 0.6) + 16
 		local height = math.ceil(lines * font_size * 1.15) + 16
-		local cmd = browser(out, png, width, height)
+		local cmd, err = browser(opts.browser, out, png, width, height)
 		if not cmd then
-			errors[#errors + 1] = "no Chromium or Firefox to take the PNG; open the page instead"
+			errors[#errors + 1] = err
 		else
 			vim.fn.delete(png)
 			vim.system(cmd, { text = true }):wait(60000)
