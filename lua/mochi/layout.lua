@@ -12,6 +12,7 @@
 ---@field closed? boolean whether it has closed
 ---@field package split? boolean
 ---@field package screenpos number[]?
+---@field package hiding? boolean hidden by `hide`, its windows still open
 ---@overload fun(opts: mochi.layout.config): mochi.layout
 local M = Mochi.object()
 
@@ -549,23 +550,37 @@ function M:is_enabled(w)
 	return not self:is_hidden(w) and (self.wins[w].enabled or self.wins[w].layout == false)
 end
 
---- Hides its windows, without closing them.
-function M:hide()
+---@package
+---@param hide boolean
+function M:set_hidden(hide)
 	for _, win in ipairs(self:get_wins()) do
 		if win:valid() then
-			vim.api.nvim_win_set_config(win.win, { hide = true })
+			vim.api.nvim_win_set_config(win.win, { hide = hide })
 			if win.backdrop and win.backdrop:valid() then
-				vim.api.nvim_win_set_config(win.backdrop.win, { hide = true })
+				vim.api.nvim_win_set_config(win.backdrop.win, { hide = hide })
 			end
 		end
 	end
 end
 
---- Opens the layout, if it is not open.
+--- Hides its windows without closing them, for `show` to bring back.
+function M:hide()
+	self.hiding = true
+	self:set_hidden(true)
+end
+
+--- Opens the layout, or brings it back after `hide`, laid out for the
+--- editor as it is now.
 function M:show()
-	if self:valid() then
+	-- Hidden windows are still open, so `valid` alone would leave them hidden.
+	if self:valid() and not self.hiding then
 		return
 	end
+	if self.hiding then
+		self.hiding = false
+		self:set_hidden(false)
+	end
+	-- Laid out again, for an editor that may have changed size meanwhile.
 	self:update()
 end
 
