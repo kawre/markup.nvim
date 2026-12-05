@@ -412,4 +412,98 @@ T["every function the reference shows has a description"] = function()
 	eq(names["mochi.picker.instance.sync"], nil)
 end
 
+-- The text of the skill written by hand: what it names has to be there, as an
+-- agent writes code from it.
+local HAND_WRITTEN =
+	{ "scripts/skill.md", "docs/recipes.md", "docs/design.md", "scripts/skill/example.lua" }
+
+T["every name the skill's own text uses exists"] = function()
+	local m = require("mochi")
+	local methods = {}
+	for _, def in ipairs(documented_functions()) do
+		methods[def.class .. ":" .. def.name] = true
+	end
+	-- Names the skill gives as what not to write.
+	local wrong_on_purpose = { vflex = true, text = true, scope = true }
+	local tables = { view = Mochi.view, win = Mochi.window, layout = Mochi.layout }
+	local classes = { picker = "mochi.picker.instance", ctx = "mochi.canvas.context" }
+	-- `m` raises an error for a name it does not have.
+	local function get(t, key)
+		local ok, value = pcall(function()
+			return t[key]
+		end)
+		return ok and value or nil
+	end
+	local missing = {}
+	for _, path in ipairs(HAND_WRITTEN) do
+		local text = read(path)
+		local function miss(name)
+			missing[#missing + 1] = path .. ": " .. name
+		end
+		for name, sub in text:gmatch("%f[%w_.]m%.([%a_][%w_]*)%.?([%a_]*)") do
+			if not wrong_on_purpose[name] then
+				local value = get(m, name)
+				if value == nil then
+					miss("m." .. name)
+				elseif sub ~= "" and type(value) == "table" and get(value, sub) == nil then
+					miss("m." .. name .. "." .. sub)
+				end
+			end
+		end
+		for name, sub in text:gmatch("%f[%w_]Mochi%.([%a_][%w_]*)%.?([%a_]*)") do
+			local value = get(Mochi, name)
+			if value == nil then
+				miss("Mochi." .. name)
+			elseif sub ~= "" and get(value, sub) == nil then
+				miss("Mochi." .. name .. "." .. sub)
+			end
+		end
+		for var, name in text:gmatch("%f[%w_]([%a_]+):([%a_][%w_]*)%(") do
+			if tables[var] and get(tables[var], name) == nil then
+				miss(var .. ":" .. name)
+			elseif classes[var] and not methods[classes[var] .. ":" .. name] then
+				miss(var .. ":" .. name)
+			end
+		end
+	end
+	eq(missing, {})
+end
+
+local function backticked(text)
+	local names = {}
+	for name in text:gmatch("`([^`]+)`") do
+		names[#names + 1] = name
+	end
+	table.sort(names)
+	return names
+end
+
+T["facts the skill repeats match the code"] = function()
+	-- The props read once, as the props of every element say them.
+	local props = read("lua/mochi/factory/element.lua")
+		:match("Read once, when the element mounts:(.-)\n%-%-%-@class")
+		:gsub("\n%-%-%-", " ")
+	local skill = read("scripts/skill.md")
+	eq(
+		backticked(
+			skill:match(
+				"Some props are read once, when the element mounts, and take no function:(.-)\n\n"
+			)
+		),
+		backticked(props)
+	)
+
+	-- The names of the loaders.
+	local loaders = {}
+	for name in
+		skill:match("`m%.loader%(props%)` is a spinner %(`name`:(.-)%)"):gmatch("`\"([%w_]+)\"`")
+	do
+		loaders[#loaders + 1] = name
+	end
+	table.sort(loaders)
+	local names = require("mochi.view.components").loader_names()
+	table.sort(names)
+	eq(loaders, names)
+end
+
 return T

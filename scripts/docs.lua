@@ -314,6 +314,27 @@ local function source_tables(signature, args, params)
 	return signature
 end
 
+local tracked_files
+
+--- Whether git tracks `file` (under `lua/`): files of one's own that are not
+--- in the repository, such as demos, stay out of the docs. Outside a git
+--- checkout every file counts.
+---@param file string
+---@return boolean
+local function tracked(file)
+	if tracked_files == nil then
+		local result = vim.system({ "git", "ls-files", "lua" }, { cwd = root, text = true }):wait()
+		tracked_files = false
+		if result.code == 0 then
+			tracked_files = {}
+			for _, path in ipairs(vim.split(result.stdout, "\n", { trimempty = true })) do
+				tracked_files[path:gsub("^lua/", "")] = true
+			end
+		end
+	end
+	return not tracked_files or tracked_files[file] == true
+end
+
 --- Classes and aliases of lua/mochi, each with what it documents.
 ---@return docs.class[]
 local function lua_classes()
@@ -325,6 +346,7 @@ local function lua_classes()
 			entry.type == "type"
 			and file
 			and file:match("^mochi/")
+			and tracked(file)
 			and (entry.name == "Mochi" or entry.name:match("^mochi"))
 			and public(entry.name)
 		then
@@ -363,7 +385,7 @@ local function lua_classes()
 					and not seen[name]
 					-- What a parent outside mochi.nvim gives, as `tablelib` gives
 					-- `mochi.list`, is that parent's to document.
-					and (field.file == nil or field.file:match("^mochi/"))
+					and (field.file == nil or (field.file:match("^mochi/") and tracked(field.file)))
 				then
 					seen[name] = true
 					local extends = field.extends or {}
@@ -764,6 +786,69 @@ local function tidy(classes)
 	return classes
 end
 
+--- Types the reference names without documenting them: handles that are
+--- only passed back to mochi, never looked into.
+local OPAQUE = {
+	["mochi.element"] = true,
+	["mochi.reactive.owner"] = true,
+	["mochi.reactive.computation"] = true,
+}
+
+--- What would make the reference of the skill wrong or noisy, one line for
+--- each: what lua-language-server could not make out, text that leaked into a
+--- description, a function nobody described, and a type named but documented
+--- nowhere an agent reads.
+---@param classes docs.class[]
+---@return string[]
+local function problems(classes)
+	local out = {}
+	local shown = {}
+	for _, class in ipairs(classes) do
+		if topic_of(class.name).file ~= "internals" then
+			shown[class.name] = true
+		end
+	end
+	local function add(class, member, what)
+		local name = member and (class.name .. "." .. member.name) or class.name
+		table.insert(out, ("%s (%s): %s"):format(name, member and member.at or class.file, what))
+	end
+	local function look(class, member, type, desc)
+		if type:find("unknown", 1, true) then
+			add(class, member, "a type lua-language-server could not make out: " .. type)
+		end
+		if type:find("??", 1, true) then
+			add(class, member, "a type with two `?`: " .. type)
+		end
+		if desc:find("```lua\n[%w_]+:\n") then
+			add(class, member, "the values of an enum in its description")
+		end
+		-- Code in backticks may hold an annotation on purpose.
+		local prose = desc:gsub("%b``", "")
+		if prose:find("%-%-%-") or prose:find("\n@%a") or prose:find("^@%a") then
+			add(class, member, "an annotation in its description")
+		end
+		-- A signature names its own function before the `(`.
+		local types = member and member.kind ~= "field" and type:gsub("^[^(]*", "") or type
+		for name in types:gmatch("mochi%.[%w_%.]*[%w_]") do
+			if not shown[name] and not OPAQUE[name] then
+				add(class, member, ("names `%s`, which the reference leaves out"):format(name))
+			end
+		end
+	end
+	for _, class in ipairs(classes) do
+		if shown[class.name] then
+			look(class, nil, class.alias or "", class.desc)
+			for _, member in ipairs(class.members) do
+				look(class, member, member.type, member.desc)
+				if member.kind ~= "field" and member.desc == "" then
+					add(class, member, "no description")
+				end
+			end
+		end
+	end
+	return out
+end
+
 --- An alias with no fields of its own, such as `mochi.length`, as one line of
 --- the Types at the end of its file rather than a section of its own.
 local function type_line(class)
@@ -1137,6 +1222,19 @@ if not (_G.arg and _G.arg[0] and _G.arg[0]:match("docs%.lua$")) then
 end
 
 local classes = tidy(own_members(lua_classes()))
+local found = problems(classes)
+if _G.arg[1] == "--check" then
+	if #found > 0 then
+		io.stderr:write(table.concat(found, "\n") .. "\n")
+		io.stderr:write(("docs: %d problems in the reference\n"):format(#found))
+		os.exit(1)
+	end
+	print(("docs: %d Lua classes, no problems"):format(#classes))
+	return
+end
+for _, problem in ipairs(found) do
+	io.stderr:write("docs: " .. problem .. "\n")
+end
 local api = lua_markdown(classes)
 vim.fn.delete(root .. "/docs/api", "rf")
 for name, text in pairs(api) do

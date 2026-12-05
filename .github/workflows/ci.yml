@@ -37,6 +37,7 @@ jobs:
       rust: ${{ steps.all.outputs.rust }}
       lua: ${{ steps.all.outputs.lua }}
       code: ${{ steps.all.outputs.code }}
+      docs: ${{ steps.all.outputs.docs }}
     steps:
       # The runs of master go one after another, in the order of the pushes:
       # every job waits on this one, and this one on the runs of master that
@@ -105,6 +106,14 @@ jobs:
               - "scripts/bench_counts.json"
               - "Makefile"
               - ".stylua.toml"
+            docs:
+              - "lua/**/*.lua"
+              - "scripts/docs.lua"
+              - "scripts/skill.md"
+              - "scripts/skill/**"
+              - "docs/recipes.md"
+              - "docs/design.md"
+              - "Makefile"
             ci:
               - ".github/workflows/ci.yml"
               - "codecov.yml"
@@ -115,12 +124,14 @@ jobs:
           RELEASE_ONLY: ${{ steps.release.outputs.only }}
           RUST_CHANGED: ${{ steps.filter.outputs.rust }}
           LUA_CHANGED: ${{ steps.filter.outputs.lua }}
+          DOCS_CHANGED: ${{ steps.filter.outputs.docs }}
         run: |
           rust=$([ "$EVERYTHING" = true ] || [ "$RUST_CHANGED" = true ] && echo true || echo false)
           lua=$([ "$EVERYTHING" = true ] || [ "$LUA_CHANGED" = true ] && echo true || echo false)
-          if [ "$RELEASE_ONLY" = true ]; then rust=false; lua=false; fi
+          docs=$([ "$EVERYTHING" = true ] || [ "$DOCS_CHANGED" = true ] && echo true || echo false)
+          if [ "$RELEASE_ONLY" = true ]; then rust=false; lua=false; docs=false; fi
           code=$([ "$rust" = true ] || [ "$lua" = true ] && echo true || echo false)
-          { echo "rust=$rust"; echo "lua=$lua"; echo "code=$code"; } >> "$GITHUB_OUTPUT"
+          { echo "rust=$rust"; echo "lua=$lua"; echo "code=$code"; echo "docs=$docs"; } >> "$GITHUB_OUTPUT"
           echo "Rust changed: $rust, Lua changed: $lua" >> "$GITHUB_STEP_SUMMARY"
 
   format:
@@ -140,6 +151,29 @@ jobs:
         with:
           components: rustfmt
       - run: cargo fmt --check
+
+  # The reference the Docs workflow writes on master after merge, built here
+  # without writing it, so what would make it wrong fails the pull request
+  # rather than landing in the skill.
+  docs:
+    name: Docs check
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      # lua-language-server at the version of the Makefile, as the Docs
+      # workflow uses it.
+      - uses: actions/cache@v4
+        with:
+          path: .tests/luals
+          key: luals-${{ hashFiles('Makefile') }}
+      - run: make docs_check
 
   lint:
     name: Clippy
@@ -503,7 +537,7 @@ jobs:
   ci:
     name: All checks
     if: always()
-    needs: [changes, format, lint, build, versions, test-engine, test, browser, perf, coverage-lua, coverage-rust]
+    needs: [changes, format, docs, lint, build, versions, test-engine, test, browser, perf, coverage-lua, coverage-rust]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
