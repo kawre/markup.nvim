@@ -361,21 +361,18 @@ def stack(parts, gaps, bottom=760):
 
 
 def title_card(t, dur):
+    # Everything is on screen from the first frame, which is also the video's
+    # thumbnail, so nobody sees an empty sky and wonders what this is.
     img = BG.copy()
-    a_in = ease(t / 0.7)
-    a_out = 1 - ease((t - (dur - 0.35)) / 0.35)
-    a = min(a_in, a_out)
+    a = 1 - ease((t - (dur - 0.35)) / 0.35)
     petals(img, t, a)
     mo = mascot_img(t, 14)
     big = wordmark.to_image(wordmark.art("mochi.nvim"), 12)
     sub = jb("Any TUI you can imagine. One prompt away.", 58, CREAM)
     tag = jb("Claude Code + the /mochi:build skill", 38, SAKURA, "Bold")
     y_mo, y_big, y_sub, y_tag = stack([mo, big, sub, tag], [36, 72, 30])
-    paste_center(img, mo, y_mo + (1 - ease(t / 0.5)) * 40, a)
-    paste_center(img, big, y_big + (1 - a_in) * 30, a)
-    sub_a = min(ease((t - 0.35) / 0.6), a_out)
-    paste_center(img, sub, y_sub + (1 - sub_a) * 20, sub_a)
-    paste_center(img, tag, y_tag, min(ease((t - 0.8) / 0.6), a_out))
+    for part, y in ((mo, y_mo), (big, y_big), (sub, y_sub), (tag, y_tag)):
+        paste_center(img, part, y, a)
     return img
 
 
