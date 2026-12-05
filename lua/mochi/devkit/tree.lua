@@ -9,8 +9,8 @@
 --- stay in place however far the tree scrolls.
 ---
 --- Keys: <CR> expand or load more, s options, c show groups, f follow the
---- cursor, m mark the selection in the view, r refresh, q close. Moving onto
---- an element scrolls the view to it.
+--- cursor, m mark the selection in the view, r refresh, q close. The toggles
+--- carry their key on the tree's winbar, and the rest sit on the node pane's. Moving onto an element scrolls the view to it.
 
 ---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local m = require("mochi")
@@ -130,6 +130,24 @@ local function redraw(win)
 			vim.cmd("redraw")
 		end
 	end
+end
+
+--- The keys that are not toggles, for the node pane's winbar, where they stay
+--- in sight whatever the pane shows. The toggles carry theirs on the tree's.
+local function hints()
+	local parts = {}
+	for _, hint in ipairs({
+		{ "↵", "expand" },
+		{ "s", "options" },
+		{ "r", "refresh" },
+		{ "q", "close" },
+	}) do
+		parts[#parts + 1] = ("%%#MochiKey# %s %%#MochiInspectorBarDim# %s  "):format(
+			hint[1],
+			hint[2]
+		)
+	end
+	return table.concat(parts)
 end
 
 --- Winbar text needs the winbar's background, which depends on the colorscheme.
@@ -471,9 +489,6 @@ function M:new(target)
 	self.details = m.signal({})
 	self.node = m.signal(nil) ---@type mochi.signal<mochi.core.node?>
 	self.samples = {} ---@type { at: number, ms: number }[] the last frames of the target, oldest first
-	-- When each frame of the last second came, oldest at `first`. Separate from
-	-- `samples`, which only keeps enough frames for the sparkline.
-	self.stamps, self.first, self.last = {}, 1, 0
 	self.perf = m.signal(self:measure())
 
 	self.win = Mochi.window({
@@ -512,11 +527,12 @@ function M:new(target)
 	self.details_view = Mochi.view(self.details_win)
 	self.details_view.devtool = true
 	vim.wo[self.win.win].cursorline = true
-	-- Thin rules between the panes rather than the name of their buffers.
+	-- Thin rules between the panes rather than the name of their buffers, and
+	-- no `~` below the end of what a pane shows.
 	for _, win in ipairs({ self.stats_win, self.win, self.details_win }) do
 		api.nvim_set_option_value(
 			"fillchars",
-			"stl:─,stlnc:─",
+			"stl:─,stlnc:─,eob: ",
 			{ scope = "local", win = win.win }
 		)
 		api.nvim_set_option_value(
@@ -527,6 +543,8 @@ function M:new(target)
 	end
 	vim.wo[self.stats_win.win].winbar = "%#MochiInspectorBarStrong# \u{f0e4} Performance"
 	vim.wo[self.details_win.win].winbar = "%#MochiInspectorBarStrong# \u{f1b2} Node"
+		.. "%#MochiInspectorBarText#%<%="
+		.. hints()
 
 	instances[target] = self
 
@@ -538,8 +556,7 @@ function M:new(target)
 	self.stats_view:render(self:stats())
 	self.details_view:render(self:panel())
 
-	-- Frames per second fall back to zero once the target goes quiet, which no
-	-- commit would ever tell.
+	-- Memory and running animations change without a commit of the target.
 	self.timer = vim.uv.new_timer()
 	self.timer:start(
 		TICK_MS,
@@ -558,35 +575,22 @@ function M:sample()
 	local samples = self.samples
 	local at = vim.uv.hrtime() / 1e6
 	samples[#samples + 1] = { at = at, ms = stats.engine + stats.apply }
-	self.last = self.last + 1
-	self.stamps[self.last] = at
-	self:forget_before(at - 1000)
 	if #samples > SAMPLES then
 		table.remove(samples, 1)
 	end
 end
 
---- Drops the times of frames older than `at`.
-function M:forget_before(at)
-	local stamps = self.stamps
-	while self.first <= self.last and stamps[self.first] < at do
-		stamps[self.first] = nil
-		self.first = self.first + 1
-	end
-end
-
 --- Everything the performance pane shows, read now.
+---
+--- No frames per second: a view draws only when something changes, and
+--- animations tick at the rate they are set to, so a count of frames says how
+--- busy the view was, not how fast mochi is. The time a frame takes does.
 function M:measure()
 	local target = self.target
 	local stats = target.stats
 	local counts = reactive.stats()
-	local now = vim.uv.hrtime() / 1e6
-
-	self:forget_before(now - 1000)
-	local fps = self.last - self.first + 1
 
 	return {
-		fps = fps,
 		ms = stats.engine + stats.apply,
 		layout = stats.layout,
 		paint = stats.paint,
@@ -597,7 +601,6 @@ function M:measure()
 		effects = counts.effects,
 		scopes = counts.scopes,
 		animations = require("mochi.animate").count(),
-		ticks = self:tick_rate(now),
 		memory = collectgarbage("count") / 1024,
 		frames = vim.tbl_map(function(sample)
 			return sample.ms
@@ -605,29 +608,11 @@ function M:measure()
 	}
 end
 
---- Animation ticks a second over about the last second, read on each update.
-function M:tick_rate(now)
-	local history = self.tick_history or {}
-	self.tick_history = history
-	history[#history + 1] = { at = now, ticks = Mochi.animate.ticks }
-	while #history > 2 and now - history[2].at >= 1000 do
-		table.remove(history, 1)
-	end
-	local first, last = history[1], history[#history]
-	local elapsed = last.at - first.at
-	if elapsed <= 0 then
-		return 0
-	end
-	return math.floor((last.ticks - first.ticks) / elapsed * 1000 + 0.5)
-end
-
 --- Redraws the performance pane when anything it shows has changed.
 function M:update_perf()
 	local perf = self:measure()
 	local old = reactive.untrack(self.perf)
-	local key = ("%d %d %.2f %.2f %.2f %.2f %.2f %d %d %d %d %d %.1f %d"):format(
-		perf.ticks,
-		perf.fps,
+	local key = ("%.2f %.2f %.2f %.2f %.2f %d %d %d %d %d %.1f %d"):format(
 		perf.ms,
 		perf.layout,
 		perf.paint,
@@ -888,18 +873,24 @@ function M:update_winbar()
 		return
 	end
 
-	local function flag(enabled, name)
+	-- Each toggle carries its key, so the winbar says how to change it too.
+	local function flag(key, enabled, name)
 		local group = enabled and "Good" or "Dim"
-		return ("%%#MochiInspectorBar%s#%s %s "):format(group, enabled and "●" or "○", name)
+		return ("%%#MochiKey# %s %%#MochiInspectorBar%s# %s %s  "):format(
+			key,
+			group,
+			enabled and "●" or "○",
+			name
+		)
 	end
 
 	local winbar = table.concat({
 		"%#MochiInspectorBarStrong# \u{f0645} Elements ",
 		("%%#MochiInspectorBarDim#%s nodes"):format(compact(self.target.engine:node_count())),
 		"%#MochiInspectorBarText#%<%=",
-		flag(self.follow, "follow"),
-		flag(self.mark, "mark"),
-		flag(self.show_groups, "groups"),
+		flag("f", self.follow, "follow"),
+		flag("m", self.mark, "mark"),
+		flag("c", self.show_groups, "groups"),
 	})
 	-- Setting it redraws it, even to the same text.
 	if winbar ~= self.winbar then
@@ -1201,10 +1192,10 @@ local function value(text, group)
 	return { text, group or "MochiInspectorValue" }
 end
 
---- Frames per second, the last frame's time and a sparkline of the ones before.
+--- The last frame's time, the slowest recent one and a sparkline of them.
 function M:pulse()
 	local width = self.stats_win:win_valid() and api.nvim_win_get_width(self.stats_win.win) or 60
-	local slots = math.max(width - 40, 8)
+	local slots = math.max(width - 36, 8)
 
 	return m.block(function()
 		local perf = self.perf()
@@ -1215,13 +1206,12 @@ function M:pulse()
 			top = math.max(top, ms)
 		end
 
+		local slowest = #frames > 0 and top or 0
 		local parts = {
-			value(("%3d"):format(perf.fps), "MochiInspectorStrong"),
-			label(" fps  "),
 			value(("%6.2f"):format(perf.ms), "MochiInspector" .. health(perf.ms)),
-			label(" ms  "),
-			value(("%4d"):format(perf.ticks), "MochiInspectorValue"),
-			label(Mochi.animate.vrr and " ticks vrr  " or " ticks      "),
+			label(" ms frame  "),
+			value(("%6.2f"):format(slowest), "MochiInspector" .. health(slowest)),
+			label(" ms peak  "),
 		}
 		local first = math.max(#frames - slots + 1, 1)
 		parts[#parts + 1] = label(("·"):rep(slots - (#frames - first + 1)))
@@ -1389,25 +1379,15 @@ local function facts(node)
 end
 
 function M:panel()
-	local hints = { label(" ") }
-	for _, hint in ipairs({
-		{ "<CR>", "open" },
-		{ "s", "options" },
-		{ "f", "follow" },
-		{ "m", "mark" },
-		{ "r", "refresh" },
-		{ "q", "close" },
-	}) do
-		hints[#hints + 1] = { hint[1], "MochiInspectorKey" }
-		hints[#hints + 1] = label((" %s  "):format(hint[2]))
-	end
-
 	return m.block({
 		white_space = "nowrap",
 		m.block(function()
 			local node = self.node()
 			if not node then
-				return m.block({ padding = { 0, 1 }, line({ label("nothing selected") }) })
+				return m.block({
+					padding = { 0, 1 },
+					line({ label("nothing selected, move onto an element in the tree") }),
+				})
 			end
 
 			local title = {
@@ -1435,7 +1415,6 @@ function M:panel()
 				}) or m.block(""),
 			})
 		end),
-		line(hints),
 	})
 end
 
