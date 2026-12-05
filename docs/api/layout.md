@@ -11,7 +11,7 @@ Source: `lua/mochi/layout.lua`
 ### mochi.layout:close()
 
 ```lua
-mochi.layout:close(opts?: { wins: boolean })
+mochi.layout:close(opts?: { wins?: boolean })
 ```
 
 Close the layout
@@ -19,7 +19,7 @@ Close the layout
 ### mochi.layout:each()
 
 ```lua
-mochi.layout:each(cb: fun(widget: mochi.layout.widget, parent?: mochi.layout.box), opts?: { wins: boolean, boxes: boolean, box: mochi.layout.box })
+mochi.layout:each(cb: fun(widget: mochi.layout.widget, parent?: mochi.layout.box), opts?: { wins?: boolean, boxes?: boolean, box?: mochi.layout.box })
 ```
 
 ### mochi.layout:hide()

@@ -397,7 +397,7 @@ is under it. Takes all standard box props (`border`, `padding`, `margin`,
 ### mochi.view.mount.collapse()
 
 ```lua
-function mochi.view.mount.collapse(when: fun():any, content: any, opts?: { duration: number })
+function mochi.view.mount.collapse(when: fun():any, content: any, opts?: { duration?: number })
   -> mochi.element
 ```
 
@@ -408,7 +408,7 @@ between no rows and `auto`, clipping its rows on the way.
 ### mochi.view.mount.each()
 
 ```lua
-function mochi.view.mount.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: fun(item: <T>):any })
+function mochi.view.mount.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key?: fun(item: <T>): any })
   -> mochi.element
 ```
 

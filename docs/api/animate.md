@@ -44,7 +44,7 @@ Text that fades in from a background, as a highlight.
 ### mochi.animate.frames()
 
 ```lua
-function mochi.animate.frames(values: <T>[], opts?: { interval: number? })
+function mochi.animate.frames(values: <T>[], opts?: { interval?: number })
   -> fun():<T>
 ```
 
@@ -53,7 +53,7 @@ Cycles through values for as long as the owner lives.
 ### mochi.animate.highlight()
 
 ```lua
-function mochi.animate.highlight(from: table, to: table, opts?: mochi.animate.opts|{ base: table, link: string })
+function mochi.animate.highlight(from: table, to: table, opts?: mochi.animate.opts|{ base?: table, link?: string })
   -> name: string
 ```
 
@@ -120,7 +120,7 @@ Moves every animation forward.
 ### mochi.animate.tint()
 
 ```lua
-function mochi.animate.tint(from: table, to: table, progress: fun():number, opts?: { base: table? })
+function mochi.animate.tint(from: table, to: table, progress: fun():number, opts?: { base?: table })
   -> name: string
 ```
 
@@ -193,7 +193,7 @@ Anything they do, an element can do with those props itself.
 ### mochi.motion.collapse()
 
 ```lua
-function mochi.motion.collapse(when: fun():any, content: any, opts?: { duration: number })
+function mochi.motion.collapse(when: fun():any, content: any, opts?: { duration?: number })
   -> mochi.element
 ```
 

@@ -130,12 +130,23 @@ local function split_alias(text)
 	return trim(text), ""
 end
 
+local sources = {}
+
+--- The lines of a file of lua/, as lua-language-server names it.
+---@param file string
+---@return string[]
+local function lines_of(file)
+	sources[file] = sources[file]
+		or vim.split(read(root .. "/lua/" .. file), "\n", { plain = true })
+	return sources[file]
+end
+
 --- An alias as written, read from its source: lua-language-server gives back
 --- only its name, as `hover.expandAlias` is off, and drops its description.
 --- A union written as `---|` lines keeps one line for each.
 ---@return string type, string desc
 local function alias_source(file, line)
-	local lines = vim.split(read(root .. "/lua/" .. file), "\n", { plain = true })
+	local lines = lines_of(file)
 	local rest = lines[line]:match("^%-%-%-@alias%s+%S+%s*(.*)$")
 	if not rest then
 		return "", ""
@@ -152,6 +163,80 @@ local function alias_source(file, line)
 		table.insert(union, "| " .. option)
 	end
 	return table.concat(union, "\n"), ""
+end
+
+--- The `---@param`s of the comment above `line` that are written as inline
+--- tables, by name, with their types as written. lua-language-server's view of
+--- such a table depends on the order it analysed things in, which changes from
+--- run to run: `{ key?: fun(item: T): any }` comes back as `{ key: (fun(item:
+--- <T>):any)? }` in one and as `{ key: fun(item: <T>):any }` in another, and
+--- `{ interval?: number }` loses its `?` in all of them. A generic is written
+--- `<T>`, as lua-language-server writes it.
+---@param lines string[]
+---@param line integer the line of the function, from 1
+---@return table<string, string>
+local function table_params(lines, line)
+	local params, generics = {}, {}
+	for i = line - 1, 1, -1 do
+		local text = lines[i]:match("^%s*%-%-%-(.*)$")
+		if not text then
+			break
+		end
+		local name, rest = text:match("^@param%s+([%w_]+)%??%s+(.*)$")
+		if name then
+			local type = split_alias(rest)
+			if type:find("{", 1, true) then
+				params[name] = type
+			end
+		end
+		local names = text:match("^@generic%s+(.*)$")
+		for part in (names or ""):gmatch("[^,]+") do
+			generics[part:match("^%s*([%a_][%w_]*)") or ""] = true
+		end
+	end
+	for name, type in pairs(params) do
+		params[name] = type:gsub("[%a_][%w_%.]*", function(word)
+			return generics[word] and "<" .. word .. ">" or nil
+		end)
+	end
+	return params
+end
+
+--- A signature from lua-language-server, with the params written as inline
+--- tables put back as in the source (`table_params`).
+---@param signature string
+---@param args { name: string, view: string }[] the params, as lua-language-server gives them
+---@param params table<string, string> from `table_params`
+---@return string
+local function source_tables(signature, args, params)
+	for _, arg in ipairs(args) do
+		local type = params[arg.name]
+		if type then
+			-- An optional param's view ends with the `?` its name takes in the
+			-- signature, after brackets around a union.
+			local view = arg.view:gsub("%?$", "")
+			local found = false
+			for _, inner in ipairs({ view, view:match("^%((.*)%)$") }) do
+				for _, lead in ipairs({ "(", ", " }) do
+					for _, mark in ipairs({ "?: ", ": " }) do
+						local before = lead .. arg.name .. mark
+						local s, e = signature:find(before .. inner, 1, true)
+						if s and not found then
+							signature = signature:sub(1, s - 1)
+								.. before
+								.. type
+								.. signature:sub(e + 1)
+							found = true
+						end
+					end
+				end
+			end
+			if not found then
+				error(("docs: no param %s of type %s in %s"):format(arg.name, view, signature))
+			end
+		end
+	end
+	return signature
 end
 
 --- Classes and aliases of lua/mochi, each with what it documents.
@@ -201,6 +286,14 @@ local function lua_classes()
 						or (is_fn and "function")
 						or "field"
 					local signature = is_fn and extends.view or field.view or "any"
+					if is_fn and field.start and (field.file or ""):match("^mochi/") then
+						local source = lines_of(field.file)
+						signature = source_tables(
+							signature,
+							extends.args or {},
+							table_params(source, field.start[1] + 1)
+						)
+					end
 					-- "(method) mochi.view:render(...)" reads as a signature without the tag.
 					signature = signature:gsub("^%((%w+)%)%s*", "")
 					table.insert(class.members, {
@@ -734,6 +827,11 @@ local function llms(api)
 end
 
 ---------------------------------------------------------------------------
+
+-- Run with `nvim -l`; a test loads it for its parts.
+if not (_G.arg and _G.arg[0] and _G.arg[0]:match("docs%.lua$")) then
+	return { table_params = table_params, source_tables = source_tables }
+end
 
 local classes = lua_classes()
 local api = lua_markdown(classes)

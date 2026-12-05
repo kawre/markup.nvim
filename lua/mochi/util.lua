@@ -18,7 +18,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 
 --- Ensures the hl groups are always set, even after a colorscheme change.
 ---@param groups table<string, string|vim.api.keyset.highlight> a link or a definition, by name
----@param opts? { prefix?:string, default?:boolean, managed?:boolean, ns?:integer }
+---@param opts? { prefix?: string, default?: boolean, managed?: boolean, ns?: integer }
 function M.set_hl(groups, opts)
 	opts = opts or {}
 	for hl_group, hl in pairs(groups) do

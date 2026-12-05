@@ -160,7 +160,7 @@ mochi.component()                                          *mochi.component()*
       -> fun(props?: <T>):any
 
 mochi.each()                                                    *mochi.each()*
-    function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: (fun(item: <T>):any)? })
+    function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key?: fun(item: <T>): any })
       -> mochi.element
     Mounts a row per key. Read item() and index() in dynamic children or props
     to follow replacements and reorders while keeping row-local state.
@@ -174,7 +174,7 @@ mochi.fragment()                                            *mochi.fragment()*
       -> mochi.element
 
 mochi.frames()                                                *mochi.frames()*
-    function mochi.frames(values: <T>[], opts?: { interval: number })
+    function mochi.frames(values: <T>[], opts?: { interval?: number })
       -> fun():<T>
     Cycles through values, such as a loader.
     See: `mochi.animate.frames`
@@ -223,7 +223,7 @@ mochi.show()                                                    *mochi.show()*
     See: `mochi.view.mount.show`
 
 mochi.use_key()                                              *mochi.use_key()*
-    function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode: string })
+    function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string })
     Binds a key for as long as the calling component stays mounted.
 
 mochi.use_view()                                            *mochi.use_view()*
@@ -267,12 +267,12 @@ mochi.animate.fade_in()                              *mochi.animate.fade_in()*
     Text that fades in from a background, as a highlight.
 
 mochi.animate.frames()                                *mochi.animate.frames()*
-    function mochi.animate.frames(values: <T>[], opts?: { interval: number? })
+    function mochi.animate.frames(values: <T>[], opts?: { interval?: number })
       -> fun():<T>
     Cycles through values for as long as the owner lives.
 
 mochi.animate.highlight()                          *mochi.animate.highlight()*
-    function mochi.animate.highlight(from: table, to: table, opts?: mochi.animate.opts|{ base: table, link: string })
+    function mochi.animate.highlight(from: table, to: table, opts?: mochi.animate.opts|{ base?: table, link?: string })
       -> name: string
     A new highlight that animates from `from` to `to`, which are tables of
     colors in the form `{ fg = 0xrrggbb, bg = 0xrrggbb }`. Runs without touching
@@ -311,7 +311,7 @@ mochi.animate.tick()                                    *mochi.animate.tick()*
     Moves every animation forward.
 
 mochi.animate.tint()                                    *mochi.animate.tint()*
-    function mochi.animate.tint(from: table, to: table, progress: fun():number, opts?: { base: table? })
+    function mochi.animate.tint(from: table, to: table, progress: fun():number, opts?: { base?: table })
       -> name: string
     A highlight that follows `progress`, which goes from 0 to 1. Unlike
     `highlight` it can go back and forth, such as with the state of a row.
@@ -1874,11 +1874,11 @@ mochi.layout                                                    *mochi.layout*
     lua/mochi/layout.lua
 
 mochi.layout:close()                                    *mochi.layout:close()*
-    mochi.layout:close(opts?: { wins: boolean })
+    mochi.layout:close(opts?: { wins?: boolean })
     Close the layout
 
 mochi.layout:each()                                      *mochi.layout:each()*
-    mochi.layout:each(cb: fun(widget: mochi.layout.widget, parent?: mochi.layout.box), opts?: { wins: boolean, boxes: boolean, box: mochi.layout.box })
+    mochi.layout:each(cb: fun(widget: mochi.layout.widget, parent?: mochi.layout.box), opts?: { wins?: boolean, boxes?: boolean, box?: mochi.layout.box })
 
 mochi.layout:hide()                                      *mochi.layout:hide()*
     mochi.layout:hide()
@@ -2412,7 +2412,7 @@ Presets of the `transition`, `starting` and `leaving` props, as `m.motion`.
 Anything they do, an element can do with those props itself.
 
 mochi.motion.collapse()                              *mochi.motion.collapse()*
-    function mochi.motion.collapse(when: fun():any, content: any, opts?: { duration: number })
+    function mochi.motion.collapse(when: fun():any, content: any, opts?: { duration?: number })
       -> mochi.element
     Like `show`, but the height moves between no rows and `auto`, and hidden
     content unmounts once it is closed.
@@ -3468,7 +3468,7 @@ mochi.util.normkey()                                    *mochi.util.normkey()*
       -> string
 
 mochi.util.set_hl()                                      *mochi.util.set_hl()*
-    function mochi.util.set_hl(groups: table<string, string|vim.api.keyset.highlight>, opts?: { prefix: string, default: boolean, managed: boolean, ns: integer })
+    function mochi.util.set_hl(groups: table<string, string|vim.api.keyset.highlight>, opts?: { prefix?: string, default?: boolean, managed?: boolean, ns?: integer })
     Ensures the hl groups are always set, even after a colorscheme change.
 
 mochi.util.throttle()                                  *mochi.util.throttle()*
@@ -4190,7 +4190,7 @@ mochi.view.input.instance:attach_focus_handlers()
     Installs focus-scoped buffer autocmds and minimal keymaps.
 
 mochi.view.input.instance:blur()            *mochi.view.input.instance:blur()*
-    mochi.view.input.instance:blur(opts?: { cancel: boolean, unmounting: boolean, switching: boolean, transfer: boolean })
+    mochi.view.input.instance:blur(opts?: { cancel?: boolean, unmounting?: boolean, switching?: boolean, transfer?: boolean })
     Blurs this input, restoring the row to normal rendered view text.
 
 mochi.view.input.instance:col_to_cluster()
@@ -4233,7 +4233,7 @@ mochi.view.input.instance:enforce_line_invariant()
     Restores surrounding view lines after an edit crosses the input row.
 
 mochi.view.input.instance:focus()          *mochi.view.input.instance:focus()*
-    mochi.view.input.instance:focus(opts?: { row: integer, col: integer, cursor: integer, insert: boolean })
+    mochi.view.input.instance:focus(opts?: { row?: integer, col?: integer, cursor?: integer, insert?: boolean })
     Focuses this input, entering real Neovim editing directly on its row.
 
 mochi.view.input.instance:focus_editor()
@@ -4580,14 +4580,14 @@ mochi.view.mount.canvas()                          *mochi.view.mount.canvas()*
     `on_press`, ...).
 
 mochi.view.mount.collapse()                      *mochi.view.mount.collapse()*
-    function mochi.view.mount.collapse(when: fun():any, content: any, opts?: { duration: number })
+    function mochi.view.mount.collapse(when: fun():any, content: any, opts?: { duration?: number })
       -> mochi.element
     Like `show`, but the height animates and hidden content unmounts afterwards.
     A preset of `transition`, `starting` and `leaving`: the content box moves
     between no rows and `auto`, clipping its rows on the way.
 
 mochi.view.mount.each()                              *mochi.view.mount.each()*
-    function mochi.view.mount.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: fun(item: <T>):any })
+    function mochi.view.mount.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key?: fun(item: <T>): any })
       -> mochi.element
     Mounts each key once. The render callback receives accessors for its current
     item and one-based index. Items are their own key unless `opts.key` says otherwise.

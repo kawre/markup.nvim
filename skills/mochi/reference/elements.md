@@ -74,7 +74,7 @@ function mochi.factory.element.component(fn: fun(props?: <T>):any)
 ### mochi.each()
 
 ```lua
-function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: (fun(item: <T>):any)? })
+function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key?: fun(item: <T>): any })
   -> mochi.element
 ```
 
@@ -98,7 +98,7 @@ function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.p
 ### mochi.frames()
 
 ```lua
-function mochi.frames(values: <T>[], opts?: { interval: number })
+function mochi.frames(values: <T>[], opts?: { interval?: number })
   -> fun():<T>
 ```
 
@@ -181,7 +181,7 @@ See: `mochi.view.mount.show`
 ### mochi.use_key()
 
 ```lua
-function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode: string })
+function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string })
 ```
 
 Binds a key for as long as the calling component stays mounted.
