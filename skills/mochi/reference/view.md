@@ -522,7 +522,7 @@ Installs focus-scoped buffer autocmds and minimal keymaps.
 ### mochi.view.input.instance:blur()
 
 ```lua
-mochi.view.input.instance:blur(opts?: { cancel: boolean, unmounting: boolean, switching: boolean, transfer: boolean })
+mochi.view.input.instance:blur(opts?: { cancel?: boolean, unmounting?: boolean, switching?: boolean, transfer?: boolean })
 ```
 
 Blurs this input, restoring the row to normal rendered view text.
@@ -587,7 +587,7 @@ Restores surrounding view lines after an edit crosses the input row.
 ### mochi.view.input.instance:focus()
 
 ```lua
-mochi.view.input.instance:focus(opts?: { row: integer, col: integer, cursor: integer, insert: boolean })
+mochi.view.input.instance:focus(opts?: { row?: integer, col?: integer, cursor?: integer, insert?: boolean })
 ```
 
 Focuses this input, entering real Neovim editing directly on its row.

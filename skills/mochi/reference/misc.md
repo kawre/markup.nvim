@@ -682,7 +682,7 @@ function mochi.util.normkey(key: string)
 ### mochi.util.set_hl()
 
 ```lua
-function mochi.util.set_hl(groups: table<string, string|vim.api.keyset.highlight>, opts?: { prefix: string, default: boolean, managed: boolean, ns: integer })
+function mochi.util.set_hl(groups: table<string, string|vim.api.keyset.highlight>, opts?: { prefix?: string, default?: boolean, managed?: boolean, ns?: integer })
 ```
 
 Ensures the hl groups are always set, even after a colorscheme change.

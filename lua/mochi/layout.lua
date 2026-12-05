@@ -175,7 +175,7 @@ function M:new(opts)
 end
 
 ---@param cb fun(widget: mochi.layout.widget, parent?: mochi.layout.box)
----@param opts? {wins?:boolean, boxes?:boolean, box?:mochi.layout.box}
+---@param opts? { wins?: boolean, boxes?: boolean, box?: mochi.layout.box }
 function M:each(cb, opts)
 	opts = opts or {}
 	---@param widget mochi.layout.widget
@@ -399,7 +399,7 @@ function M:update_box(box, parent)
 end
 
 ---@param widget? mochi.layout.widget
----@param opts? {layout: boolean}
+---@param opts? { layout: boolean }
 ---@package
 function M:get_wins(widget, opts)
 	opts = opts or {}
@@ -498,7 +498,7 @@ function M:update_win(win, parent)
 end
 
 --- Close the layout
----@param opts? {wins?: boolean}
+---@param opts? { wins?: boolean }
 function M:close(opts)
 	if self.closed then
 		return
