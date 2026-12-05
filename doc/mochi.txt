@@ -132,17 +132,13 @@ mochi.animated()                                            *mochi.animated()*
     See: `mochi.animate.value`
 
 mochi.block()                                                  *mochi.block()*
-    function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
       -> mochi.element
 
 mochi.button()                                                *mochi.button()*
-    function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
       -> mochi.element
     A block as wide as its content that the cursor lands on.
-
-mochi.call()                                                    *mochi.call()*
-    function mochi.factory.element.call(type: any, props?: mochi.factory.element.props, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-      -> mochi.element
 
 mochi.canvas()                                                *mochi.canvas()*
     function mochi.canvas(props: mochi.canvas.props)
@@ -156,7 +152,7 @@ mochi.code()                                                    *mochi.code()*
     See: `mochi.view.components.code`
 
 mochi.component()                                          *mochi.component()*
-    function mochi.factory.element.component(fn: fun(props?: <T>):any)
+    function mochi.component(fn: fun(props?: <T>):any)
       -> fun(props?: <T>):any
 
 mochi.each()                                                    *mochi.each()*
@@ -166,11 +162,11 @@ mochi.each()                                                    *mochi.each()*
     to follow replacements and reorders while keeping row-local state.
 
 mochi.flex()                                                    *mochi.flex()*
-    function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
       -> mochi.element
 
 mochi.fragment()                                            *mochi.fragment()*
-    function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.props)
+    function mochi.fragment(props?: mochi.factory.element.fragment.props)
       -> mochi.element
 
 mochi.frames()                                                *mochi.frames()*
@@ -180,7 +176,7 @@ mochi.frames()                                                *mochi.frames()*
     See: `mochi.animate.frames`
 
 mochi.grid()                                                    *mochi.grid()*
-    function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
       -> mochi.element
 
 mochi.image()                                                  *mochi.image()*
@@ -190,7 +186,7 @@ mochi.image()                                                  *mochi.image()*
     See: `mochi.view.mount.image`
 
 mochi.inline()                                                *mochi.inline()*
-    function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
       -> mochi.element
 
 mochi.input()                                                  *mochi.input()*
@@ -206,7 +202,7 @@ mochi.loader()                                                *mochi.loader()*
     See: `mochi.view.components.loader`
 
 mochi.newl()                                                    *mochi.newl()*
-    function mochi.factory.element.newl()
+    function mochi.newl()
       -> mochi.element
     An empty row.
 
@@ -1216,10 +1212,6 @@ mochi.element.typeof                                    *mochi.element.typeof*
     mochi.element.typeof
     more specific type of the element
 
-mochi.element.new()                                      *mochi.element.new()*
-    function mochi.element.new(type: any, props: any)
-      -> mochi.element
-
 ==============================================================================
 mochi.element.typeof
 
@@ -1252,10 +1244,6 @@ mochi.factory.element.button()                *mochi.factory.element.button()*
     function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
       -> mochi.element
     A block as wide as its content that the cursor lands on.
-
-mochi.factory.element.call()                    *mochi.factory.element.call()*
-    function mochi.factory.element.call(type: any, props?: mochi.factory.element.props, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-      -> mochi.element
 
 mochi.factory.element.component()          *mochi.factory.element.component()*
     function mochi.factory.element.component(fn: fun(props?: <T>):any)
@@ -2262,7 +2250,7 @@ changes, use `m.each(get_items, render, { key = ... })`, which mounts each key
 once and only adds, removes or moves the rows that changed.
 
 mochi.list.concat()                                      *mochi.list.concat()*
-    function table.concat(list: table, sep?: string, i?: integer, j?: integer)
+    function mochi.list.concat(list: table, sep?: string, i?: integer, j?: integer)
       -> string
     Given a list where all elements are strings or numbers, returns the string `list[i]..sep..list[i+1] ··· sep..list[j]`.
 
@@ -2274,7 +2262,7 @@ mochi.list:contains()                                  *mochi.list:contains()*
     Whether the list holds `value`.
 
 mochi.list.create()                                      *mochi.list.create()*
-    function table.create(nseq: integer, nrec?: integer)
+    function mochi.list.create(nseq: integer, nrec?: integer)
       -> table
     Creates a new empty table, preallocating memory. This preallocation may help performance and save memory when you know in advance how many elements the table will have. Parameter `nseq` is a hint for how many elements the table will have as a sequence. Optional parameter `nrec` is a hint for how many other elements the table will have; its default is zero.
 
@@ -2303,28 +2291,28 @@ mochi.list:find()                                          *mochi.list:find()*
     The first item `fn` returns true for, and its index.
 
 mochi.list.foreach()                                    *mochi.list.foreach()*
-    function table.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
+    function mochi.list.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
       -> <T>|nil
     Executes the given f over all elements of table. For each element, f is called with the index and respective value as arguments. If f returns a non-nil value, then the loop is broken, and this value is returned as the final value of foreach.
 
     [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreach"])
 
 mochi.list.foreachi()                                  *mochi.list.foreachi()*
-    function table.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
+    function mochi.list.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
       -> <T>|nil
     Executes the given f over the numerical indices of table. For each index, f is called with the index and respective value as arguments. Indices are visited in sequential order, from 1 to n, where n is the size of the table. If f returns a non-nil value, then the loop is broken and this value is returned as the result of foreachi.
 
     [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreachi"])
 
 mochi.list.getn()                                          *mochi.list.getn()*
-    function table.getn(list: <T>[])
+    function mochi.list.getn(list: <T>[])
       -> integer
     Returns the number of elements in the table. This function is equivalent to `#list`.
 
     [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.getn"])
 
 mochi.list.insert()                                      *mochi.list.insert()*
-    function table.insert(list: table, pos: integer, value: any)
+    function mochi.list.insert(list: table, pos: integer, value: any)
     Inserts element `value` at position `pos` in `list`.
 
     [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.insert"])
@@ -2341,14 +2329,14 @@ mochi.list:map()                                            *mochi.list:map()*
     hole, which renders as nothing.
 
 mochi.list.maxn()                                          *mochi.list.maxn()*
-    function table.maxn(table: table)
+    function mochi.list.maxn(table: table)
       -> integer
     Returns the largest positive numerical index of the given table, or zero if the table has no positive numerical indices.
 
     [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.maxn"])
 
 mochi.list.move()                                          *mochi.list.move()*
-    function table.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
+    function mochi.list.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
       -> a2: table
     Moves elements from table `a1` to table `a2`.
 >lua
@@ -2366,14 +2354,14 @@ mochi.list.new()                                            *mochi.list.new()*
     Makes `tbl` a list, in place, or an empty list without one.
 
 mochi.list.pack()                                          *mochi.list.pack()*
-    function table.pack(...any)
+    function mochi.list.pack(...any)
       -> table
     Returns a new table with all arguments stored into keys `1`, `2`, etc. and with a field `"n"` with the total number of arguments.
 
     [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.pack"])
 
 mochi.list.remove()                                      *mochi.list.remove()*
-    function table.remove(list: table, pos?: integer)
+    function mochi.list.remove(list: table, pos?: integer)
       -> any
     Removes from `list` the element at position `pos`, returning the value of the removed element.
 
@@ -2385,7 +2373,7 @@ mochi.list:some()                                          *mochi.list:some()*
     Whether `fn` returns true for any item. False for an empty list.
 
 mochi.list.sort()                                          *mochi.list.sort()*
-    function table.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
+    function mochi.list.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
     Sorts list elements in a given order, *in-place*, from `list[1]` to `list[#list]`.
 
     [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.sort"])

@@ -6,7 +6,7 @@ One file per topic. Every class with its fields and functions, the full
 signatures and types, from the LuaCATS annotations in `lua/`.
 
 - [elements.md](elements.md): require("mochi"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.
-  Classes: `mochi`, `mochi.align`, `mochi.border`, `mochi.edges`, `mochi.element`, `mochi.element.typeof`, `mochi.factory`, `mochi.factory.element`, `mochi.factory.element.children`, `mochi.factory.element.fragment.props`, `mochi.factory.element.new`, `mochi.factory.element.props`, `mochi.factory.element.style`, `mochi.justify`, `mochi.length`, `mochi.node.props`, `mochi.track`
+  Classes: `mochi`, `mochi.align`, `mochi.border`, `mochi.edges`, `mochi.element`, `mochi.element.typeof`, `mochi.factory.element.children`, `mochi.factory.element.fragment.props`, `mochi.factory.element.new`, `mochi.factory.element.props`, `mochi.factory.element.style`, `mochi.justify`, `mochi.length`, `mochi.node.props`, `mochi.track`
 - [reactive.md](reactive.md): Signals, memos, effects, owners and scopes: what makes a view update.
   Classes: `mochi.reactive`, `mochi.reactive.computation`, `mochi.reactive.owner`
 - [view.md](view.md): `Mochi.view`: drawing elements in a window, pressing, components, loaders and progress bars.
@@ -26,4 +26,4 @@ signatures and types, from the LuaCATS annotations in `lua/`.
 - [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
   Classes: `mochi.devkit`, `mochi.devkit.part`, `mochi.devkit.stress.timer`, `mochi.devkit.tree`, `mochi.devkit.tree.option`, `mochi.playground`, `mochi.playground.opts`
 - [internals.md](internals.md): What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
-  Classes: `mochi.core`, `mochi.core.children`, `mochi.core.engine`, `mochi.core.node`, `mochi.global`, `mochi.object`, `mochi.view.commands`, `mochi.view.hl`, `mochi.view.motion`, `mochi.view.motion.prop`, `mochi.view.mount`, `mochi.view.protocol`, `mochi.view.stats`
+  Classes: `mochi.core`, `mochi.core.children`, `mochi.core.engine`, `mochi.core.node`, `mochi.factory`, `mochi.factory.element`, `mochi.global`, `mochi.object`, `mochi.view.commands`, `mochi.view.hl`, `mochi.view.motion`, `mochi.view.motion.prop`, `mochi.view.mount`, `mochi.view.protocol`, `mochi.view.stats`

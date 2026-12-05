@@ -388,7 +388,7 @@ once and only adds, removes or moves the rows that changed.
 ### mochi.list.concat()
 
 ```lua
-function table.concat(list: table, sep?: string, i?: integer, j?: integer)
+function mochi.list.concat(list: table, sep?: string, i?: integer, j?: integer)
   -> string
 ```
 
@@ -408,7 +408,7 @@ Whether the list holds `value`.
 ### mochi.list.create()
 
 ```lua
-function table.create(nseq: integer, nrec?: integer)
+function mochi.list.create(nseq: integer, nrec?: integer)
   -> table
 ```
 
@@ -457,7 +457,7 @@ The first item `fn` returns true for, and its index.
 ### mochi.list.foreach()
 
 ```lua
-function table.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
+function mochi.list.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
   -> <T>|nil
 ```
 
@@ -468,7 +468,7 @@ Executes the given f over all elements of table. For each element, f is called w
 ### mochi.list.foreachi()
 
 ```lua
-function table.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
+function mochi.list.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
   -> <T>|nil
 ```
 
@@ -479,7 +479,7 @@ Executes the given f over the numerical indices of table. For each index, f is c
 ### mochi.list.getn()
 
 ```lua
-function table.getn(list: <T>[])
+function mochi.list.getn(list: <T>[])
   -> integer
 ```
 
@@ -490,7 +490,7 @@ Returns the number of elements in the table. This function is equivalent to `#li
 ### mochi.list.insert()
 
 ```lua
-function table.insert(list: table, pos: integer, value: any)
+function mochi.list.insert(list: table, pos: integer, value: any)
 ```
 
 Inserts element `value` at position `pos` in `list`.
@@ -519,7 +519,7 @@ hole, which renders as nothing.
 ### mochi.list.maxn()
 
 ```lua
-function table.maxn(table: table)
+function mochi.list.maxn(table: table)
   -> integer
 ```
 
@@ -530,7 +530,7 @@ Returns the largest positive numerical index of the given table, or zero if the 
 ### mochi.list.move()
 
 ```lua
-function table.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
+function mochi.list.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
   -> a2: table
 ```
 
@@ -556,7 +556,7 @@ Makes `tbl` a list, in place, or an empty list without one.
 ### mochi.list.pack()
 
 ```lua
-function table.pack(...any)
+function mochi.list.pack(...any)
   -> table
 ```
 
@@ -567,7 +567,7 @@ Returns a new table with all arguments stored into keys `1`, `2`, etc. and with 
 ### mochi.list.remove()
 
 ```lua
-function table.remove(list: table, pos?: integer)
+function mochi.list.remove(list: table, pos?: integer)
   -> any
 ```
 
@@ -587,7 +587,7 @@ Whether `fn` returns true for any item. False for an empty list.
 ### mochi.list.sort()
 
 ```lua
-function table.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
+function mochi.list.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
 ```
 
 Sorts list elements in a given order, *in-place*, from `list[1]` to `list[#list]`.
