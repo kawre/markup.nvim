@@ -4,7 +4,7 @@ compose.py OUT.mp4 | compose.py --still T OUT.png  (reads out/*.pkl from capture
 """
 import os, subprocess, sys, bisect, pickle
 import scenes
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import ImageChops, Image, ImageDraw, ImageFont, ImageFilter
 import gridrender as g
 import mascot
 import wordmark
@@ -64,7 +64,7 @@ def make_bg():
 
     # Sky: bands of plum to dusk rose, dithered into each other.
     for y in range(h):
-        f = min(1.0, y / horizon) ** 1.6 * (len(SKY) - 1)
+        f = min(1.0, y / horizon) ** 2.6 * (len(SKY) - 1)
         band, frac = int(f), f - int(f)
         for x in range(w):
             b = band + (1 if frac * 16 > BAYER[y % 4][x % 4] else 0)
@@ -326,24 +326,56 @@ def with_alpha(layer, a):
     return Image.merge("RGBA", (r, g_, b, al))
 
 
+CREAM = (243, 231, 220)
+SAKURA = (255, 186, 208)
+
+
+JB = "/usr/share/fonts/TTF/JetBrainsMono-{}.ttf"
+
+
+def jb(text, size, color, weight="ExtraBold"):
+    """A line in JetBrains Mono, cut to its ink, in one color or a gradient."""
+    font = ImageFont.truetype(JB.format(weight), size)
+    if not isinstance(color[0], int):
+        return gradient_text(text, font, color)
+    l, t, r, b = font.getbbox(text)
+    out = Image.new("RGBA", (r - l, b - t), (0, 0, 0, 0))
+    ImageDraw.Draw(out).text((-l, -t), text, font=font, fill=tuple(color) + (255,))
+    return out
+
+
+def paste_center(img, part, y, a=1.0):
+    part = with_alpha(part, a)
+    img.paste(part, ((W - part.width) // 2, int(y)), part)
+
+
+def stack(parts, gaps, bottom=760):
+    """The y of each part, the whole stack centered in the sky above the hills."""
+    total = sum(p.height for p in parts) + sum(gaps)
+    y = (bottom - total) // 2 + 20
+    ys = []
+    for i, p in enumerate(parts):
+        ys.append(y)
+        y += p.height + (gaps[i] if i < len(gaps) else 0)
+    return ys
+
+
 def title_card(t, dur):
     img = BG.copy()
     a_in = ease(t / 0.7)
     a_out = 1 - ease((t - (dur - 0.35)) / 0.35)
     a = min(a_in, a_out)
     petals(img, t, a)
-    mo = mascot_img(t, 16)
-    my = int(150 + (1 - ease(t / 0.5)) * 40)
-    img.paste(with_alpha(mo, a), ((W - mo.width) // 2, my), with_alpha(mo, a))
+    mo = mascot_img(t, 14)
     big = wordmark.to_image(wordmark.art("mochi.nvim"), 12)
-    y = int(370 + (1 - a_in) * 30)
-    img.paste(with_alpha(big, a), ((W - big.width) // 2, y), with_alpha(big, a))
+    sub = jb("Any TUI you can imagine. One prompt away.", 58, CREAM)
+    tag = jb("Claude Code + the /mochi:build skill", 38, SAKURA, "Bold")
+    y_mo, y_big, y_sub, y_tag = stack([mo, big, sub, tag], [36, 72, 30])
+    paste_center(img, mo, y_mo + (1 - ease(t / 0.5)) * 40, a)
+    paste_center(img, big, y_big + (1 - a_in) * 30, a)
     sub_a = min(ease((t - 0.35) / 0.6), a_out)
-    lay = text_layer(lambda d, l: d.text((W // 2, 640 + (1 - sub_a) * 20), "Any TUI you can imagine. One prompt away.", font=inter(52, "SemiBold"), fill=(243, 231, 220, int(255 * sub_a)), anchor="mm"))
-    img.paste(lay, (0, 0), lay)
-    tag_a = min(ease((t - 0.8) / 0.6), a_out)
-    lay = text_layer(lambda d, l: d.text((W // 2, 730), "Claude Code  +  the /mochi:build skill", font=ImageFont.truetype(MONO, 30), fill=(242, 155, 183, int(255 * tag_a)), anchor="mm"))
-    img.paste(lay, (0, 0), lay)
+    paste_center(img, sub, y_sub + (1 - sub_a) * 20, sub_a)
+    paste_center(img, tag, y_tag, min(ease((t - 0.8) / 0.6), a_out))
     return img
 
 
@@ -352,36 +384,70 @@ def end_card(t, dur):
     a = ease(t / 0.6)
     petals(img, t + 3.0, a)
     mo = mascot_img(t, 10)
-    img.paste(with_alpha(mo, a), ((W - mo.width) // 2, 90), with_alpha(mo, a))
-    l1 = text_layer(lambda d, l: d.text((W // 2, 360), "Describe it.", font=inter(110, "ExtraBold"), fill=(243, 231, 220, int(255 * a)), anchor="mm"))
-    img.paste(l1, (0, 0), l1)
-    a2 = ease((t - 0.45) / 0.6)
-    big = gradient_text("See it in Neovim.", inter(110, "ExtraBold"), GRAD)
-    img.paste(with_alpha(big, a2), ((W - big.width) // 2, 440), with_alpha(big, a2))
+    l1 = jb("Describe it.", 120, CREAM)
+    l2 = jb("See it in Neovim.", 120, GRAD)
+    url = jb("github.com/kawre/mochi.nvim", 46, CREAM, "Bold")
+    npx = jb("npx skills add kawre/mochi.nvim", 36, SAKURA, "Medium")
+    ys = stack([mo, l1, l2, url, npx], [36, 12, 56, 22])
+    paste_center(img, mo, ys[0], a)
+    paste_center(img, l1, ys[1], a)
+    paste_center(img, l2, ys[2], ease((t - 0.45) / 0.6))
     a3 = ease((t - 1.0) / 0.6)
-    mono = ImageFont.truetype(MONO, 34)
-
-    def d3(d, l):
-        d.text((W // 2, 700), "github.com/kawre/mochi.nvim", font=mono, fill=(243, 231, 220, int(255 * a3)), anchor="mm")
-        d.text((W // 2, 760), "npx skills add kawre/mochi.nvim", font=ImageFont.truetype(MONO_R, 28), fill=(242, 155, 183, int(255 * a3)), anchor="mm")
-
-    l3 = text_layer(d3)
-    img.paste(l3, (0, 0), l3)
+    paste_center(img, url, ys[3], a3)
+    paste_center(img, npx, ys[4], a3)
     return img
 
 
-def caption(img, label, tag, tag_color, a=1.0, tag_a=1.0):
-    lay = text_layer(lambda d, l: (
-        d.text((WX + 4, 100), label, font=inter(54, "Bold"), fill=(243, 231, 220, int(255 * a)), anchor="ls"),
-    ))
-    img.paste(lay, (0, 0), lay)
-    f = ImageFont.truetype(MONO, 24)
-    tw = f.getlength(tag)
-    pill = text_layer(lambda d, l: (
-        d.rounded_rectangle((WX + WIN_W - tw - 44, 58, WX + WIN_W, 106), 24, fill=tag_color + (int(46 * tag_a),), outline=tag_color + (int(160 * tag_a),), width=2),
-        d.text((WX + WIN_W - 22, 83), tag, font=f, fill=tag_color + (int(255 * tag_a),), anchor="rm"),
-    ))
-    img.paste(pill, (0, 0), pill)
+def tag_chip(tag, color, t, a):
+    """The tag at the top right: a pixel chip with a live dot that beats and a
+    band of light that sweeps across it now and then."""
+    import math
+    s = 4  # one pixel of the chip
+    text = jb(tag, 28, color, "Bold")
+    pad_x, pad_y, dot = 4 * s, 3 * s, 2 * s
+    gap = 4 * s  # room for the ring the dot sends out
+    w = pad_x + dot + gap + text.width + pad_x
+    h = pad_y * 2 + text.height
+    chip = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(chip)
+    fill = tuple(int(c * 0.18 + 22 * 0.82) for c in color)
+    edge = tuple(int(c * 0.55 + 22 * 0.45) for c in color)
+    # pixel corners: the border steps in by one pixel at each corner
+    d.rectangle((s, 0, w - s - 1, h - 1), fill=edge)
+    d.rectangle((0, s, w - 1, h - s - 1), fill=edge)
+    d.rectangle((s, s, w - s - 1, h - s - 1), fill=fill)
+    # the sweep: a slanted band of light, every 3.2 seconds
+    phase = (t % 3.2) / 0.8
+    if phase < 1:
+        band = Image.new("L", (w, h), 0)
+        bd = ImageDraw.Draw(band)
+        x0 = -h + phase * (w + 2 * h)
+        for y in range(s, h - s, s):
+            x = int(x0 + (h - y) * 0.6) // s * s
+            bd.rectangle((x, y, x + 4 * s - 1, y + s - 1), fill=40)
+            bd.rectangle((x + s, y, x + 3 * s - 1, y + s - 1), fill=70)
+        inner = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(inner).rectangle((s, s, w - s - 1, h - s - 1), fill=255)
+        chip.paste((255, 255, 255), (0, 0), ImageChops.multiply(band, inner))
+    # the live dot beats, and a ring of light leaves it on each beat
+    p = (t % 1.4) / 1.4
+    dy = (h - dot) // 2
+    lit = tuple(int(c + (255 - c) * 0.4 * (1 - p)) for c in color)
+    if p < 0.5:
+        r = int(p * 2 * 2 + 1) * s
+        ring = tuple(int(c * (1 - p * 2) + fill[i] * p * 2) for i, c in enumerate(color))
+        d.rectangle((pad_x - r, dy - r, pad_x + dot + r - 1, dy + dot + r - 1), outline=ring, width=s)
+    d.rectangle((pad_x, dy, pad_x + dot - 1, dy + dot - 1), fill=lit)
+    chip.alpha_composite(text, (pad_x + dot + gap, pad_y))
+    return with_alpha(chip, a)
+
+
+def caption(img, label, tag, tag_color, a=1.0, tag_a=1.0, t=0.0):
+    lay = with_alpha(jb(label, 60, CREAM), a)
+    top = 112 - lay.height
+    img.paste(lay, (WX + 4, top), lay)
+    chip = tag_chip(tag, tag_color, t, tag_a)
+    img.paste(chip, (WX + WIN_W - chip.width, top + (lay.height - chip.height) // 2), chip)
 
 
 def place_window(img, win, scale=1.0, alpha=1.0):
@@ -467,12 +533,12 @@ def frame_at(T):
     if kind == "claude":
         _, _, cc_from, m = data
         fade = ease(lt / 0.45) if first else 1
-        caption(img, label, *CLAUDE_TAG, a=fade, tag_a=fade)
+        caption(img, label, *CLAUDE_TAG, a=fade, tag_a=fade, t=T)
         place_window(img, claude_window(key, cc_from + lt, m), scale=0.97 + 0.03 * fade, alpha=fade)
     elif kind == "trans":
         _, _, cc_at, m = data
         p = ease_io(lt / dur)
-        caption(img, label, *(CLAUDE_TAG if p < 0.5 else NVIM_TAG), tag_a=abs(1 - 2 * p))
+        caption(img, label, *(CLAUDE_TAG if p < 0.5 else NVIM_TAG), tag_a=abs(1 - 2 * p), t=T)
         a = claude_window(key, cc_at, m)
         b = nvim_window(key, NV_START + lt * 0.5)
         place_window(img, b, scale=0.97 + 0.03 * p)
@@ -481,7 +547,7 @@ def frame_at(T):
         nxt = segments[i + 1][2] if i + 1 < len(segments) else None
         out = 1 - ease((lt - (dur - GAP)) / GAP)
         tag_in = 1
-        caption(img, label, *NVIM_TAG, a=out, tag_a=out)
+        caption(img, label, *NVIM_TAG, a=out, tag_a=out, t=T)
         place_window(img, nvim_window(key, NV_START + TRANS * 0.5 + lt), alpha=out, scale=1 - 0.03 * (1 - out))
     return img
 
