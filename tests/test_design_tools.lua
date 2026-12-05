@@ -225,10 +225,65 @@ T["screenshot"]["reports an error in the script"] = function()
 end
 
 T["screenshot"]["says so when there is no browser to take the PNG"] = function()
-	child.lua([[vim.env.PATH = ""]])
+	child.lua([[vim.env.PATH = ""; vim.env.CHROME_BIN = nil]])
 	local r = shoot({ script = script([[vim.cmd("enew")]]), png = true })
 	eq(r.png, nil)
 	eq(r.errors, { "no Chromium or Firefox to take the PNG; open the page instead" })
+end
+
+--- A browser that writes its arguments to `<png>.args` and an empty PNG.
+local function fake_browser(name)
+	local dir = vim.fn.tempname()
+	vim.fn.mkdir(dir, "p")
+	local path = dir .. "/" .. name
+	vim.fn.writefile({
+		"#!/bin/sh",
+		"for a in \"$@\"; do",
+		"  case \"$a\" in --screenshot=*) png=\"${a#--screenshot=}\";; esac",
+		"  [ \"$prev\" = --screenshot ] && png=\"$a\"",
+		"  prev=\"$a\"",
+		"done",
+		"printf \"%s\\n\" \"$@\" > \"$png.args\"",
+		": > \"$png\"",
+	}, path)
+	vim.fn.setfperm(path, "rwxr-xr-x")
+	return path
+end
+
+local function args_of(png)
+	return vim.fn.readfile(png .. ".args")
+end
+
+T["screenshot"]["takes the PNG with the browser given"] = function()
+	local bin = fake_browser("my-chrome")
+	child.lua([[vim.env.PATH = ""; vim.env.CHROME_BIN = nil]])
+	local r = shoot({ script = script([[vim.cmd("enew")]]), png = true, browser = bin })
+	eq(r.errors, {})
+	local args = args_of(r.png)
+	eq(args[1], "--headless")
+	eq(args[4], "--screenshot=" .. r.png)
+end
+
+T["screenshot"]["uses Firefox's arguments for a browser named firefox"] = function()
+	local bin = fake_browser("firefox-nightly")
+	child.lua([[vim.env.PATH = ""]])
+	local r = shoot({ script = script([[vim.cmd("enew")]]), png = true, browser = bin })
+	eq(r.errors, {})
+	eq(vim.list_slice(args_of(r.png), 1, 3), { "--headless", "--screenshot", r.png })
+end
+
+T["screenshot"]["takes $CHROME_BIN when no browser is given"] = function()
+	local bin = fake_browser("chrome-from-env")
+	child.lua([[vim.env.PATH = ""; vim.env.CHROME_BIN = ...]], { bin })
+	local r = shoot({ script = script([[vim.cmd("enew")]]), png = true })
+	eq(r.errors, {})
+	eq(vim.fn.filereadable(r.png .. ".args"), 1)
+end
+
+T["screenshot"]["says so when the browser given is not there"] = function()
+	local r = shoot({ script = script([[vim.cmd("enew")]]), png = true, browser = "/nope/chrome" })
+	eq(r.png, nil)
+	eq(r.errors, { "browser /nope/chrome is not executable" })
 end
 
 return T
