@@ -227,7 +227,7 @@ Fields:
 
 - `[integer]`: `string|fun():string` - the code
 - `align`: `(fun():mochi.align|mochi.align)?`
-- `align_content`: `(fun():mochi.justify|mochi.justify)?`
+- `align_content`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 - `align_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
 - `basis`: `(fun():mochi.length|mochi.length)?`
@@ -249,7 +249,7 @@ Fields:
 - `inert`: `(boolean|fun():boolean)?` - the element and all in it take no cursor: no snapping onto them, no hover, no press
 - `inset`: `(fun():mochi.edges|mochi.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
 - `interactive`: `(boolean|fun():boolean)?` - a place the cursor can land, without `on_press`
-- `justify`: `(fun():mochi.justify|mochi.justify)?`
+- `justify`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 - `justify_items`: `(fun():mochi.align|mochi.align)?`
 - `justify_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `lang`: `string?` - tree-sitter language or filetype to color the code as, none for plain `code`

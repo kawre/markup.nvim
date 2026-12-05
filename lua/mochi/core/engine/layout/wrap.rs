@@ -39,6 +39,9 @@ struct Piece {
     /// Whether a line may break right after it, as after the hyphen of
     /// "x-y", where CSS breaks a word.
     breaks_after: bool,
+    /// Whether it is the edge an inline opens with, which stays on the line
+    /// of what follows it, as CSS keeps them together.
+    opens: bool,
 }
 
 /// An inline element and the pieces inside it.
@@ -85,6 +88,7 @@ fn tokenize_text(tree: &Tree, node: Index, base: (i32, i32), pieces: &mut Vec<Pi
         baseline: 1,
         base,
         breaks_after: false,
+        opens: false,
     };
 
     let mut current: Option<Piece> = None;
@@ -181,6 +185,7 @@ fn tokenize(tree: &mut Tree, node: Index, base: (i32, i32), space: Space, tokens
             baseline,
             base,
             breaks_after: false,
+            opens: false,
         });
         return;
     }
@@ -189,7 +194,7 @@ fn tokenize(tree: &mut Tree, node: Index, base: (i32, i32), space: Space, tokens
     let (margin, padding) = (style.margin, style.inner());
     let reverse = style.reverse;
 
-    let gap = |width: i32| Piece {
+    let gap = |width: i32, opens: bool| Piece {
         kind: Kind::Gap,
         node,
         start: 0,
@@ -199,15 +204,16 @@ fn tokenize(tree: &mut Tree, node: Index, base: (i32, i32), space: Space, tokens
         baseline: 1,
         base,
         breaks_after: false,
+        opens,
     };
 
     if margin.left > 0 {
-        tokens.pieces.push(gap(margin.left));
+        tokens.pieces.push(gap(margin.left, true));
     }
 
     let first = tokens.pieces.len();
     if padding.left > 0 {
-        tokens.pieces.push(gap(padding.left));
+        tokens.pieces.push(gap(padding.left, true));
     }
 
     let inner = (
@@ -222,7 +228,7 @@ fn tokenize(tree: &mut Tree, node: Index, base: (i32, i32), space: Space, tokens
     }
 
     if padding.right > 0 {
-        tokens.pieces.push(gap(padding.right));
+        tokens.pieces.push(gap(padding.right, false));
     }
 
     tokens.spans.push(Span {
@@ -233,7 +239,7 @@ fn tokenize(tree: &mut Tree, node: Index, base: (i32, i32), space: Space, tokens
     });
 
     if margin.right > 0 {
-        tokens.pieces.push(gap(margin.right));
+        tokens.pieces.push(gap(margin.right, false));
     }
 }
 
@@ -352,18 +358,34 @@ impl Breaker {
 /// which stands on its own.
 fn unbreakable_end(pieces: &[Piece], from: usize) -> usize {
     let mut end = from;
+    // A break waits for the edges that close inlines around what came before.
+    let mut breaks = false;
     while end < pieces.len() {
+        let closing = pieces[end].kind == Kind::Gap && !pieces[end].opens;
+        if breaks && !closing {
+            break;
+        }
         let piece = &pieces[end];
         // As CSS: a line can break on either side of an ideograph or an
         // inline-block, with no space between them and the words next to them.
         let alone = matches!(piece.kind, Kind::Ideograph | Kind::Atomic);
-        if matches!(piece.kind, Kind::Space | Kind::Newline) || (alone && end > from) {
+        // The edges an inline opens with go to the line of what they open, so
+        // the break before an inline-block comes before them.
+        let after_opening = end > from && pieces[end - 1].opens;
+        let opens_alone = piece.opens
+            && !after_opening
+            && pieces[end..]
+                .iter()
+                .find(|piece| !piece.opens)
+                .is_some_and(|piece| matches!(piece.kind, Kind::Ideograph | Kind::Atomic));
+        if matches!(piece.kind, Kind::Space | Kind::Newline)
+            || (alone && end > from && !after_opening)
+            || (opens_alone && end > from)
+        {
             break;
         }
         end += 1;
-        if alone || piece.breaks_after {
-            break;
-        }
+        breaks |= alone || piece.breaks_after;
     }
     end
 }
@@ -432,6 +454,12 @@ fn break_lines(tree: &Tree, pieces: &[Piece], limit: i32, split_words: bool) -> 
             Kind::Word | Kind::Gap | Kind::Atomic | Kind::Ideograph => {
                 let end = unbreakable_end(pieces, position);
                 let width: i32 = pieces[position..end].iter().map(|piece| piece.width).sum();
+                // Whether a word breaks anywhere to fit, as it is too long.
+                let emergency = split_words
+                    && width > limit
+                    && pieces[position..end]
+                        .iter()
+                        .any(|piece| piece.kind == Kind::Word);
 
                 if breaker.x > 0 && breaker.x + width > limit {
                     breaker.new_line();
@@ -444,7 +472,7 @@ fn break_lines(tree: &Tree, pieces: &[Piece], limit: i32, split_words: bool) -> 
                         // Horizontal edges take space even on an otherwise
                         // empty inline fragment. At an emergency wrap, move
                         // the edge to the next line if the word filled this one.
-                        if split_words
+                        if emergency
                             && piece.kind == Kind::Gap
                             && breaker.x > 0
                             && breaker.x + piece.width > limit
@@ -494,6 +522,7 @@ fn gap_piece(node: Index, base: (i32, i32), width: i32) -> Piece {
         baseline: 1,
         base,
         breaks_after: false,
+        opens: false,
     }
 }
 
@@ -542,11 +571,17 @@ pub fn flow_items(
                 let style = &tree.node(node).style;
                 let (margin, padding) = (style.margin, style.inner());
                 if first && margin.left > 0 {
-                    tokens.pieces.push(gap_piece(node, base, margin.left));
+                    tokens.pieces.push(Piece {
+                        opens: true,
+                        ..gap_piece(node, base, margin.left)
+                    });
                 }
                 let start = tokens.pieces.len();
                 if first && padding.left > 0 {
-                    tokens.pieces.push(gap_piece(node, base, padding.left));
+                    tokens.pieces.push(Piece {
+                        opens: true,
+                        ..gap_piece(node, base, padding.left)
+                    });
                 }
                 let inner = (
                     base.0 + margin.left + padding.left,
@@ -705,6 +740,22 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    #[test]
+    fn an_inline_keeps_its_edges_with_the_inline_block_it_holds() {
+        let mut tree = Tree::default();
+        let word = text(&mut tree, 1, "x");
+        let boxed = element(&mut tree, 2, Display::Inline, &[]);
+        tree.node_mut(boxed).style.width = Length::Cells(10);
+        let inline = element(&mut tree, 3, Display::Inline, &[boxed]);
+        let margin = &mut tree.node_mut(inline).style.margin;
+        (margin.left, margin.right) = (1, 1);
+        let root = element(&mut tree, 4, Display::Block, &[word, inline]);
+
+        // The closing margin stays on the inline-block's line, past the width
+        // as it is, rather than taking a line of its own.
+        assert_eq!(measure(&mut tree, root, 10).height, 2);
     }
 
     #[test]

@@ -58,9 +58,9 @@ local Element = require("mochi.element")
 ---@field direction? "row"|"column"|fun(): "row"|"column"
 ---@field reverse? boolean|fun(): boolean
 ---@field wrap? boolean|fun(): boolean
----@field justify? mochi.justify|fun(): mochi.justify
+---@field justify? mochi.justify|fun(): mochi.justify? where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 ---@field align? mochi.align|fun(): mochi.align
----@field align_content? mochi.justify|fun(): mochi.justify
+---@field align_content? mochi.justify|fun(): mochi.justify? where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 ---@field align_self? mochi.align|"auto"|fun(): mochi.align|"auto"
 ---@field justify_items? mochi.align|fun(): mochi.align
 ---@field justify_self? mochi.align|"auto"|fun(): mochi.align|"auto"

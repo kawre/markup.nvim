@@ -365,6 +365,7 @@ impl<'a> Reader<'a> {
 
     fn distribute(&mut self) -> LuaResult<Distribute> {
         Ok(match self.int()? {
+            0 => Distribute::Normal,
             1 => Distribute::Start,
             2 => Distribute::End,
             3 => Distribute::Center,

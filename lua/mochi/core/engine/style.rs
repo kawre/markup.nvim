@@ -84,7 +84,10 @@ pub enum Align {
 /// How free space is shared around a row of items or lines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Distribute {
+    /// Unset, CSS's `normal`: as `start` along a flex line, and as `stretch`
+    /// for flex lines and grid tracks.
     #[default]
+    Normal,
     Start,
     End,
     Center,
@@ -279,9 +282,9 @@ impl Default for Extra {
             scrolls: false,
             direction: Direction::Row,
             wrap: false,
-            justify: Distribute::Start,
+            justify: Distribute::Normal,
             align: Align::Stretch,
-            align_content: Distribute::Stretch,
+            align_content: Distribute::Normal,
             row_gap: 0,
             column_gap: 0,
             align_self: None,

@@ -65,6 +65,7 @@ fn position(tree: &mut Tree, index: Index) {
             ignore_own_width: false,
             whole_words: false,
             shares_as_auto: false,
+            wrap_inset: 0,
         },
     );
 

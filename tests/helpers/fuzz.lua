@@ -63,9 +63,6 @@ local DYNAMIC = {
 	padding = { 0, 1, { 0, 2 }, { 1, 0, 0, 3 } },
 	margin = { 0, { 1, 0 }, { 0, 1, 0, 2 } },
 	gap = { 0, 1, { 1, 2 } },
-	-- A column or a row, as `direction`. Named for the prop it once was, so
-	-- each seed draws the trees it always did.
-	vertical = { true, false },
 	snap = { true, false },
 }
 -- `pairs` order is not the same from one run to the next, and a seed must be.
@@ -262,15 +259,8 @@ function F.world(r, opts)
 
 		local props = vim.deepcopy(spec.props)
 		for name, index in pairs(spec.dynamic) do
-			if name ~= "vertical" then
-				props[name] = function()
-					return read(index)
-				end
-			elseif props.direction == nil and spec.dynamic.direction == nil then
-				-- `direction` wins, as it did over the prop.
-				props.direction = function()
-					return read(index) and "column" or "row"
-				end
+			props[name] = function()
+				return read(index)
 			end
 		end
 		local children = {}

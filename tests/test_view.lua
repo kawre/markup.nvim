@@ -588,6 +588,113 @@ T["css"]["an empty flex keeps its margins apart"] = function()
 	eq(lines(), { "", "", "x" })
 end
 
+T["css"]["an empty block's margin passes through what holds it"] = function()
+	run([[view:render(m.block({ m.block({ margin_top = 1 }) }))]])
+	eq(boxes(), { { 0, 1, 60, 0 }, { 0, 1, 60, 0 } })
+end
+
+T["css"]["an inline split around an empty block takes no line"] = function()
+	run([[view:render(m.block({ m.inline({ m.block({ margin_top = 1 }) }) }))]])
+	-- Its parts hold nothing, so the margin passes through them too.
+	eq(boxes(), { { 0, 1, 60, 0 }, { 0, 1, 60, 0 }, { 0, 1, 60, 0 } })
+end
+
+T["css"]["a column item wraps at the width it stretches to"] = function()
+	run([[view:render(m.flex({
+		direction = "column",
+		"averyveryverylongwordthatwillnotfitanywhere",
+		"averyveryverylongwordthatwillnotfitanywhere",
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 } })
+end
+
+T["css"]["an inline-block in an inline sits on the line"] = function()
+	run([[view:render(m.block({ m.inline({ m.inline({ width = 4, m.block({}) }) }) }))]])
+	-- Empty, it holds a row open and sits at its bottom.
+	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 4, 1 }, { 0, 1, 4, 0 }, { 0, 1, 4, 0 } })
+end
+
+T["css"]["an inline's edges stay with the inline-block they hold"] = function()
+	run([[view:render(m.block({
+		m.inline({ margin_left = 1, margin_right = 1, m.inline({ width = "full" }) }),
+	}))]])
+	-- Wider than the line, but neither edge breaks off.
+	eq(boxes(), { { 0, 0, 60, 1 }, { 1, 0, 60, 1 }, { 1, 1, 60, 0 } })
+end
+
+T["css"]["a line breaks before the edge an inline-block opens with"] = function()
+	run([[view:render(m.block({
+		"x",
+		m.inline({ margin_left = 1, m.inline({ width = "full", m.block({}) }) }),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 }, { 1, 0, 60, 2 }, { 1, 2, 60, 0 }, { 1, 2, 60, 0 } })
+end
+
+T["css"]["the last parts of a split inline are as narrow as Chromium makes them"] = function()
+	run([[view:render(m.flex({
+		width = 8,
+		m.block({
+			m.inline({ padding_right = 3, m.block({}), "abc abcdefghijk#6ipsum do" }),
+		}),
+	}))]])
+	-- The longest word with the edge the inline closes with: 18 and 3.
+	eq(boxes(), { { 0, 0, 8, 3 }, { 0, 0, 21, 3 }, { 0, 0, 21, 3 }, { 0, 0, 21, 0 } })
+end
+
+T["css"]["grid tracks stretch only when justify is unset"] = function()
+	run(
+		[[view:render(m.grid({ justify = "start", columns = { "auto", "auto" }, m.block("a"), m.block("bc") }))]]
+	)
+	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 1, 1 }, { 1, 0, 2, 1 } })
+end
+
+T["css"]["grid tracks spread as justify says"] = function()
+	run(
+		[[view:render(m.grid({ justify = "center", columns = { 10, 10 }, m.block("a"), m.block("b") }))]]
+	)
+	eq(boxes(), { { 0, 0, 60, 1 }, { 20, 0, 10, 1 }, { 30, 0, 10, 1 } })
+	run(
+		[[view:render(m.grid({ justify = "between", columns = { 10, 10 }, m.block("a"), m.block("b") }))]]
+	)
+	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 10, 1 }, { 50, 0, 10, 1 } })
+end
+
+T["css"]["grid rows spread as align_content says"] = function()
+	run([[view:render(m.grid({ height = 4, align_content = "end", m.block("a") }))]])
+	eq(boxes(), { { 0, 0, 60, 4 }, { 0, 3, 60, 1 } })
+end
+
+T["css"]["a grid item that scrolls keeps its own width as its minimum"] = function()
+	run([[view:render(m.grid({
+		columns = { "auto", "1fr" },
+		"averyveryverylongwordthatwillnotfitanywhere",
+		m.grid({
+			columns = 2,
+			m.block({ overflow = "hidden", padding = { 0, 1 }, width = 8 }),
+			m.block({}),
+		}),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 1 }, { 43, 0, 17, 1 }, { 43, 0, 10, 1 }, { 53, 0, 7, 1 } })
+end
+
+T["css"]["text wraps in a fraction track's share, not the whole cells it got"] = function()
+	-- The last two tracks share 13 cells: 6.5 each, which a browser wraps in.
+	run([[view:render(m.grid({
+		columns = 3,
+		"x",
+		m.block({ "averyveryverylongwordthatwillnotfitanywhere", "x", "tab" }),
+		m.block({ "abc def" }),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 }, { 6, 0, 47, 2 }, { 53, 0, 7, 2 } })
+	run([[view:render(m.grid({
+		columns = 3,
+		"x",
+		m.block({ "averyveryverylongwordthatwillnotfitanywhere", "x", "tab" }),
+		m.block({ width = "fit", "abc def" }),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 }, { 6, 0, 47, 2 }, { 53, 0, 6, 2 } })
+end
+
 T["css"]["a fraction track is no narrower than its content"] = function()
 	run([[view:render(m.grid({
 		columns = 3,

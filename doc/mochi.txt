@@ -483,7 +483,8 @@ mochi.canvas.props.align                            *mochi.canvas.props.align*
     (fun():mochi.align|mochi.align)?
 
 mochi.canvas.props.align_content            *mochi.canvas.props.align_content*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 
 mochi.canvas.props.align_self                  *mochi.canvas.props.align_self*
     ("auto"|fun():"auto"|mochi.align|mochi.align)?
@@ -570,7 +571,8 @@ mochi.canvas.props.interactive                *mochi.canvas.props.interactive*
     a place the cursor can land, without `on_press`
 
 mochi.canvas.props.justify                        *mochi.canvas.props.justify*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 
 mochi.canvas.props.justify_items            *mochi.canvas.props.justify_items*
     (fun():mochi.align|mochi.align)?
@@ -1540,7 +1542,8 @@ mochi.input.props.align                              *mochi.input.props.align*
     (fun():mochi.align|mochi.align)?
 
 mochi.input.props.align_content              *mochi.input.props.align_content*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 
 mochi.input.props.align_self                    *mochi.input.props.align_self*
     ("auto"|fun():"auto"|mochi.align|mochi.align)?
@@ -1655,7 +1658,8 @@ mochi.input.props.interactive                  *mochi.input.props.interactive*
     a place the cursor can land, without `on_press`
 
 mochi.input.props.justify                          *mochi.input.props.justify*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 
 mochi.input.props.justify_items              *mochi.input.props.justify_items*
     (fun():mochi.align|mochi.align)?
@@ -2441,7 +2445,8 @@ mochi.node.props.align                                *mochi.node.props.align*
     (fun():mochi.align|mochi.align)?
 
 mochi.node.props.align_content                *mochi.node.props.align_content*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 
 mochi.node.props.align_self                      *mochi.node.props.align_self*
     ("auto"|fun():"auto"|mochi.align|mochi.align)?
@@ -2524,7 +2529,8 @@ mochi.node.props.interactive                    *mochi.node.props.interactive*
     a place the cursor can land, without `on_press`
 
 mochi.node.props.justify                            *mochi.node.props.justify*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 
 mochi.node.props.justify_items                *mochi.node.props.justify_items*
     (fun():mochi.align|mochi.align)?
@@ -3648,7 +3654,8 @@ mochi.view.code.align                                  *mochi.view.code.align*
     (fun():mochi.align|mochi.align)?
 
 mochi.view.code.align_content                  *mochi.view.code.align_content*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 
 mochi.view.code.align_self                        *mochi.view.code.align_self*
     ("auto"|fun():"auto"|mochi.align|mochi.align)?
@@ -3731,7 +3738,8 @@ mochi.view.code.interactive                      *mochi.view.code.interactive*
     a place the cursor can land, without `on_press`
 
 mochi.view.code.justify                              *mochi.view.code.justify*
-    (fun():mochi.justify|mochi.justify)?
+    (fun():(mochi.justify)?|mochi.justify)?
+    where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 
 mochi.view.code.justify_items                  *mochi.view.code.justify_items*
     (fun():mochi.align|mochi.align)?

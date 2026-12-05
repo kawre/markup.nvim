@@ -79,6 +79,47 @@ impl Split {
     }
 }
 
+/// Whether a run of split inline parts puts anything on its line: a child, or
+/// the edge an inline opens or closes with. As CSS, a line with nothing on it
+/// takes no row, and margins meet across it.
+fn parts_show(tree: &Tree, run: &[RunItem]) -> bool {
+    run.iter().any(|item| match *item {
+        RunItem::Open { node, first, .. } => {
+            let style = &tree.node(node).style;
+            first && style.margin.left + style.inner().left > 0
+        }
+        RunItem::Close { node, last } => {
+            let style = &tree.node(node).style;
+            last && style.margin.right + style.inner().right > 0
+        }
+        RunItem::Node(_) => true,
+    })
+}
+
+/// As Chromium measures the narrowest the last parts of split inlines can be:
+/// their longest word, with the edges they close with at the end. CSS would
+/// put those edges on the last word alone.
+fn trailing_narrowest(tree: &mut Tree, run: &[RunItem], space: Space) -> i32 {
+    let mut edges = 0;
+    let mut core = run.len();
+    while let Some(&RunItem::Close { node, last: true }) = core.checked_sub(1).map(|i| &run[i]) {
+        let style = &tree.node(node).style;
+        edges += style.margin.right + style.inner().right;
+        core -= 1;
+    }
+    if edges == 0
+        || !run[..core]
+            .iter()
+            .any(|item| matches!(item, RunItem::Node(_)))
+    {
+        return 0;
+    }
+    wrap::flow_items(tree, &run[..core], 0, space, false)
+        .0
+        .width
+        + edges
+}
+
 /// Places a run that holds parts of split inlines. It always flows: each part
 /// needs to know where its pieces landed.
 fn flush_parts(
@@ -125,7 +166,7 @@ fn flush_parts(
     // As CSS: a line with nothing on it, not even an edge, takes no row.
     if content {
         let limit = if wraps && space.can_wrap() {
-            space.width
+            space.wrap_width()
         } else {
             i32::MAX
         };
@@ -160,6 +201,22 @@ fn flush_parts(
 /// they do not fit.
 pub struct Block;
 
+/// Whether a node is an inline-block or an inline with one inside it.
+fn holds_inline_block(tree: &mut Tree, node: Index) -> bool {
+    let entry = tree.node(node);
+    if is_inline_block(&entry.style) {
+        return true;
+    }
+    if entry.display != Display::Inline {
+        return false;
+    }
+    let mut holds = false;
+    tree.for_each_flow_child(node, false, &mut |tree, child| {
+        holds = holds || holds_inline_block(tree, child);
+    });
+    holds
+}
+
 /// Places a finished run of inline children.
 fn flush_run(
     tree: &mut Tree,
@@ -178,22 +235,23 @@ fn flush_run(
     let mut height = 0;
     let mut has_atomic = false;
     for &child in run.iter() {
-        let outer = measure(tree, child, space.child((space.width - x).max(0)));
+        let outer = measure(tree, child, space.child((space.wrap_width() - x).max(0)));
         place(tree, child, x, top);
         x += outer.width;
         height = height.max(outer.height);
-        // As CSS: an inline-block holds its line open, empty as it may be.
-        if is_inline_block(&tree.node(child).style) {
+        // As CSS: an inline-block holds its line open, empty as it may be,
+        // and sits on its baseline, in an inline too.
+        if holds_inline_block(tree, child) {
             has_atomic = true;
             height = height.max(1);
         }
     }
 
-    let overflows = wraps && space.can_wrap() && x > space.width;
+    let overflows = wraps && space.can_wrap() && x > space.wrap_width();
 
     if overflows || height > 1 || has_atomic {
         let limit = if wraps && space.can_wrap() {
-            space.width
+            space.wrap_width()
         } else {
             i32::MAX
         };
@@ -305,7 +363,9 @@ impl Strategy for Block {
             }
             if !parts.is_empty() {
                 parts.extend(run.drain(..).map(RunItem::Node));
-                open(&mut cursor, &mut pending, &mut started);
+                if parts_show(tree, &parts) {
+                    open(&mut cursor, &mut pending, &mut started);
+                }
                 flush_parts(tree, &mut parts, &mut split, &mut cursor, space, wraps);
             } else if !run.is_empty() {
                 open(&mut cursor, &mut pending, &mut started);
@@ -337,9 +397,9 @@ impl Strategy for Block {
                 let past = if !started && through.top {
                     0
                 } else {
-                    // Past the margins above and its own top one, not the
-                    // bottom one it meets.
-                    before.with(Collapse::of(margin.top)).value()
+                    // Past the margins above and its own top one, with the
+                    // ones of its children that meet it, not the bottom one.
+                    before.with(geometry.margin_top).value()
                 };
                 split.place(tree, sits_in, child, 0, cursor.y() + past - margin.top);
                 pending = pending.with(geometry.margin_bottom);
@@ -382,8 +442,16 @@ impl Strategy for Block {
 
         if !parts.is_empty() {
             parts.extend(run.drain(..).map(RunItem::Node));
-            open(&mut cursor, &mut pending, &mut started);
+            if parts_show(tree, &parts) {
+                open(&mut cursor, &mut pending, &mut started);
+            }
+            let narrowest = space
+                .whole_words
+                .then(|| trailing_narrowest(tree, &parts, space));
             flush_parts(tree, &mut parts, &mut split, &mut cursor, space, wraps);
+            if let Some(narrowest) = narrowest {
+                cursor.width = cursor.width.max(narrowest);
+            }
         } else if !run.is_empty() {
             open(&mut cursor, &mut pending, &mut started);
             flush_run(tree, &mut run, &mut cursor, space, wraps);
@@ -408,12 +476,12 @@ impl Strategy for Block {
         let geometry = &mut tree.node_mut(node).geometry;
         geometry.baseline = cursor.baseline;
         if !started && through.empty {
-            // Nothing holds the margins apart: all of them are one.
-            let all = Collapse::of(own.top)
-                .with(pending)
-                .with(Collapse::of(own.bottom));
-            geometry.margin_top = all;
-            geometry.margin_bottom = all;
+            // Nothing holds the margins apart: all of them are one. The top
+            // leaves out its own bottom margin, which a parent places it
+            // before; together they are still all of them.
+            let top = Collapse::of(own.top).with(pending);
+            geometry.margin_top = top;
+            geometry.margin_bottom = top.with(Collapse::of(own.bottom));
             geometry.collapses_through = true;
         } else {
             geometry.margin_top = Collapse::of(own.top).with(through_top);
@@ -530,8 +598,51 @@ impl Cursor {
 #[cfg(test)]
 mod tests {
     use super::super::testing::*;
-    use crate::engine::style::Display;
+    use crate::engine::style::{Display, Length};
     use crate::engine::tree::{Size, Tree};
+
+    #[test]
+    fn an_empty_block_sits_past_the_margins_of_what_it_holds() {
+        let mut tree = Tree::default();
+        let inner = element(&mut tree, 1, Display::Block, &[]);
+        tree.node_mut(inner).style.margin.top = 2;
+        let empty = element(&mut tree, 2, Display::Block, &[inner]);
+        let root = element(&mut tree, 3, Display::Block, &[empty]);
+
+        measure(&mut tree, root, 10);
+
+        // As if it had a bottom border: past its child's top margin.
+        assert_eq!(tree.node(empty).geometry.y, 2);
+    }
+
+    #[test]
+    fn an_inline_split_around_an_empty_block_takes_no_row() {
+        let mut tree = Tree::default();
+        let inner = element(&mut tree, 1, Display::Block, &[]);
+        tree.node_mut(inner).style.margin.top = 1;
+        let inline = element(&mut tree, 2, Display::Inline, &[inner]);
+        let middle = element(&mut tree, 3, Display::Block, &[inline]);
+        let root = element(&mut tree, 4, Display::Block, &[middle]);
+
+        measure(&mut tree, root, 10);
+
+        // Its parts hold nothing, so the margin passes through all of it.
+        assert_eq!(tree.node(middle).geometry.outer.height, 0);
+        assert_eq!(tree.node(middle).geometry.y, 1);
+    }
+
+    #[test]
+    fn an_inline_block_in_an_inline_sits_on_the_line() {
+        let mut tree = Tree::default();
+        let boxed = element(&mut tree, 1, Display::Inline, &[]);
+        tree.node_mut(boxed).style.width = Length::Cells(4);
+        let inline = element(&mut tree, 2, Display::Inline, &[boxed]);
+        let root = element(&mut tree, 3, Display::Block, &[inline]);
+
+        assert_eq!(measure(&mut tree, root, 10).height, 1);
+        // Empty, at the bottom of the row.
+        assert_eq!(tree.node(boxed).geometry.y, 1);
+    }
 
     #[test]
     fn stacks_blocks_and_keeps_inline_runs_on_one_line() {
