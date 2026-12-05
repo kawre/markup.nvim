@@ -1,3 +1,6 @@
+--- `local m = require("mochi")`: the elements and what builds them. It also
+--- has the functions of `mochi.reactive` that components use: `signal`,
+--- `memo`, `effect`, `untrack`, `on_cleanup`, `provide` and `inject`.
 ---@class mochi: mochi.factory.element
 ---@field private setup any
 local M = {}
@@ -116,10 +119,15 @@ function M.progress(props)
 	return require("mochi.view.components").progress(props)
 end
 
---- Code, colored by tree-sitter when given a `lang`.
----@see mochi.view.components.code
-function M.code(...)
-	return require("mochi.view.components").code(...)
+--- Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+--- buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+--- `display = "block"` for a block of code. Without a `lang`, or a parser for
+--- it, plain text in the `code` style.
+---@param props mochi.view.code|string|fun(): string
+---@param style? mochi.factory.element.style
+---@return mochi.element
+function M.code(props, style)
+	return require("mochi.view.components").code(props, style)
 end
 
 --- An image, drawn over its box in the layout.
@@ -130,7 +138,8 @@ function M.image(props)
 	return require("mochi.view.mount").image(props)
 end
 
---- A 2D cell surface drawn directly, independent of the layout engine.
+--- Cells drawn by `draw`, which runs again whenever a signal it reads changes
+--- and lays nothing out: for games, plots and effects.
 ---@see mochi.view.mount.canvas
 ---@param props mochi.canvas.props
 ---@return mochi.element
@@ -138,7 +147,9 @@ function M.canvas(props)
 	return require("mochi.view.mount").canvas(props)
 end
 
---- A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
+--- A text input, edited with Vim's own keys once it is pressed (`<CR>` or a
+--- click). `value` takes a signal that holds what is typed. Use
+--- `white_space = "pre-wrap"` for several lines.
 ---@param props? mochi.input.props
 ---@param style? mochi.factory.element.style
 ---@return mochi.element
@@ -170,8 +181,9 @@ function M.show(when, content, fallback)
 	return require("mochi.view.mount").show(when, content, fallback)
 end
 
---- Mounts a row per key. Read item() and index() in dynamic children or props
---- to follow replacements and reorders while keeping row-local state.
+--- A keyed list: `render` runs once per key, and only the rows whose key comes
+--- or goes mount or unmount. Read `item()` and `index()` inside functions to
+--- follow replacements and reorders while keeping row-local state.
 ---@generic T
 ---@param list fun(): T[]
 ---@param render fun(item: (fun(): T), index: (fun(): integer)): any

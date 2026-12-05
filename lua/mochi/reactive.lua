@@ -140,6 +140,8 @@ local function reset(target)
 	end
 end
 
+--- Stops an effect, or an owner from `scope` with everything it owns, and
+--- runs their cleanups.
 ---@param target mochi.reactive.owner|mochi.reactive.computation
 function M.dispose(target)
 	if target.disposed then
@@ -214,6 +216,7 @@ local signals = setmetatable({}, { __mode = "k" })
 --- `local name = m.signal(nil) ---@type mochi.signal<string?>`.
 ---@alias mochi.signal<T> fun(value?: T|fun(previous: T): T): T
 
+--- A value that whatever reads it follows: see `mochi.signal`.
 ---@generic T
 ---@param initial T
 ---@return fun(value?: T|fun(previous: T): T): T
@@ -292,6 +295,7 @@ function M.effect(fn)
 end
 
 --- The owner of the code running now.
+---@package
 ---@return mochi.reactive.owner?
 function M.current_owner()
 	return owner
@@ -352,7 +356,10 @@ function M.provide(key, value)
 	owner.context[key] = value
 end
 
---- Reads the nearest value set with `provide`.
+--- Reads the nearest value set with `provide`, or `fallback`.
+---@param key any
+---@param fallback? any
+---@return any
 function M.inject(key, fallback)
 	local current = owner
 	while current do
@@ -366,6 +373,7 @@ function M.inject(key, fallback)
 end
 
 --- Queues `job` to run once after the next flush's effects.
+---@package
 ---@param job function
 function M.after_flush(job)
 	if not jobs[job] then
@@ -407,6 +415,7 @@ end
 
 --- Whether the flush running was asked for with `flush`, rather than
 --- scheduled: what it commits must not wait.
+---@package
 function M.forced()
 	return forced
 end

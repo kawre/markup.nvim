@@ -17,7 +17,7 @@ end
 
 ---@class mochi.view.progress
 ---@field value number|fun(): number from 0 to 1
----@field width integer|fun(): integer
+---@field width integer|fun(): integer cells
 ---@field style? mochi.factory.element.style|fun(): mochi.factory.element.style? color of the bar
 ---@field track? mochi.factory.element.style|fun(): mochi.factory.element.style? background behind it
 
@@ -250,7 +250,8 @@ function M.loader_width(loader)
 	return width
 end
 
---- Names of `loaders`. A test keeps this list in step with them.
+-- A test keeps this list in step with `loaders`.
+--- The loaders `m.loader` can draw.
 ---@alias mochi.view.loader_name
 ---| "bloom"
 ---| "bounce"
@@ -302,9 +303,9 @@ function M.loader_names(pick)
 end
 
 ---@class mochi.view.loader
----@field name? mochi.view.loader_name one of `loaders`, a random one by default
+---@field name? mochi.view.loader_name which loader, a random one by default
 ---@field pick? mochi.view.loader_pick which loaders the random one is drawn from
----@field style? mochi.factory.element.style|fun(): mochi.factory.element.style?
+---@field style? mochi.factory.element.style|fun(): mochi.factory.element.style? color of the mark
 ---@field interval? integer ms per frame
 
 local Loader

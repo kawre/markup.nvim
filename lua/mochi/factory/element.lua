@@ -17,20 +17,22 @@ local Element = require("mochi.element")
 
 ---@alias mochi.length integer|"auto"|"fit"|"full" cells, or as wide as there is room, the content, or the parent
 ---@alias mochi.edges integer|integer[] one value for every side, or CSS order: `{ y, x }`, `{ top, x, bottom }`, `{ top, right, bottom, left }`
----@alias mochi.align "start"|"end"|"center"|"stretch"
----@alias mochi.justify "start"|"end"|"center"|"between"|"around"|"evenly"|"stretch"
+---@alias mochi.align "start"|"end"|"center"|"stretch" where a child sits in its space, or fills it
+---@alias mochi.justify "start"|"end"|"center"|"between"|"around"|"evenly"|"stretch" where free space goes: `between`, `around` and `evenly` as CSS `space-between`, `space-around` and `space-evenly`
 ---@alias mochi.track integer|"auto"|string cells, as wide as the content, or a share such as `"1fr"`
----@alias mochi.border "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
+---@alias mochi.border "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string } a preset, or the 8 characters of one: top left, top, top right, right, bottom right, bottom, bottom left, left
 ---@alias mochi.overflow "visible"|"hidden"|"clip" `visible` shows what does not fit, `hidden` cuts it off and makes the box a scroll container, `clip` cuts it off along one axis alone
 
---- Props every element takes. When a prop accepts a value or a function, the
---- function is read again whenever a signal it reads changes.
+--- Props every element takes. A prop also takes a function giving its value,
+--- read again whenever a signal it reads changes; the types below leave that
+--- out. Read once, when the element mounts: `display`, `position = "fixed"`,
+--- `overlay`, `click`, `transition`, `starting` and `leaving`.
 ---@class mochi.node.props
----@field children? mochi.factory.element.children
+---@field children? mochi.factory.element.children what it shows; the list part of the props is the same
 ---@field style? mochi.factory.element.style|fun(): mochi.factory.element.style? highlight group, or attributes of one, or a function giving either
---- Box
+-- Box
 ---@field display? "block"|"inline"|"flex"|"grid" overrides the tag's layout mode when the element mounts
----@field width? mochi.length|fun(): mochi.length
+---@field width? mochi.length|fun(): mochi.length as in CSS, `"auto"` by default: a block fills the line, an inline fits its content
 ---@field height? mochi.length|fun(): mochi.length as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
 ---@field min_width? mochi.length|fun(): mochi.length
 ---@field max_width? mochi.length|fun(): mochi.length
@@ -54,32 +56,32 @@ local Element = require("mochi.element")
 ---@field overflow_y? mochi.overflow|fun(): mochi.overflow cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
 ---@field text_overflow? "clip"|"ellipsis"|string|fun(): "clip"|"ellipsis"|string as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 ---@field white_space? "normal"|"nowrap"|fun(): "normal"|"nowrap" whether text wraps, inherited
---- Flex and grid
----@field direction? "row"|"column"|fun(): "row"|"column"
----@field reverse? boolean|fun(): boolean
----@field wrap? boolean|fun(): boolean
+-- Flex and grid
+---@field direction? "row"|"column"|fun(): "row"|"column" CSS `flex-direction`, `"row"` by default
+---@field reverse? boolean|fun(): boolean lay the children out from the end, as `row-reverse` and `column-reverse`
+---@field wrap? boolean|fun(): boolean flex children go on to a new line when they do not fit, as `flex-wrap: wrap`
 ---@field justify? mochi.justify|fun(): mochi.justify? where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
----@field align? mochi.align|fun(): mochi.align
+---@field align? mochi.align|fun(): mochi.align CSS `align-items`: where children sit across a line, or in their grid row, `"stretch"` by default
 ---@field align_content? mochi.justify|fun(): mochi.justify? where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
----@field align_self? mochi.align|"auto"|fun(): mochi.align|"auto"
----@field justify_items? mochi.align|fun(): mochi.align
----@field justify_self? mochi.align|"auto"|fun(): mochi.align|"auto"
+---@field align_self? mochi.align|"auto"|fun(): mochi.align|"auto" `align` of the parent, for this child alone
+---@field justify_items? mochi.align|fun(): mochi.align where grid children sit in their column, `"stretch"` by default
+---@field justify_self? mochi.align|"auto"|fun(): mochi.align|"auto" `justify_items` of the parent, for this child alone
 ---@field gap? integer|integer[]|fun(): integer|integer[] between children, or `{ rows, columns }`
 ---@field row_gap? integer|fun(): integer
 ---@field column_gap? integer|fun(): integer
 ---@field spacing? integer|fun(): integer the least gap between children
----@field grow? number|fun(): number
----@field shrink? number|fun(): number
----@field basis? mochi.length|fun(): mochi.length
----@field order? integer|fun(): integer
+---@field grow? number|fun(): number CSS `flex-grow`: its share of the free space along the line
+---@field shrink? number|fun(): number CSS `flex-shrink`: its share of what is too much, 1 by default
+---@field basis? mochi.length|fun(): mochi.length CSS `flex-basis`: its size along the line before growing or shrinking
+---@field order? integer|fun(): integer CSS `order`: lower comes first among flex and grid children
 ---@field columns? integer|mochi.track[]|fun(): (integer|mochi.track[])? grid columns, or how many equal ones
 ---@field rows? integer|mochi.track[]|fun(): (integer|mochi.track[])? grid rows, or how many equal ones
----@field auto_flow? "row"|"column"|fun(): "row"|"column"
+---@field auto_flow? "row"|"column"|fun(): "row"|"column" CSS `grid-auto-flow`: grid children fill rows, or columns
 ---@field column? integer|fun(): integer grid column to start in
 ---@field row? integer|fun(): integer grid row to start in
----@field column_span? integer|fun(): integer
----@field row_span? integer|fun(): integer
---- Position
+---@field column_span? integer|fun(): integer grid columns it takes, 1 by default
+---@field row_span? integer|fun(): integer grid rows it takes, 1 by default
+-- Position
 ---@field position? "static"|"relative"|"absolute"|"fixed"|fun(): ("static"|"relative"|"absolute")? `fixed` pins the element above the view, in a float of its own
 ---@field overlay? boolean with `fixed`, float over the content rather than pushing it down
 ---@field inset? mochi.edges|fun(): mochi.edges shorthand for `top`, `right`, `bottom` and `left`
@@ -87,13 +89,13 @@ local Element = require("mochi.element")
 ---@field right? integer|fun(): integer
 ---@field bottom? integer|fun(): integer
 ---@field left? integer|fun(): integer
----@field z? integer|fun(): integer
---- Motion, as CSS transitions
+---@field z? integer|fun(): integer CSS `z-index`: higher draws over lower
+-- Motion, as CSS transitions
 ---@field transition? mochi.transition how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 ---@field starting? table|fun(space: mochi.transition.box): table the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
 ---@field leaving? table|fun(box: mochi.transition.box): table the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
 ---@field on_transition_end? fun(prop: string) called when a prop that moves gets there
---- Interaction
+-- Interaction
 ---@field on_press? fun() called on <CR>, or on a click, which makes the element a place the cursor can land
 ---@field click? "single"|"double"|false which click of the mouse presses it, single by default
 ---@field on_hover? fun(hovered: boolean) called as the cursor comes onto the element and leaves it
@@ -103,10 +105,13 @@ local Element = require("mochi.element")
 --- past the text in here, such as labels and decoration. Inherited, so `true` inside brings it
 --- back. Interactive nodes are always a place to land.
 
+--- Children, or a table with them in its list part.
 ---@alias mochi.factory.element.fragment.props
 ---| { children?: mochi.factory.element.children }
 ---| mochi.factory.element.children
 
+--- Children, or a table of props with the children in its list part:
+--- `m.block("text")`, `m.block({ padding = 1, "text" })`.
 ---@alias mochi.factory.element.props
 ---| { children?: mochi.factory.element.children }
 ---| mochi.factory.element.children
@@ -173,12 +178,20 @@ function M.call(type, props, style)
 	return Element.new(type, resolve(props, style))
 end
 
----@type mochi.factory.element.new
+--- A run of text in the line, like a CSS inline span:
+--- `m.inline("text")`, `m.inline("text", "HlGroup")`.
+---@param props? mochi.factory.element.props children in the list part, props by name; or a single child
+---@param style? mochi.factory.element.style|fun(): mochi.factory.element.style? highlight, over `props.style`
+---@return mochi.element
 function M.inline(props, style)
 	return M.call("inline", props, style)
 end
 
----@type mochi.factory.element.new
+--- A box that starts on a new line and takes the full width, like a CSS block:
+--- `m.block("text")`, `m.block({ padding = 1, m.inline("a"), m.inline("b") })`.
+---@param props? mochi.factory.element.props children in the list part, props by name; or a single child
+---@param style? mochi.factory.element.style|fun(): mochi.factory.element.style? highlight, over `props.style`
+---@return mochi.element
 function M.block(props, style)
 	return M.call("block", props, style)
 end
@@ -188,22 +201,34 @@ function M.newl()
 	return M.call("newl", {})
 end
 
----@type mochi.factory.element.new
+--- A flex container, a row unless `direction = "column"`.
+---@param props? mochi.factory.element.props children in the list part, props by name; or a single child
+---@param style? mochi.factory.element.style|fun(): mochi.factory.element.style? highlight, over `props.style`
+---@return mochi.element
 function M.flex(props, style)
 	return M.call("flex", props, style)
 end
 
----@type mochi.factory.element.new
+--- A grid container, laid out by `columns` and `rows`.
+---@param props? mochi.factory.element.props children in the list part, props by name; or a single child
+---@param style? mochi.factory.element.style|fun(): mochi.factory.element.style? highlight, over `props.style`
+---@return mochi.element
 function M.grid(props, style)
 	return M.call("grid", props, style)
 end
 
---- A block as wide as its content that the cursor lands on.
----@type mochi.factory.element.new
+--- A block as wide as its content that the cursor lands on, pressed with
+--- `<CR>` or a click, which calls `on_press`.
+---@param props? mochi.factory.element.props children in the list part, props by name; or a single child
+---@param style? mochi.factory.element.style|fun(): mochi.factory.element.style? highlight, over `props.style`
+---@return mochi.element
 function M.button(props, style)
 	return M.call("button", props, style)
 end
 
+--- A component: `fn` runs once per place it is used, with the props given
+--- there, so signals it creates are state of that instance. Mounted by calling
+--- what it returns: `Row({ title = "a" })`.
 ---@generic T
 ---@param fn fun(props?: T): any
 ---@return fun(props?: T): any
@@ -213,7 +238,9 @@ function M.component(fn)
 	end
 end
 
+--- Children without a box of their own: they lay out as children of the parent.
 ---@param props? mochi.factory.element.fragment.props
+---@return mochi.element
 function M.fragment(props)
 	return M.call("fragment", props)
 end

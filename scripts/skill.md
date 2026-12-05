@@ -225,8 +225,9 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
   `on_hover(hovered)`, `interactive`, `snap`.
 - **Any prop can be a function**, re-read when the signals it reads change:
   `style = function() return active() and "Visual" or nil end`.
-- Props whose type in `reference/elements.md` has no `fun():` form do not take a
-  function: `display`, `click`, `overlay` and `position = "fixed"`.
+- Some props are read once, when the element mounts, and take no function:
+  `display`, `click`, `overlay`, `position = "fixed"`, `transition`,
+  `starting` and `leaving`.
 
 ### Text input
 
@@ -397,7 +398,7 @@ end)
   draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
   `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`
   defaults to `"inline"`**: pass `display = "block"` for a block surface. See
-  `reference/misc.md` (`mochi.canvas.props` / `mochi.canvas.context`).
+  `reference/elements.md` (`mochi.canvas.props` / `mochi.canvas.context`).
 - `m.image({ data = png_bytes, width = 20, height?, alt? })` draws an image
   over its box; `alt` (string, function or element) renders when terminal image
   support is unavailable.
@@ -532,14 +533,13 @@ with its full signature. Read only the file for what you are working on;
 | `design.md` | how a UI should look and feel: the palette, layout, motion and a checklist |
 | `example.lua` | a whole app in one file |
 | `reference/elements.md` | `require("mochi")`, element constructors, every prop and its type |
-| `reference/reactive.md` | signals, memos, effects, owners |
-| `reference/view.md` | `Mochi.view`, components, loaders, progress |
+| `reference/reactive.md` | signals, memos, effects, scopes |
+| `reference/view.md` | `Mochi.view`, the cursor in it, the props of `m.code`, `m.loader`, `m.progress` |
 | `reference/window.md` | `Mochi.window` and its options, backdrop, dim |
 | `reference/animate.md` | `Mochi.animate`, easings |
 | `reference/picker.md` | `Mochi.picker` |
 | `reference/image.md` | images |
 | `reference/layout.md` | `Mochi.layout`, boxes of windows |
-| `reference/misc.md` | config, commands, logging, utilities |
+| `reference/misc.md` | logging, `Mochi.list`, the palette and `Mochi.util` |
 | `reference/devkit.md` | the inspector, screenshots of a UI, and the stress test |
-| `reference/internals.md` | engine bindings and view internals, rarely needed |
 | `reference/migration.md` | the breaking changes of each release, for code written against an older one |

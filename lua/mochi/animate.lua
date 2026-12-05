@@ -11,6 +11,12 @@ local reactive = require("mochi.reactive")
 local hl = require("mochi.view.hl")
 
 ---@class mochi.animate
+---@field enabled boolean false for reduced motion: everything jumps to its end
+---@field fps number frames a second animations move at, 60 by default; change it with `set_fps`
+---@field vrr boolean tick only when an animation can change, rather than `fps` times a second; true by default
+---@field manual boolean the clock stands still until `tick` is called, for tests
+---@field easing table<string, mochi.easing> easings by name: `linear`, `out_quad`, `out_cubic`, `out_quint`, `in_out_cubic`, `out_back`
+---@field package ticks integer ticks since startup, for devtools
 local M = {
 	--- Set to false for reduced motion: everything jumps to its end.
 	enabled = true,
@@ -23,7 +29,7 @@ local M = {
 	manual = false,
 }
 
----@alias mochi.easing fun(t: number): number
+---@alias mochi.easing fun(t: number): number progress from 0 to 1 eased, by name in `easing` or a function of your own
 
 ---@type table<string, mochi.easing>
 M.easing = {
@@ -54,7 +60,7 @@ M.easing = {
 ---@field easing? string|mochi.easing `out_cubic` by default
 ---@field loop? boolean restart when finished
 ---@field update fun(progress: number) called with the eased progress
----@field done? fun()
+---@field done? fun() called when it ends
 ---@field step? number with `at`, the smallest change worth a frame, so a slow animation sleeps between them
 ---@field at? fun(progress: number): number with `step`, the value at an eased progress
 ---@field next? fun(running: number): number ms until the animation next looks different, for one that knows
@@ -216,7 +222,7 @@ local function ease_of(opts)
 	return M.easing[easing] or error(("unknown easing `%s`"):format(tostring(easing)), 0)
 end
 
---- Moves every animation forward.
+--- Moves every animation forward by `ms`, as the clock does: for `manual`.
 ---@param ms number
 function M.tick(ms)
 	M.ticks = M.ticks + 1
@@ -275,6 +281,7 @@ end
 --- Holds `job` for the next tick, when the clock is due to tick within a frame,
 --- so what changes between frames is drawn with the frame rather than on its
 --- own. Returns false when it is not: the caller runs `job` itself.
+---@package
 ---@param job function
 ---@return boolean held
 function M.hold_for_frame(job)
@@ -493,11 +500,11 @@ end
 
 --- A new highlight that animates from `from` to `to`, which are tables of
 --- colors in the form `{ fg = 0xrrggbb, bg = 0xrrggbb }`. Runs without touching
---- the layout, so it is the cheapest animation there is.
+--- the layout, so it is the cheapest animation there is. With `opts.link` it
+--- becomes that group at the end, and follows colorscheme changes from then on.
 ---@param from table
 ---@param to table
----@param opts? mochi.animate.opts|{ base?: table, link?: string } `link` is the
---- group to become at the end, which then follows colorscheme changes
+---@param opts? mochi.animate.opts|{ base?: table, link?: string }
 ---@return string name
 function M.highlight(from, to, opts)
 	opts = vim.tbl_extend("force", {}, opts or {})

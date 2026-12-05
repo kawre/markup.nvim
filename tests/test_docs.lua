@@ -132,4 +132,284 @@ T["the props of m.input and m.canvas go with the elements"] = function()
 	eq(docs.topic_of("mochi.view").file, "view")
 end
 
+T["plain"] = new_set()
+
+T["plain"]["drops the function form a prop takes as well"] = function()
+	eq(docs.plain("integer|fun(): integer"), "integer")
+	eq(docs.plain("mochi.align|fun(): mochi.align"), "mochi.align")
+	eq(docs.plain("mochi.border|false|fun(): (mochi.border|false)?"), "mochi.border|false")
+	eq(docs.plain("integer|mochi.track[]|fun(): (integer|mochi.track[])?"), "integer|mochi.track[]")
+end
+
+T["plain"]["keeps a function that gives something else"] = function()
+	-- `fixed` is read once, so the function form leaves it out.
+	local position =
+		"\"static\"|\"relative\"|\"absolute\"|\"fixed\"|fun(): (\"static\"|\"relative\"|\"absolute\")?"
+	eq(docs.plain(position), position)
+	eq(docs.plain("fun(hovered: boolean)"), "fun(hovered: boolean)")
+end
+
+T["plain_signature"] = function()
+	eq(
+		docs.plain_signature("function mochi.code(props: fun():(string)?|string, style?: x)"),
+		"function mochi.code(props: string, style?: x)"
+	)
+	eq(
+		-- lua-language-server writes the description of an alias in as comments.
+		docs.plain_signature(
+			"function f(a: fun():mochi.length|mochi.length\n    -- what a length is\n)"
+		),
+		"function f(a: mochi.length\n)"
+	)
+end
+
+local function line_of(file, pattern)
+	local lines = vim.split(read("lua/" .. file), "\n", { plain = true })
+	for i, line in ipairs(lines) do
+		if line:find(pattern, 1, true) then
+			return i
+		end
+	end
+	error("no line with " .. pattern)
+end
+
+T["field_source"] = new_set()
+
+T["field_source"]["reads the type and description as written"] = function()
+	local file = "mochi/window/init.lua"
+	local type, optional, desc = docs.field_source(file, line_of(file, "---@field callback?"))
+	-- The `?` of the function's return is its own, not the field's.
+	eq(type, "fun(self: mochi.window, ev:vim.api.keyset.create_autocmd.callback_args):boolean?")
+	eq(optional, true)
+	eq(desc, "return true to remove it")
+end
+
+T["field_source"]["carries a description on to the lines after it"] = function()
+	local file = "mochi/factory/element.lua"
+	local _, optional, desc = docs.field_source(file, line_of(file, "---@field snap?"))
+	eq(optional, true)
+	eq(vim.endswith(desc, "Interactive nodes are always a place to land."), true)
+end
+
+T["field_source"]["leaves out a section heading above the next field"] = function()
+	-- `-- Flex and grid` is not a doc comment, so `direction` does not take it.
+	local file = "mochi/factory/element.lua"
+	local _, _, desc = docs.field_source(file, line_of(file, "---@field white_space?"))
+	eq(desc, "whether text wraps, inherited")
+end
+
+T["comment_above"] = function()
+	local file = "mochi/view/components.lua"
+	-- A `--` comment above it is for whoever reads the code.
+	eq(
+		docs.comment_above(file, line_of(file, "---@alias mochi.view.loader_name")),
+		"The loaders `m.loader` can draw."
+	)
+	eq(docs.comment_above(file, 1), "")
+end
+
+local function class(name, members, parents)
+	return { name = name, file = "lua/x.lua", desc = "", members = members, parents = parents }
+end
+
+local function member(name, at, kind)
+	return { name = name, kind = kind or "field", type = "integer", desc = "", at = at }
+end
+
+T["own_members"] = new_set()
+
+T["own_members"]["says a public parent in one line"] = function()
+	local classes = docs.own_members({
+		class("mochi.node.props", { member("width", "a:1") }),
+		class(
+			"mochi.input.props",
+			{ member("width", "a:1"), member("value", "b:1") },
+			{ "mochi.node.props" }
+		),
+	})
+	eq(
+		vim.tbl_map(function(m)
+			return m.name
+		end, classes[2].members),
+		{ "value" }
+	)
+	eq(classes[2].parents, { "mochi.node.props" })
+	eq(
+		table
+			.concat(docs.class_markdown(classes[2]), "\n")
+			:find("Also takes every field of `mochi.node.props`.", 1, true) ~= nil,
+		true
+	)
+end
+
+T["own_members"]["keeps what an internal parent gives"] = function()
+	-- `mochi` takes the element constructors from `mochi.factory.element`.
+	local classes = docs.own_members({
+		class("mochi.factory.element", { member("block", "e:1", "function") }),
+		class(
+			"mochi",
+			{ member("block", "e:1", "function") },
+			{ "mochi.factory.element", "tablelib" }
+		),
+	})
+	eq(#classes[2].members, 1)
+	eq(classes[2].parents, { "tablelib" })
+	-- Lua's own `table` is no field list to point at.
+	eq(table.concat(docs.class_markdown(classes[2]), "\n"):find("tablelib", 1, true), nil)
+end
+
+T["tidy"] = new_set()
+
+T["tidy"]["shows new as the call that makes it"] = function()
+	local new = member("new", "v:1", "method")
+	new.type = "mochi.view:new(win: mochi.window, opts?: mochi.view.opts)"
+	local classes = docs.tidy({ class("mochi.view", { member("render", "v:2", "method"), new }) })
+	eq(classes[1].members[1].kind, "constructor")
+	eq(
+		classes[1].members[1].type,
+		"Mochi.view(win: mochi.window, opts?: mochi.view.opts)\n  -> mochi.view"
+	)
+end
+
+T["tidy"]["drops See: to a name the reference leaves out"] = function()
+	local shown, hidden = member("a", "x:1", "function"), member("b", "x:2", "function")
+	shown.desc = "Does a.\nSee: `mochi.view.render`"
+	hidden.desc = "Does b.\nSee: `mochi.factory.element.new`"
+	docs.tidy({
+		class("mochi.view", { member("render", "v:1", "method") }),
+		class("mochi.list", { shown, hidden }),
+	})
+	eq(shown.desc, "Does a.\nSee: `mochi.view.render`")
+	eq(hidden.desc, "Does b.")
+end
+
+T["tidy"]["drops the values lua-language-server lists after a description"] = function()
+	local m = member("align", "x:1", "method")
+	m.desc = "Puts it there.\n\n```lua\nwhere:\n    | \"top\"\n    | \"bottom\"\n```"
+	docs.tidy({ class("mochi.list", { m }) })
+	eq(m.desc, "Puts it there.")
+end
+
+T["what the reference leaves out"] = function()
+	for _, name in ipairs({ "mochi.config", "mochi.picker.found", "mochi.factory.element" }) do
+		eq({ name, docs.topic_of(name).file }, { name, "internals" })
+	end
+	eq(docs.topic_of("mochi.signal").file, "reactive")
+end
+
+--- The functions the reference shows, with whether each has a description:
+--- every `function X.name` or `function X:name` of a class the skill
+--- documents, or of a parent it takes them from, as `mochi` takes the element
+--- constructors, and every `---@field name fun(...)` of such a class. Read from
+--- the files git tracks, as the Docs workflow sees them.
+local function documented_functions()
+	local files = vim.fn.systemlist({ "git", "ls-files", "lua/mochi" })
+	local defs, parents = {}, {}
+	for _, path in ipairs(files) do
+		if path:match("%.lua$") then
+			local lines = vim.split(read(path), "\n", { plain = true })
+			local class_of = {}
+			local class
+			for i, line in ipairs(lines) do
+				local name, parent = line:match("^%-%-%-@class ([%w_%.]+):?%s*([%w_%.]*)")
+				if name then
+					class = name
+					if parent ~= "" then
+						parents[name] = parents[name] or {}
+						table.insert(parents[name], parent)
+					end
+				elseif not line:match("^%-%-%-") then
+					local var = line:match("^local ([%w_]+) =")
+					if var and class then
+						class_of[var] = class
+					end
+					class = nil
+				end
+				local field, desc = line:match("^%-%-%-@field%s+([%w_]+%??)%s+fun%b()(.*)$")
+				if field and class then
+					-- The return type, then the description.
+					desc = desc:gsub("^%s*:%s*%b()%??", ""):gsub("^%s*:%s*[%w_%.%[%]|<>]+%??", "")
+					table.insert(defs, {
+						class = class,
+						name = field:gsub("%?$", ""),
+						at = path .. ":" .. i,
+						described = vim.trim(desc) ~= "",
+					})
+				end
+				local var, fn = line:match("^function ([%w_]+)[%.:]([%w_]+)%(")
+				if var and class_of[var] then
+					local described, hidden = false, false
+					for j = i - 1, 1, -1 do
+						local text = lines[j]:match("^%-%-%-%s?(.*)$")
+						if not text then
+							break
+						end
+						if text:match("^@package") or text:match("^@private") then
+							hidden = true
+						elseif text ~= "" and not text:match("^@") then
+							described = true
+						end
+					end
+					if not hidden then
+						table.insert(defs, {
+							class = class_of[var],
+							name = fn,
+							at = path .. ":" .. i,
+							described = described,
+						})
+					end
+				end
+			end
+		end
+	end
+	local shown = {}
+	local function show(name)
+		if not shown[name] then
+			shown[name] = true
+			for _, parent in ipairs(parents[name] or {}) do
+				show(parent)
+			end
+		end
+	end
+	for _, def in ipairs(defs) do
+		if docs.topic_of(def.class).file ~= "internals" then
+			show(def.class)
+		end
+	end
+	return vim.tbl_filter(function(def)
+		return shown[def.class]
+	end, defs)
+end
+
+-- An agent reads only the reference: a function shown with no description
+-- leaves it to guess from the name, or read the code.
+T["every function the reference shows has a description"] = function()
+	local defs = documented_functions()
+	local missing = {}
+	for _, def in ipairs(defs) do
+		if not def.described then
+			missing[#missing + 1] = ("%s %s.%s"):format(def.at, def.class, def.name)
+		end
+	end
+	eq(missing, {})
+	-- What it looks at: a mistake that finds nothing would pass as well.
+	local names = {}
+	for _, def in ipairs(defs) do
+		names[def.class .. "." .. def.name] = true
+	end
+	for _, name in ipairs({
+		"mochi.factory.element.block",
+		"mochi.use_view",
+		"mochi.view.render",
+		"mochi.window.close",
+		"mochi.picker.instance.close",
+		"mochi.canvas.context.text",
+		"mochi.input.handle.focus",
+	}) do
+		eq({ name, names[name] }, { name, true })
+	end
+	eq(names["mochi.view.mount.mount"], nil)
+	eq(names["mochi.picker.instance.sync"], nil)
+end
+
 return T

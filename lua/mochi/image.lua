@@ -9,8 +9,8 @@
 ---@field delay? integer how long it shows, in ms, 100 by default
 
 ---@class mochi.image.backend
----@field set fun(data_or_id: string|integer, opts: table): integer
----@field del fun(id: integer): boolean
+---@field set fun(data_or_id: string|integer, opts: table): integer shows the bytes of a PNG, or moves the image with that id, at `opts.row`, `col`, `width` and `height` in cells; returns its id
+---@field del fun(id: integer): boolean takes the image away
 
 ---@class mochi.image
 local M = {
@@ -118,6 +118,7 @@ function M.resolve()
 	return image_nvim or nil
 end
 
+--- Whether images can be shown: there is a backend.
 ---@return boolean
 function M.available()
 	return M.resolve() ~= nil
@@ -131,6 +132,7 @@ local function uint32(data, at)
 end
 
 --- Pixels of a PNG, read from its header.
+---@package
 ---@param data string
 ---@return integer? width
 ---@return integer? height

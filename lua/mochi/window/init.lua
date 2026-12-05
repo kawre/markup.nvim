@@ -5,33 +5,33 @@
 local styles = require("mochi.window.styles")
 
 ---@class mochi.window
----@field id number
----@field buf? number
----@field scratch_buf? number
----@field win? number
----@field opts mochi.window.config
----@field augroup? number
----@field backdrop? mochi.window
----@field keys mochi.window.Keys[]
----@field events { event: string|string[], opts: mochi.window.Event, id?: integer }[]
----@field meta table<string, any>
----@field closed? boolean
+---@field id number unique to this window object, kept while it closes and opens again
+---@field buf? number the buffer it shows, while there is one
+---@field package scratch_buf? number
+---@field win? number the Neovim window, while it is open
+---@field opts mochi.window.config what it was made with
+---@field package augroup? number
+---@field package backdrop? mochi.window
+---@field package keys mochi.window.Keys[]
+---@field package events { event: string|string[], opts: mochi.window.Event, id?: integer }[]
+---@field package meta table<string, any>
+---@field package closed? boolean
 ---@overload fun(opts?: mochi.window.config|{}): mochi.window
 local M = Mochi.object()
 
 ---@class mochi.window.Keys: vim.api.keyset.keymap
----@field [1]? string
----@field [2]? string|string[]|fun(self: mochi.window): string?
----@field mode? string|string[]
+---@field [1]? string the key
+---@field [2]? string|string[]|fun(self: mochi.window): string? what it does: keys, the name of an action, or a function
+---@field mode? string|string[] modes, normal by default
 
 ---@class mochi.window.Event: vim.api.keyset.create_autocmd
----@field buf? true
----@field win? true
----@field callback? fun(self: mochi.window, ev:vim.api.keyset.create_autocmd.callback_args):boolean?
+---@field buf? true only for the window's buffer
+---@field win? true only for the window
+---@field callback? fun(self: mochi.window, ev:vim.api.keyset.create_autocmd.callback_args):boolean? return true to remove it
 
 ---@class mochi.window.Backdrop
----@field bg? string
----@field blend? number
+---@field bg? string color, black by default
+---@field blend? number how see-through from 0 to 100, 60 by default
 ---@field transparent? boolean defaults to true
 ---@field win? mochi.window.config overrides the backdrop window config
 
@@ -42,11 +42,14 @@ local M = Mochi.object()
 ---@field col number column of the window (0-indexed)
 ---@field border? boolean whether the window has a border
 
+--- Runs for a key mapped to the action. Returning something stops the actions
+--- mapped after it; a string is what the key does then.
 ---@alias mochi.window.Action.fn fun(self: mochi.window):(boolean|string?)
+--- An action, or its function alone.
 ---@alias mochi.window.Action.spec mochi.window.Action|mochi.window.Action.fn
 ---@class mochi.window.Action
----@field action mochi.window.Action.fn
----@field desc? string
+---@field action mochi.window.Action.fn what it does
+---@field desc? string description of the keys mapped to it
 
 ---@class mochi.window.config: vim.api.keyset.win_config
 ---@field style? string merges with config from `mochi.window.styles[style]`
@@ -60,12 +63,12 @@ local M = Mochi.object()
 ---@field col? number|fun(self:mochi.window):number Column of the window. Use <1 for relative column. (default: center)
 ---@field row? number|fun(self:mochi.window):number Row of the window. Use <1 for relative row. (default: center)
 ---@field minimal? boolean Disable a bunch of options to make the window minimal (default: true)
----@field position? "float"|"bottom"|"top"|"left"|"right"|"current"
----@field border? "none"|"top"|"right"|"bottom"|"left"|"hpad"|"vpad"|"rounded"|"single"|"double"|"solid"|"shadow"|string[]|false
+---@field position? "float"|"bottom"|"top"|"left"|"right"|"current" a float, a split along that side, or the current window; "float" by default
+---@field border? "none"|"top"|"right"|"bottom"|"left"|"hpad"|"vpad"|"rounded"|"single"|"double"|"solid"|"shadow"|string[]|false as Neovim takes it, or one side alone; `hpad` and `vpad` are a blank column on each side or a blank row above and below
 ---@field buf? number If set, use this buffer instead of creating a new one
 ---@field file? string If set, use this file instead of creating a new buffer
 ---@field enter? boolean Enter the window after opening (default: false)
----@field backdrop? number|false|mochi.window.Backdrop Opacity of the backdrop (default: 60)
+---@field backdrop? number|false|mochi.window.Backdrop a dark layer under a float: how see-through from 0 to 100 (default: 60), or its options
 ---@field dim? boolean|number Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
 ---@field wo? vim.wo|{} window options
 ---@field bo? vim.bo|{} buffer options
@@ -180,6 +183,9 @@ function M.resolve(...)
 	return ret
 end
 
+--- A window: `Mochi.window(opts)`. A float in the middle of the editor unless
+--- `position` says otherwise, shown at once unless `show = false`, with a
+--- scratch buffer of its own unless given `buf` or `file`.
 ---@param opts? mochi.window.config|table
 function M:new(opts)
 	id = id + 1
@@ -313,6 +319,9 @@ function M:on_show(listener)
 	end
 end
 
+--- Calls `cb` on an autocommand event, for the buffer with `opts.buf` or the
+--- window with `opts.win`, as long as the window lives; set again each time it
+--- opens. Returns a function that removes it.
 ---@param event string|string[]
 ---@param cb fun(self: mochi.window, ev:vim.api.keyset.create_autocmd.callback_args):boolean?
 ---@param opts? mochi.window.Event
@@ -334,6 +343,7 @@ function M:on(event, cb, opts)
 end
 
 ---@param event string|string[]
+---@package
 ---@param opts mochi.window.Event
 function M:_on(event, opts)
 	local event_opts = {} ---@type vim.api.keyset.create_autocmd
@@ -361,12 +371,14 @@ function M:_on(event, opts)
 	return vim.api.nvim_create_autocmd(event, event_opts)
 end
 
+--- Makes it the current window.
 function M:focus()
 	if self:valid() then
 		vim.api.nvim_set_current_win(self.win)
 	end
 end
 
+--- Draws the window now, rather than when Neovim next gets round to it.
 function M:redraw()
 	if vim.api.nvim__redraw then
 		vim.api.nvim__redraw({ win = self.win, valid = false, flush = true, cursor = false })
@@ -375,6 +387,7 @@ function M:redraw()
 	end
 end
 
+--- Closes it for good: its keys and events go with it.
 function M:destroy()
 	self:close()
 	self.events = {}
@@ -382,7 +395,9 @@ function M:destroy()
 	self.meta = {}
 end
 
----@param opts? { buf: boolean }
+--- Closes the window, and wipes its scratch buffer unless `buf = false`.
+--- `show` opens it again.
+---@param opts? { buf?: boolean }
 function M:close(opts)
 	opts = opts or {}
 	local wipe = opts.buf ~= false and self.buf == self.scratch_buf
@@ -452,11 +467,13 @@ function M:close(opts)
 	end
 end
 
+--- Closes the window and keeps its buffer, for `show` to bring back as it was.
 function M:hide()
 	self:close({ buf = false })
 	return self
 end
 
+--- Hides it when it shows, and shows it when it does not.
 function M:toggle()
 	if self:valid() then
 		self:hide()
@@ -490,6 +507,7 @@ function M:open_buf()
 	return self.buf
 end
 
+---@package
 function M:scratch()
 	if self.buf == self.scratch_buf and self:buf_valid() then
 		return
@@ -593,6 +611,8 @@ function M:equalize()
 	end
 end
 
+--- Applies `opts` again, after changing them: buffer and window options, and
+--- for a float its size and place.
 function M:update()
 	if self:valid() then
 		Mochi.util.bo(self.buf, self.opts.bo)
@@ -611,6 +631,7 @@ function M:on_current_tab()
 		and vim.api.nvim_get_current_tabpage() == vim.api.nvim_win_get_tabpage(self.win)
 end
 
+--- Opens the window, or applies `opts` again when it is open.
 function M:show()
 	if self:valid() then
 		self:update()
@@ -753,6 +774,8 @@ function M:fixbuf()
 	end
 end
 
+--- Maps a key in the window's buffer, kept when the buffer changes. `rhs` can
+--- be the name of one of `opts.actions`.
 ---@param mode string|string[]
 ---@param lhs string
 ---@param rhs string|string[]|fun(self: mochi.window): string?
@@ -771,6 +794,10 @@ function M:map(mode, lhs, rhs, opts)
 	end
 end
 
+--- Removes a key set with `map`.
+---@param mode string
+---@param lhs string
+---@param opts? vim.keymap.del.Opts
 function M:unmap(mode, lhs, opts)
 	for i, spec in ipairs(self.keys) do
 		if spec[1] == lhs and (not mode or spec.mode == mode) then
@@ -783,6 +810,7 @@ function M:unmap(mode, lhs, opts)
 	end
 end
 
+---@package
 function M:_keymap_set(spec)
 	local opts = vim.deepcopy(spec)
 	opts[1] = nil
@@ -945,6 +973,8 @@ function M.dim_namespace(brightness, source)
 	return ns
 end
 
+--- Whether it is open as a float.
+---@return boolean
 function M:is_floating()
 	return self:valid() and vim.api.nvim_win_get_config(self.win).zindex ~= nil
 end
@@ -1059,20 +1089,27 @@ function M:drop()
 	}, backdrop.win))
 end
 
+--- Line `line` of the buffer, from 1, or `""`.
+---@param line integer
+---@return string
 function M:line(line)
 	return self:lines(line, line)[1] or ""
 end
 
+--- Lines of the buffer, all of them by default.
 ---@param from? number 1-indexed, inclusive
 ---@param to? number 1-indexed, inclusive
+---@return string[]
 function M:lines(from, to)
 	return self:buf_valid()
 			and vim.api.nvim_buf_get_lines(self.buf, from and from - 1 or 0, to or -1, false)
 		or {}
 end
 
+--- The same lines as `lines`, joined by "\n".
 ---@param from? number 1-indexed, inclusive
 ---@param to? number 1-indexed, inclusive
+---@return string
 function M:text(from, to)
 	return table.concat(self:lines(from, to), "\n")
 end
@@ -1124,6 +1161,7 @@ function M:win_opts()
 	return opts
 end
 
+--- Its size in cells, the border included.
 ---@return { height: number, width: number }
 function M:size()
 	local opts = self:win_opts()
@@ -1177,18 +1215,25 @@ function M:border_size()
 	}
 end
 
+--- Whether its buffer still exists.
+---@return boolean
 function M:buf_valid()
 	return self.buf and vim.api.nvim_buf_is_valid(self.buf)
 end
 
+--- Whether its window is open.
+---@return boolean
 function M:win_valid()
 	return self.win and vim.api.nvim_win_is_valid(self.win)
 end
 
+--- Whether it is open and shows its own buffer.
+---@return boolean
 function M:valid()
 	return self:win_valid() and self:buf_valid() and vim.api.nvim_win_get_buf(self.win) == self.buf
 end
 
+---@package
 ---@param parent? mochi.window.Dim
 function M:dim(parent)
 	parent = parent or self:parent_size()

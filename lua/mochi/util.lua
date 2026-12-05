@@ -32,8 +32,11 @@ function M.set_hl(groups, opts)
 	end
 end
 
+--- A color of a highlight group as `#rrggbb`, from the first of `group` that
+--- has it, or nil.
 ---@param group string|string[] hl group to get color from
 ---@param prop? string property to get. Defaults to "fg"
+---@return string?
 function M.color(group, prop)
 	prop = prop or "fg"
 	group = type(group) == "table" and group or { group }
@@ -47,6 +50,7 @@ function M.color(group, prop)
 end
 
 ---Set buffer-local options.
+---@package
 ---@param buf number
 ---@param bo vim.bo | table
 function M.bo(buf, bo)
@@ -55,6 +59,7 @@ function M.bo(buf, bo)
 	end
 end
 
+---@package
 ---@param win number
 ---@param bo vim.bo | table
 function M.wo(win, bo)
@@ -117,11 +122,13 @@ function M.throttle(fn, ms)
 		stop
 end
 
+---@package
 ---@param str string
 function M.keycode(str)
 	return vim.api.nvim_replace_termcodes(str, true, true, true)
 end
 
+---@package
 ---@param key string
 function M.normkey(key)
 	if key_cache[key] then
@@ -200,9 +207,11 @@ function M.is_transparent()
 	return transparent
 end
 
+--- Mixes two `#rrggbb` colors: `alpha` of `fg` over `bg`.
 ---@param fg string foreground color
 ---@param bg string background color
 ---@param alpha number number between 0 and 1. 0 results in bg, 1 results in fg
+---@return string
 function M.blend(fg, bg, alpha)
 	local bg_rgb =
 		{ tonumber(bg:sub(2, 3), 16), tonumber(bg:sub(4, 5), 16), tonumber(bg:sub(6, 7), 16) }
@@ -215,7 +224,8 @@ function M.blend(fg, bg, alpha)
 	return string.format("#%02x%02x%02x", blend(1), blend(2), blend(3))
 end
 
----@class mochi.palette Colors mixed from the colorscheme, each `#rrggbb`.
+--- Colors mixed from the colorscheme, each `#rrggbb`.
+---@class mochi.palette
 ---@field base string the window: the background a view draws on
 ---@field surface string cards, panels, the key bar: base, 6% towards the text
 ---@field raised string the selected row, a hovered button, an empty bar: base, 12% towards the text
@@ -224,10 +234,10 @@ end
 ---@field muted string labels, metadata, units: base, 60% towards the text
 ---@field text string content
 ---@field accent string titles, the selection, the main key
----@field ok string
----@field warn string
----@field err string
----@field info string
+---@field ok string success, from `DiagnosticOk`
+---@field warn string warnings, from `DiagnosticWarn`
+---@field err string errors, from `DiagnosticError`
+---@field info string information, from `DiagnosticInfo`
 
 ---@class mochi.palette.opts
 ---@field accent? string|string[] group whose foreground is the accent (`Function`)

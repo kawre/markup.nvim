@@ -109,6 +109,7 @@ end
 --- Resizes the backing grid, resetting all cells when the dimensions change.
 ---@param width integer
 ---@param height integer
+---@package
 function Context:resize(width, height)
 	width = max(floor(width), 0)
 	height = max(floor(height), 0)
@@ -463,6 +464,7 @@ function Context:rect(x, y, width, height, border, style)
 end
 
 --- Forgets the styles of the last draw, before the next one.
+---@package
 function Context:begin()
 	clear_table(self._style_ids)
 end
@@ -497,6 +499,7 @@ end
 --- and their highlights, which take nothing from around the canvas.
 ---@param commands mochi.view.commands
 ---@param id integer
+---@package
 function Context:flush(commands, id)
 	local w, h = self.width, self.height
 	local runs = self._runs
