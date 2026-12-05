@@ -142,6 +142,15 @@ view:render(m.block({
 -- A click or <CR> presses the button.
 ```
 
+## Design it
+
+Before you design a screen, read `design.md`: how to make a UI functional and
+striking rather than pale. It starts every UI from a palette mixed from the
+colorscheme (several background shades, one accent, a color per state), and
+covers the order of importance, layout, symbols, visible state and motion,
+with a whole dashboard to copy and a checklist to finish with. Groups such as
+`Title` and `Comment` alone give flat text on one background.
+
 ## Start from a recipe
 
 Do not assemble a UI from props one at a time. Find the pattern in
@@ -203,7 +212,9 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
 ## Styles and layout
 
 - `style` is a highlight group name or a table such as `{ fg = "#ff0000" }`.
-  Prefer groups every colorscheme has (`Title`, `Comment`, `Visual`, `DiffAdd`).
+  Build your groups from the colorscheme, as `design.md` shows, so the UI
+  follows it; the recipes use groups every colorscheme has (`Title`,
+  `Comment`, `Visual`, `DiffAdd`) only to stay short.
 - A child's style adds to its parent's: a child that sets only `fg` keeps the
   parent's `bg`; one that sets `bg` replaces it under its text.
 - A full-screen float is `width = 0, height = 0`: every column and the full
@@ -446,6 +457,7 @@ with its full signature. Read only the file for what you are working on;
 | File | What is in it |
 | --- | --- |
 | `recipes.md` | complete, tested patterns for the UIs asked for most |
+| `design.md` | how a UI should look and feel, with a palette, a dashboard and a checklist |
 | `example.lua` | a whole app in one file |
 | `reference/elements.md` | `require("mochi")`, element constructors, every prop and its type |
 | `reference/reactive.md` | signals, memos, effects, owners |

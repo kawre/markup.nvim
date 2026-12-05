@@ -682,14 +682,16 @@ local function skills(api)
 	vim.fn.delete(dir, "rf")
 	local template = read(root .. "/scripts/skill.md")
 	write(dir .. "/SKILL.md", (template:gsub("{{version}}", version())))
-	-- The example app, written by hand, as it is, and the recipes, which are
-	-- docs/recipes.md: one source, for people in docs/ and for agents here.
+	-- The example app, written by hand, as it is, and the recipes and the
+	-- design guide, which are docs/recipes.md and docs/design.md: one source,
+	-- for people in docs/ and for agents here.
 	for name, kind in vim.fs.dir(root .. "/scripts/skill") do
 		if kind == "file" then
 			write(dir .. "/" .. name, read(root .. "/scripts/skill/" .. name))
 		end
 	end
 	write(dir .. "/recipes.md", read(root .. "/docs/recipes.md"))
+	write(dir .. "/design.md", read(root .. "/docs/design.md"))
 	for name, text in pairs(api) do
 		write(dir .. "/reference/" .. name, text)
 	end
@@ -711,6 +713,7 @@ Start with the skill, then the topic of the API you need.
 
 - [skills/mochi/SKILL.md](skills/mochi/SKILL.md): how to build UIs with mochi.nvim, with examples and pitfalls
 - [docs/recipes.md](docs/recipes.md): complete, tested patterns, from the common ones to the ones with a trap
+- [docs/design.md](docs/design.md): how a UI should look and feel: palette, hierarchy, layout, symbols, state and motion
 - [skills/mochi/example.lua](skills/mochi/example.lua): a whole app in one file
 
 ## API

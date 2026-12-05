@@ -1,6 +1,7 @@
 ---@module 'mini.test'
 
--- The code the skill gives to agents, run: every block of docs/recipes.md
+-- The code the skill gives to agents, run: every block of docs/recipes.md and
+-- docs/design.md,
 -- and the whole of scripts/skill/example.lua, so the examples keep working as
 -- the API changes, and what the text says about them stays true.
 
@@ -134,14 +135,19 @@ local T = new_set({
 	},
 })
 
---- The code of the recipe with this heading.
-local function recipe(heading)
-	for _, block in ipairs(blocks("docs/recipes.md")) do
+--- The code of the block under this heading in a Markdown file.
+local function recipe_in(path, heading)
+	for _, block in ipairs(blocks(path)) do
 		if block.heading == heading then
 			return block.code
 		end
 	end
-	error("no recipe '" .. heading .. "'")
+	error("no block '" .. heading .. "' in " .. path)
+end
+
+--- The code of the recipe with this heading.
+local function recipe(heading)
+	return recipe_in("docs/recipes.md", heading)
 end
 
 local function wait(ms)
@@ -161,6 +167,49 @@ for _, block in ipairs(blocks("docs/recipes.md")) do
 		run(block.code)
 		eq(child.lua_get("screen_text()"):find(shows, 1, true) ~= nil, true)
 	end
+end
+
+-- The design guide's blocks run too, and show what they are for.
+local DESIGN_SHOWS = {
+	["1. Start from a palette, not from single groups"] = "from your colorscheme",
+	["A whole dashboard"] = "Services",
+}
+for _, block in ipairs(blocks("docs/design.md")) do
+	T["design: " .. block.heading] = function()
+		local shows = DESIGN_SHOWS[block.heading]
+		assert(shows, "design block '" .. block.heading .. "' has no line in DESIGN_SHOWS")
+		run(block.code)
+		eq(child.lua_get("screen_text()"):find(shows, 1, true) ~= nil, true)
+	end
+end
+
+T["the palette follows the colorscheme, and comes back after one clears them"] = function()
+	run(recipe_in("docs/design.md", "1. Start from a palette, not from single groups"))
+	child.lua([[vim.api.nvim_set_hl(0, "Function", { fg = 0x123456 })]])
+	child.cmd("hi clear")
+	child.lua([[vim.api.nvim_set_hl(0, "Function", { fg = 0x123456 })
+		vim.api.nvim_exec_autocmds("ColorScheme", {})]])
+	eq(child.lua_get([[vim.api.nvim_get_hl(0, { name = "AppTitle" }).fg]]), 0x123456)
+	eq(child.lua_get([[vim.api.nvim_get_hl(0, { name = "AppKey" }).bg]]), 0x123456)
+end
+
+T["the dashboard brings in its rows, moves the selection, and stops its timer on q"] = function()
+	local before = child.lua_get("timers()")
+	run(recipe_in("docs/design.md", "A whole dashboard"))
+	wait(600)
+	local text = child.lua_get("screen_text()")
+	for _, name in ipairs({ "Requests", "api-gateway", "notifications", "j/k", "move" }) do
+		eq(text:find(name, 1, true) ~= nil, true)
+	end
+	eq(child.lua_get("screen_text()"):find("1 of 5", 1, true) ~= nil, true)
+	child.type_keys("j", "j")
+	-- The spinner draws on a timer, and typed keys wait their turn behind it.
+	wait(50)
+	eq(child.lua_get("screen_text()"):find("3 of 5", 1, true) ~= nil, true)
+	child.type_keys("q")
+	wait(50)
+	eq(child.lua_get("next(Mochi.views) == nil"), true)
+	eq(child.lua_get("timers()"), before)
 end
 
 T["every recipe is in the contents"] = function()
