@@ -1,6 +1,6 @@
 {
   "name": "mochi",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "A skill for building reactive user interfaces inside Neovim with mochi.nvim: elements with CSS-like props, signals, views, windows, animations, pickers and images.",
   "author": {
     "name": "kawre"

@@ -25,7 +25,7 @@ local M = {
 	name = "mochi.nvim",
 	--- The version of mochi.nvim. release-please sets it with the one in
 	--- Cargo.toml, which the engine reports as `require("mochi.core").version`.
-	version = "0.10.0", -- x-release-please-version
+	version = "0.11.0", -- x-release-please-version
 	--- The oldest Neovim mochi.nvim supports. CI tests every release from it up.
 	min_nvim = "0.10.0",
 	debug = false,
