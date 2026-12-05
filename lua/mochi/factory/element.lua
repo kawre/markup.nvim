@@ -164,6 +164,8 @@ local function resolve(props, style)
 	return props
 end
 
+--- What every constructor builds on; `m.call` is not part of the API.
+---@package
 ---@param type any
 ---@param props? mochi.factory.element.props
 ---@param style? mochi.factory.element.style|fun(): mochi.factory.element.style?

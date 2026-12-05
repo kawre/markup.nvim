@@ -34,6 +34,8 @@ local function typeof_from_type(type)
 	error("Invalid type: " .. tostring(type))
 end
 
+--- Builds an element; the constructors in `require("mochi")` call it.
+---@package
 function M.new(type, props)
 	local self = setmetatable({}, M)
 

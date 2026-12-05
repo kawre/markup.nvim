@@ -394,7 +394,7 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    check timers, toasts or animations. In headless `-c 'luafile ...'` scripts,
    `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
    `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
-   (or `view:snap_cursor()` / `view:update_hover()`), and test clicks with
+   (or `view:snap_cursor()` for `snap` alone), and test clicks with
    `view:click({ line = row, wincol = col }, "single" | "double")` (1-based
    `line` and `wincol`, as `getmousepos()` returns). To test live resizes
    headlessly, change `vim.o.columns, vim.o.lines`, fire
@@ -406,7 +406,7 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    (`vim.wait(30, function() return false end)`) before counting `vim.uv`
    timers, since the shared animation clock closes itself on its next tick.
 
-For interactive debugging inside a live Neovim session, `:MochiInspect` (or
+For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
 `Mochi.devkit.inspect()`) opens the live element tree and box model inspector.
 
 ## Pitfalls
@@ -431,7 +431,9 @@ For interactive debugging inside a live Neovim session, `:MochiInspect` (or
   `view:render()` again for every change.
 - **A view's window is drawn in `NormalFloat`**, through `MochiNormal`, even
   when it is a split.
-- **The engine must be built** (`cargo build --release`). `:checkhealth mochi`
+- **The engine must be in place.** `nvim -l build.lua` in the plugin
+  directory downloads the release engine (or builds it with
+  `cargo build --release` when there is no release). `:checkhealth mochi`
   reports whether it loads.
 - Neovim 0.10 or newer.
 - **Closing a window does not stop its view.** Timers and `m.on_cleanup`
@@ -450,11 +452,13 @@ For interactive debugging inside a live Neovim session, `:MochiInspect` (or
 - **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
   them in `vim.schedule_wrap` before writing a signal.
 - **`snap = true` starts at `(1, 0)` until the first `CursorMoved`.** Call
-  `view:snap_cursor()` (and `view:update_hover()` if using `on_hover`) inside
-  `view:after_commit(...)` when you want focus on the first button on open.
-- **`m.<unknown>` creates an element constructor.** Reactive helpers not on
-  `m` (such as `scope` and `dispose`) live on `require("mochi.reactive")` —
-  calling `m.scope(...)` silently builds a `<scope>` element.
+  `view:snap_cursor()` inside `view:after_commit(...)` when you want focus on
+  the first button on open; with `on_hover`, fire `CursorMoved` there instead
+  (`vim.api.nvim_exec_autocmds("CursorMoved", { buffer = win.buf })`), which
+  snaps and updates hover.
+- **Not every reactive helper is on `m`.** `scope` and `dispose` live on
+  `require("mochi.reactive")`; `m.scope(...)` is an error, as is any other
+  name `m` does not have.
 - **`position = "absolute"` uses the border box as its origin.** Inside a
   bordered `position = "relative"` parent, `top = 0` sits on the top border row
   (use `top = 1` for inside the border). `overlay = true` is for

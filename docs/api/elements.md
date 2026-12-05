@@ -25,25 +25,18 @@ See: `mochi.animate.value`
 ### mochi.block()
 
 ```lua
-function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
   -> mochi.element
 ```
 
 ### mochi.button()
 
 ```lua
-function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
   -> mochi.element
 ```
 
 A block as wide as its content that the cursor lands on.
-
-### mochi.call()
-
-```lua
-function mochi.factory.element.call(type: any, props?: mochi.factory.element.props, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
 
 ### mochi.canvas()
 
@@ -67,7 +60,7 @@ See: `mochi.view.components.code`
 ### mochi.component()
 
 ```lua
-function mochi.factory.element.component(fn: fun(props?: <T>):any)
+function mochi.component(fn: fun(props?: <T>):any)
   -> fun(props?: <T>):any
 ```
 
@@ -84,14 +77,14 @@ to follow replacements and reorders while keeping row-local state.
 ### mochi.flex()
 
 ```lua
-function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
   -> mochi.element
 ```
 
 ### mochi.fragment()
 
 ```lua
-function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.props)
+function mochi.fragment(props?: mochi.factory.element.fragment.props)
   -> mochi.element
 ```
 
@@ -108,7 +101,7 @@ See: `mochi.animate.frames`
 ### mochi.grid()
 
 ```lua
-function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
   -> mochi.element
 ```
 
@@ -125,7 +118,7 @@ See: `mochi.view.mount.image`
 ### mochi.inline()
 
 ```lua
-function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
   -> mochi.element
 ```
 
@@ -152,7 +145,7 @@ See: `mochi.view.components.loader`
 ### mochi.newl()
 
 ```lua
-function mochi.factory.element.newl()
+function mochi.newl()
   -> mochi.element
 ```
 
@@ -231,13 +224,6 @@ Fields:
 - `type`: `string` - basically a tag name or a function/class
 - `typeof`: `mochi.element.typeof` - more specific type of the element
 
-### mochi.element.new()
-
-```lua
-function mochi.element.new(type: any, props: any)
-  -> mochi.element
-```
-
 ## mochi.element.typeof
 
 Source: `lua/mochi/element/init.lua`
@@ -248,85 +234,6 @@ Source: `lua/mochi/element/init.lua`
 ---| "fragment"
 ---| "element"
 ```
-
-## mochi.factory
-
-Source: `lua/mochi/factory/init.lua`
-
-Fields:
-
-- `element`: `mochi.factory.element`
-
-## mochi.factory.element
-
-Source: `lua/mochi/factory/element.lua`
-
-### mochi.factory.element.block()
-
-```lua
-function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
-
-### mochi.factory.element.button()
-
-```lua
-function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
-
-A block as wide as its content that the cursor lands on.
-
-### mochi.factory.element.call()
-
-```lua
-function mochi.factory.element.call(type: any, props?: mochi.factory.element.props, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
-
-### mochi.factory.element.component()
-
-```lua
-function mochi.factory.element.component(fn: fun(props?: <T>):any)
-  -> fun(props?: <T>):any
-```
-
-### mochi.factory.element.flex()
-
-```lua
-function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
-
-### mochi.factory.element.fragment()
-
-```lua
-function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.props)
-  -> mochi.element
-```
-
-### mochi.factory.element.grid()
-
-```lua
-function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
-
-### mochi.factory.element.inline()
-
-```lua
-function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
-  -> mochi.element
-```
-
-### mochi.factory.element.newl()
-
-```lua
-function mochi.factory.element.newl()
-  -> mochi.element
-```
-
-An empty row.
 
 ## mochi.factory.element.children
 

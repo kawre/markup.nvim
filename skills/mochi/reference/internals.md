@@ -69,6 +69,78 @@ Fields:
 - `x`: `integer?`
 - `y`: `integer?`
 
+## mochi.factory
+
+Source: `lua/mochi/factory/init.lua`
+
+Fields:
+
+- `element`: `mochi.factory.element`
+
+## mochi.factory.element
+
+Source: `lua/mochi/factory/element.lua`
+
+### mochi.factory.element.block()
+
+```lua
+function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
+### mochi.factory.element.button()
+
+```lua
+function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
+A block as wide as its content that the cursor lands on.
+
+### mochi.factory.element.component()
+
+```lua
+function mochi.factory.element.component(fn: fun(props?: <T>):any)
+  -> fun(props?: <T>):any
+```
+
+### mochi.factory.element.flex()
+
+```lua
+function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
+### mochi.factory.element.fragment()
+
+```lua
+function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.props)
+  -> mochi.element
+```
+
+### mochi.factory.element.grid()
+
+```lua
+function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
+### mochi.factory.element.inline()
+
+```lua
+function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+  -> mochi.element
+```
+
+### mochi.factory.element.newl()
+
+```lua
+function mochi.factory.element.newl()
+  -> mochi.element
+```
+
+An empty row.
+
 ## mochi.global
 
 Source: `lua/mochi/init.lua`

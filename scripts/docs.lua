@@ -296,6 +296,15 @@ local function lua_classes()
 					end
 					-- "(method) mochi.view:render(...)" reads as a signature without the tag.
 					signature = signature:gsub("^%((%w+)%)%s*", "")
+					-- A function the class takes from a parent, as `mochi` takes the
+					-- element constructors from `mochi.factory.element`, is called
+					-- through the class: `mochi.block`, not where it is defined.
+					if is_fn then
+						signature = signature:gsub(
+							"^function [%w_%.]+%.(" .. vim.pesc(name) .. ")%(",
+							"function " .. entry.name .. ".%1("
+						)
+					end
 					table.insert(class.members, {
 						name = name,
 						kind = kind,
@@ -350,7 +359,8 @@ local TOPICS = {
 		about = "require(\"mochi\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.",
 		match = {
 			"^mochi$",
-			"^mochi%.factory",
+			-- The types of props and styles; the factory module itself is internal.
+			"^mochi%.factory%.element%.",
 			"^mochi%.node",
 			"^mochi%.element",
 			"^mochi%.align$",
@@ -409,6 +419,7 @@ local TOPICS = {
 		about = "What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.",
 		match = {
 			"^mochi%.core",
+			"^mochi%.factory",
 			"^mochi%.view%.protocol",
 			"^mochi%.view%.mount",
 			"^mochi%.view%.motion",

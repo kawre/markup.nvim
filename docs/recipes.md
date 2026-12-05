@@ -1151,4 +1151,4 @@ inspect("after +++")
 A mistake in a prop, such as an invalid `display` value, stops
 `view:render` with an error and a traceback, so a script that reaches the dump
 has rendered cleanly. `:checkhealth mochi` checks whether the engine loads,
-and `:MochiInspect` opens the live element-tree inspector inside Neovim.
+and `:Mochi inspect` opens the live element-tree inspector inside Neovim.
