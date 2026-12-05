@@ -431,34 +431,34 @@ local function restore_maps(saved)
 end
 
 ---@class mochi.input.handle
----@field focus fun(opts?: { insert?: boolean, cursor?: integer }) focus this input
----@field blur fun() blur this input
----@field is_focused fun(): boolean whether this input currently has focus
----@field value fun(next?: string): string read or programmatically set the value
----@field cursor fun(): integer 0-indexed character/grapheme offset of the caret
----@field set_cursor fun(pos: integer) move the caret to a 0-indexed grapheme offset
+---@field focus fun(opts?: { insert?: boolean, cursor?: integer }) gives it the focus, in Insert mode unless `insert = false`; `cursor` puts the cursor there
+---@field blur fun() takes the focus away
+---@field is_focused fun(): boolean whether it has the focus
+---@field value fun(next?: string): string reads the text, or sets it
+---@field cursor fun(): integer where the cursor is, in characters from 0
+---@field set_cursor fun(pos: integer) moves the cursor, in characters from 0
 
 ---@class mochi.input.props: mochi.node.props
----@field white_space? "normal"|"nowrap"|"pre-wrap"|fun(): "normal"|"nowrap" use "pre-wrap" for word wrapping and preserved line breaks
----@field value? string|(fun(): string)|(fun(value?: string): string) controlled signal, controlled getter, or initial string value
----@field default_value? string initial value for uncontrolled inputs
+---@field white_space? "normal"|"nowrap"|"pre-wrap"|fun(): "normal"|"nowrap" `"pre-wrap"` for several lines: the text wraps and keeps its line breaks
+---@field value? string|(fun(): string)|(fun(value?: string): string) a signal that holds what is typed and changes the input when set, a function to read it from, or the text to start with
+---@field default_value? string the text to start with, for an input without `value`
 ---@field placeholder? string|fun(): string shown when the input is empty
----@field placeholder_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style for placeholder text (default `"MochiInputPlaceholder"`)
----@field mask? boolean|string|fun(): (boolean|string) `true` masks with `"•"`, or a custom single-character mask string
----@field disabled? boolean|fun(): boolean prevents focusing/editing and applies `disabled_style`
----@field disabled_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style when disabled (default `"MochiInputDisabled"`)
----@field max_length? integer|fun(): integer? maximum number of characters/graphemes allowed
----@field focus_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style applied to the input while focused
----@field focus_border_style? mochi.factory.element.style|fun(): mochi.factory.element.style? border highlight applied while focused
----@field cursor_style? mochi.factory.element.style|fun(): mochi.factory.element.style? optional highlight applied at the caret cell while focused
----@field auto_focus? boolean focus the input automatically when it mounts
----@field esc? "normal"|"blur" what `<Esc>` does in Insert mode: `"normal"` (default) enters Normal mode inside the input so Vim motions/operators work (a second `<Esc>` blurs); `"blur"` blurs immediately
----@field ref? fun(handle: mochi.input.handle) receives an imperative handle on mount
----@field on_change? fun(value: string) called whenever user edits change the value
+---@field placeholder_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style of the placeholder, `"MochiInputPlaceholder"` by default
+---@field mask? boolean|string|fun(): (boolean|string) hides what is typed: `true` shows each character as `"•"`, a string as that character
+---@field disabled? boolean|fun(): boolean no focus and no typing, in `disabled_style`
+---@field disabled_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style while disabled, `"MochiInputDisabled"` by default
+---@field max_length? integer|fun(): integer? the most characters it takes, each as many code points as it shows as one
+---@field focus_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style while it has the focus
+---@field focus_border_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style of the border while it has the focus
+---@field cursor_style? mochi.factory.element.style|fun(): mochi.factory.element.style? style of the cell under the cursor while it has the focus
+---@field auto_focus? boolean take the focus when it mounts
+---@field esc? "normal"|"blur" what `<Esc>` does in Insert mode: `"normal"`, by default, goes to Normal mode inside the input, for Vim motions and operators, and a second `<Esc>` leaves it; `"blur"` leaves it at once
+---@field ref? fun(handle: mochi.input.handle) called on mount with a handle to focus it, read and set its value and move its cursor from code
+---@field on_change? fun(value: string) called with the text after each edit
 ---@field on_submit? fun(value: string) called on `<CR>`, or on `<C-CR>` while typing in a wrapped input
----@field on_cancel? fun(value: string) called when blurred via `<Esc>` or `<C-c>`
----@field on_focus? fun() called when the input gains focus
----@field on_blur? fun() called when the input loses focus
+---@field on_cancel? fun(value: string) called when `<Esc>` or `<C-c>` leaves it
+---@field on_focus? fun() called when it takes the focus
+---@field on_blur? fun() called when it loses the focus
 
 ---@class mochi.view.input.instance
 ---@field view mochi.view

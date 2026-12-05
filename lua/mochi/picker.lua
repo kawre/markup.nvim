@@ -46,7 +46,7 @@ end)()
 ---@field keywords? string matched as well, but never shown, such as an id
 ---@field prefix? mochi.picker.span[] before the label
 ---@field suffix? mochi.picker.span[] at the end of the row
----@field value any
+---@field value any given to `on_select`, the item itself when nil
 
 ---@class mochi.picker.entry
 ---@field item any an item, as `items` has it
@@ -58,8 +58,10 @@ end)()
 ---@field index integer where the row is in the matches
 ---@field selected boolean whether it is the selected row
 ---@field width integer cells the row has
----@field picker mochi.picker.instance
+---@field picker mochi.picker.instance the picker it is in
 
+--- A key: what it does, or that with the modes it is for; `false` takes a
+--- default key away.
 ---@alias mochi.picker.key fun(picker: mochi.picker.instance)|{ [1]: fun(picker: mochi.picker.instance), mode?: string|string[] }|false
 
 ---@class mochi.picker.render
@@ -73,7 +75,7 @@ end)()
 ---@field close_on_select? boolean close once something is picked, true by default
 ---@field auto_close? boolean close when the focus moves to a window that is not the picker's, true by default
 ---@field filter? fun(items: any[], query: string): mochi.picker.entry[] matches, best first, fuzzy by `label` by default; signals it reads filter again when they change
----@field render? mochi.picker.render
+---@field render? mochi.picker.render how rows and the empty list look
 ---@field keys? table<string, mochi.picker.key> more keys, or `false` to take one away; normal mode unless `mode` says otherwise
 ---@field empty? string shown when nothing matches
 ---@field click? "single"|"double"|false which click picks a row, single by default
@@ -82,7 +84,7 @@ end)()
 ---@field on_focus_input? fun(picker: mochi.picker.instance) how to start typing, for an input that is not always there
 
 ---@class mochi.picker.opts: mochi.picker.core_opts
----@field title? string
+---@field title? string on the border
 ---@field layout? "float"|"right"|"left"|"bottom"|"top"|fun(picker: mochi.picker.instance) where it goes, or a function that makes its windows and attaches them
 ---@field width? number cells, or a fraction of the editor: 80 by default, 0.4 beside it
 ---@field height? number rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
@@ -187,14 +189,15 @@ end
 ---@field indices? integer[] where the matches are in `items`, best first; all of them when nil
 
 ---@class mochi.picker.instance
----@field opts mochi.picker.core_opts
----@field query fun(value?: string): string
+---@field opts mochi.picker.core_opts what it was made with
+---@field query fun(value?: string): string what is typed, or set from code
+---@field view? mochi.view draws the list, once it has one
 ---@field selected fun(value?: integer): integer the row selected, from one
 ---@field offset fun(value?: integer): integer rows scrolled past
 ---@field rows fun(value?: integer): integer rows the list shows
 ---@field width fun(value?: integer): integer cells the list has
 ---@field filtered fun(): mochi.picker.entry[] what matches now
----@field closed boolean
+---@field closed boolean whether it has closed
 ---@field close fun(self?: mochi.picker.instance) closes it, as `picker.close()` or `picker:close()`
 ---@field package group integer augroup of its autocommands
 ---@field package owner mochi.reactive.owner owns what it computes
@@ -219,6 +222,7 @@ end
 
 --- Neovim holds back TextChangedI while keys are still queued, as when typing
 --- fast or pasting, so whatever acts on the query reads it first.
+---@package
 function Picker:sync()
 	local buf = self.input_buf
 	if not (buf and api.nvim_buf_is_valid(buf)) then
@@ -236,6 +240,7 @@ end
 
 --- Every item as an entry, for a query that matches all of them.
 ---@param items any[]
+---@package
 function Picker:everything(items)
 	if self.all_items ~= items then
 		self.all_items = items
@@ -249,6 +254,7 @@ end
 
 --- The engine's matcher for `items`, made again when they change.
 ---@param items any[]
+---@package
 function Picker:matcher_for(items)
 	-- Only used with `uses_native`, which needs the engine's matcher.
 	---@cast native -nil
@@ -267,6 +273,7 @@ end
 --- Starts matching `query` in the engine. What it finds comes in `found`, at
 --- once for a short list, from a thread for a long one.
 ---@param query string
+---@package
 function Picker:search(query)
 	if not self.uses_native then
 		return
@@ -314,6 +321,8 @@ function Picker:search(query)
 	end
 end
 
+--- Stops checking on a search the engine runs in a thread.
+---@package
 function Picker:stop_polling()
 	if self.poll_timer and not self.poll_timer:is_closing() then
 		self.poll_timer:stop()
@@ -323,6 +332,7 @@ function Picker:stop_polling()
 end
 
 --- What the engine found, as entries, best first.
+---@package
 function Picker:native_entries()
 	local items = self:items()
 	local found = self.found()
@@ -353,6 +363,7 @@ end
 --- for the rows that show.
 ---@param entry mochi.picker.entry
 ---@return integer[]?
+---@package
 function Picker:positions(entry)
 	if entry.positions or not (self.uses_native and entry.native and self.native) then
 		return entry.positions
@@ -376,12 +387,14 @@ function Picker:to_top()
 end
 
 --- The furthest the list scrolls: its last row at the bottom.
+---@package
 function Picker:max_offset()
 	return math.max(#self.filtered() - self.rows(), 0)
 end
 
 --- Rows kept between the selection and the edges of the list, as
 --- 'scrolloff' keeps them around the cursor.
+---@package
 function Picker:margin()
 	return math.max(math.min(vim.o.scrolloff, math.floor((self.rows() - 1) / 2)), 0)
 end
@@ -398,6 +411,7 @@ function Picker:reveal()
 end
 
 --- Selects row `index`, kept inside the list, and shows it.
+---@param index integer
 function Picker:select(index)
 	self:sync()
 	local count = #self.filtered()
@@ -410,6 +424,7 @@ function Picker:select(index)
 end
 
 --- Moves by `by` rows, going round past either end, counts too.
+---@param by integer
 function Picker:move(by)
 	self:sync()
 	local count = #self.filtered()
@@ -420,6 +435,7 @@ function Picker:move(by)
 end
 
 --- Scrolls the list by `by` rows, keeping the selection inside what shows.
+---@param by integer
 function Picker:scroll(by)
 	self:sync()
 	if #self.filtered() == 0 then
@@ -436,6 +452,7 @@ function Picker:scroll(by)
 end
 
 --- Scrolls and moves together, as <C-d> and <C-f> do in a buffer.
+---@param by integer
 function Picker:page(by)
 	self:sync()
 	if #self.filtered() == 0 then
@@ -464,6 +481,7 @@ end
 --- Selects the row the list's cursor is on, while the list has the focus:
 --- whatever moved the cursor, a click or a motion of Vim's own, moved the
 --- selection too.
+---@package
 function Picker:follow_cursor()
 	local list = self.list
 	if not (list and list:win_valid() and api.nvim_get_current_win() == list.win) then
@@ -512,17 +530,20 @@ function Picker:confirm()
 end
 
 --- Runs `fn` when the picker closes, for the windows a layout made.
+---@param fn fun()
 function Picker:on_cleanup(fn)
 	self.cleanups[#self.cleanups + 1] = fn
 end
 
 --- Makes `win` part of the picker: moving to any other window closes it.
+---@param win? integer
 function Picker:own(win)
 	if win then
 		self.owned[win] = true
 	end
 end
 
+--- Closes it and its windows; `on_close` runs unless something was picked.
 function Picker:close()
 	if self.closed then
 		return
@@ -575,6 +596,7 @@ function Picker:focus_list()
 end
 
 --- Keeps the list's cursor on the selection, for when it has the focus.
+---@package
 function Picker:place_cursor()
 	local list = self.list
 	if list and list:win_valid() then
@@ -585,6 +607,7 @@ function Picker:place_cursor()
 end
 
 --- The size the list has, read from its window.
+---@package
 function Picker:measure()
 	if self.list and self.list:win_valid() then
 		self.rows(math.max(api.nvim_win_get_height(self.list.win), 1))
@@ -636,6 +659,7 @@ function M.row(entry, ctx)
 end
 
 --- A column as tall as the list, with a thumb for the part that shows.
+---@package
 function Picker:scrollbar(count, height)
 	local m = require("mochi")
 	local thumb = math.max(math.floor(height * height / count + 0.5), 1)
@@ -762,6 +786,7 @@ end
 --- Every key the picker answers, as `{ mode, lhs, action }` by mode and lhs,
 --- for `kind` of window: the input, the list, or another that is part of it.
 ---@param kind "input"|"list"|"other"
+---@package
 function Picker:keys(kind)
 	local function half()
 		return math.max(math.floor(self.rows() / 2), 1)
@@ -915,6 +940,7 @@ end
 --- Puts the picker's keys on `buf`, for `kind` of window.
 ---@param buf integer
 ---@param kind "input"|"list"|"other"
+---@package
 function Picker:bind(buf, kind)
 	for _, key in pairs(self:keys(kind)) do
 		vim.keymap.set(key[1], key[2], key[3], { buffer = buf, nowait = true })
@@ -1262,6 +1288,7 @@ local function edge_layout(picker, opts)
 	return prompt.buf, prompt.win, list
 end
 
+--- A picker in a popup, with the prompt and the list: `Mochi.picker(opts)`.
 ---@param opts mochi.picker.opts
 ---@return mochi.picker.instance
 function M.open(opts)

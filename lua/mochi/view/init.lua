@@ -23,32 +23,35 @@ local api = vim.api
 ---@field apply number ms spent writing the buffer
 
 ---@class mochi.view
----@field win mochi.window
----@field stats mochi.view.stats
----@field commands mochi.view.commands
----@field devtool? boolean a view of the devkit's own, which `find` passes over
----@field owner? mochi.reactive.owner what the last `render` mounted
----@field committing? boolean whether the listeners after a commit are running
----@field images table<integer, mochi.view.image> by the id of their element
----@field input_ns integer
----@field inputs mochi.view.input.instance[]
----@field focused_input? mochi.view.input.instance
----@field shadow_lines? string[]
+---@field win mochi.window the window it draws into
+---@field package stats mochi.view.stats
+---@field package commands mochi.view.commands
+---@field package devtool? boolean a view of the devkit's own, which `find` passes over
+---@field package owner? mochi.reactive.owner what the last `render` mounted
+---@field package committing? boolean whether the listeners after a commit are running
+---@field package images table<integer, mochi.view.image> by the id of their element
+---@field package input_ns integer
+---@field package inputs mochi.view.input.instance[]
+---@field package focused_input? mochi.view.input.instance
+---@field package shadow_lines? string[]
+---@field package commit_job fun()
 ---@overload fun(win: mochi.window, opts?: mochi.view.opts): mochi.view
 local M = Mochi.object()
 
 --- Context key that holds the view of the current component.
+---@package
 M.CONTEXT = "mochi.view"
 
 local MARK = { end_col = 0, hl_group = "", hl_mode = "combine", hl_eol = true, ephemeral = true }
 
+--- How often a window being resized, as when dragging its edge, is laid out
+--- again: at once, then at most once in this many ms, and once more at the end.
+---@package
+M.RESIZE_MS = 40
+
 -- When Neovim last drew the screen. It draws once its queue of events runs dry,
 -- which a busy enough UI never lets happen: frames would keep coming and none
 -- would show. Views then ask for the screen themselves.
---- How often a window being resized, as when dragging its edge, is laid out
---- again: at once, then at most once in this many ms, and once more at the end.
-M.RESIZE_MS = 40
-
 local last_redraw = 0
 api.nvim_set_decoration_provider(api.nvim_create_namespace("mochi_redraws"), {
 	on_start = function()
@@ -154,6 +157,8 @@ end
 --- cursor, as a click does: `<CR>` unless set. Over anything without `on_press`
 --- they do what they always do. `false` binds none.
 
+--- A view that draws into `win`: `Mochi.view(win, opts)`. It shows nothing
+--- until `render`.
 ---@param win mochi.window
 ---@param opts? mochi.view.opts
 function M:new(win, opts)
@@ -773,6 +778,8 @@ function M:render(content)
 	end
 end
 
+--- Takes down what `render` mounted, and leaves the view empty and ready for
+--- the next `render`.
 function M:unmount()
 	if self.owner then
 		reactive.dispose(self.owner)

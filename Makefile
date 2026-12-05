@@ -1,4 +1,4 @@
-.PHONY: bench bench_check bench_update build docs luals test test_lua test_engine test_file format format_check lint coverage coverage_lua coverage_rust
+.PHONY: bench bench_check bench_update build docs docs_check luals test test_lua test_engine test_file format format_check lint coverage coverage_lua coverage_rust
 
 NVIM_TEST = nvim --headless --noplugin -u ./scripts/minimal_init.lua
 ROCKS = .tests/rocks
@@ -92,6 +92,12 @@ deps/mini.test:
 # Write docs/, doc/mochi.txt, llms.txt and skills/ from the comments in the code
 docs:
 	nvim -l scripts/docs.lua
+
+# Build the reference without writing it, and fail on what would make it wrong:
+# a type lua-language-server could not make out, a function with no
+# description, a type it names but leaves out
+docs_check: $(LUALS)
+	nvim -l scripts/docs.lua --check
 
 # lua-language-server, at the version CI uses, in .tests/luals
 luals: $(LUALS)

@@ -2,6 +2,7 @@
 local M = {}
 
 --- The inspector. Loaded on first use, because it needs the native core.
+---@package
 ---@return mochi.devkit.tree
 function M.tree()
 	return require("mochi.devkit.tree") --[[@as mochi.devkit.tree]]

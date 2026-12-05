@@ -1,13 +1,16 @@
 ---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local lvls = vim.log.levels
 
+--- Notifications for the user: `Mochi.log(...)` at the info level, or
+--- `Mochi.log.warn(...)` and so on. Values that are not strings are shown
+--- inspected.
 ---@class mochi.logger
----@field trace fun(...)
----@field debug fun(...)
----@field info fun(...)
----@field warn fun(...)
----@field error fun(...)
----@field off fun(...)
+---@field trace fun(...) only with debugging on
+---@field debug fun(...) only with debugging on
+---@field info fun(...) the same as `Mochi.log(...)`
+---@field warn fun(...) a warning
+---@field error fun(...) an error
+---@field package off fun(...)
 local M = {}
 
 local function normalize(msg)
@@ -48,6 +51,7 @@ function M.log(lvl, ...)
 	(vim.in_fast_event() and vim.schedule_wrap(notif) or notif)()
 end
 
+---@package
 function M.inspect(...)
 	M.log(lvls.INFO, ...)
 end

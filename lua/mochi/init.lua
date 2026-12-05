@@ -1,27 +1,32 @@
+--- `local m = require("mochi")`: the elements and what builds them. It also
+--- has the functions of `mochi.reactive` that components use: `signal`,
+--- `memo`, `effect`, `untrack`, `on_cleanup`, `provide` and `inject`.
 ---@class mochi: mochi.factory.element
 ---@field private setup any
 local M = {}
 
+--- The global `Mochi`, which `require("mochi")` sets. Each module loads the
+--- first time it is read: `Mochi.window(opts)`, `Mochi.view(win)`.
 ---@class mochi.global
 ---@field package core mochi.core
----@field animate mochi.animate
----@field log mochi.logger
----@field util mochi.util
----@field devkit mochi.devkit
----@field playground mochi.playground
+---@field animate mochi.animate animations, the clock and easings
+---@field log mochi.logger notifications for the user: `Mochi.log(...)`
+---@field util mochi.util colors from the colorscheme, highlight groups, throttling
+---@field devkit mochi.devkit the inspector and screenshots of a UI
+---@field playground mochi.playground a file and a live preview of it, side by side
 ---@field package factory mochi.factory
----@field window mochi.window
+---@field window mochi.window floats and splits: `Mochi.window(opts)`
 ---@field package config mochi.config
 ---@field package cmd mochi.cmd
----@field layout mochi.layout
+---@field layout mochi.layout windows laid out in boxes: `Mochi.layout(opts)`
 ---@field package object mochi.object
 ---@field package singleton mochi.singleton
----@field view mochi.view
----@field image mochi.image
+---@field view mochi.view what draws elements into a window: `Mochi.view(win, opts)`
+---@field image mochi.image the backend that draws images, and how big they are
 ---@field picker mochi.picker|fun(opts: mochi.picker.opts): mochi.picker.instance call it to open a picker in windows of its own
----@field reactive mochi.reactive
+---@field reactive mochi.reactive signals, effects, scopes and `flush`
 ---@field list mochi.list|fun(tbl?: table): mochi.list call it to make a list with methods
----@field views table<mochi.view, true> every view open, weakly
+---@field views table<mochi.view, true> every view open, as keys: `Mochi.view` adds one, `view:destroy()` takes it away. Weak, so a view nothing else holds can still be collected
 _G.Mochi = setmetatable({ views = setmetatable({}, { __mode = "k" }) }, {
 	__index = function(t, k)
 		t[k] = require("mochi." .. k)
@@ -116,10 +121,15 @@ function M.progress(props)
 	return require("mochi.view.components").progress(props)
 end
 
---- Code, colored by tree-sitter when given a `lang`.
----@see mochi.view.components.code
-function M.code(...)
-	return require("mochi.view.components").code(...)
+--- Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+--- buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+--- `display = "block"` for a block of code. Without a `lang`, or a parser for
+--- it, plain text in the `code` style.
+---@param props mochi.view.code|string|fun(): string
+---@param style? mochi.factory.element.style
+---@return mochi.element
+function M.code(props, style)
+	return require("mochi.view.components").code(props, style)
 end
 
 --- An image, drawn over its box in the layout.
@@ -130,7 +140,8 @@ function M.image(props)
 	return require("mochi.view.mount").image(props)
 end
 
---- A 2D cell surface drawn directly, independent of the layout engine.
+--- Cells drawn by `draw`, which runs again whenever a signal it reads changes
+--- and lays nothing out: for games, plots and effects.
 ---@see mochi.view.mount.canvas
 ---@param props mochi.canvas.props
 ---@return mochi.element
@@ -138,7 +149,9 @@ function M.canvas(props)
 	return require("mochi.view.mount").canvas(props)
 end
 
---- A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
+--- A text input, edited with Vim's own keys once it is pressed (`<CR>` or a
+--- click). `value` takes a signal that holds what is typed. Use
+--- `white_space = "pre-wrap"` for several lines.
 ---@param props? mochi.input.props
 ---@param style? mochi.factory.element.style
 ---@return mochi.element
@@ -170,8 +183,9 @@ function M.show(when, content, fallback)
 	return require("mochi.view.mount").show(when, content, fallback)
 end
 
---- Mounts a row per key. Read item() and index() in dynamic children or props
---- to follow replacements and reorders while keeping row-local state.
+--- A keyed list: `render` runs once per key, and only the rows whose key comes
+--- or goes mount or unmount. Read `item()` and `index()` inside functions to
+--- follow replacements and reorders while keeping row-local state.
 ---@generic T
 ---@param list fun(): T[]
 ---@param render fun(item: (fun(): T), index: (fun(): integer)): any

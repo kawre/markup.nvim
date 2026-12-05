@@ -4043,10 +4043,12 @@ T["destroy"]["reopening a window preserves its new contents and releases its old
 		host:show()
 	]])
 	-- Callbacks scheduled before the destroy may still hold the view, and run
-	-- later on a busy machine: let the loop run them before giving up.
+	-- later on a busy machine: let the loop run them before giving up. The wait
+	-- ends as soon as it is released, so a long one costs nothing, and a view
+	-- held for good still fails; a CI runner has taken more than a second.
 	run([[
 		reactive.flush()
-		released = vim.wait(1000, function()
+		released = vim.wait(5000, function()
 			collectgarbage("collect")
 			return weak[1] == nil
 		end, 10)
@@ -4065,8 +4067,9 @@ T["destroy"]["destroy drops its pending commit without waiting for a flush"] = f
 		-- Calling cancel_flush on a job that is not queued is a no-op.
 		reactive.cancel_flush(function() end)
 	]])
+	-- As above: what was scheduled before the destroy runs first.
 	run([[
-		released = vim.wait(1000, function()
+		released = vim.wait(5000, function()
 			collectgarbage("collect")
 			return weak[1] == nil
 		end, 10)

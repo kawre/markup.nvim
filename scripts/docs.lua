@@ -141,6 +141,21 @@ local function lines_of(file)
 	return sources[file]
 end
 
+--- The `---` lines right above `line`, without its tags, as one paragraph.
+---@return string
+local function comment_above(file, line)
+	local lines = lines_of(file)
+	local parts = {}
+	for i = line - 1, 1, -1 do
+		local text = lines[i]:match("^%-%-%-%s?(.*)$")
+		if not text or text:match("^@") then
+			break
+		end
+		table.insert(parts, 1, text)
+	end
+	return trim(table.concat(parts, " "))
+end
+
 --- An alias as written, read from its source: lua-language-server gives back
 --- only its name, as `hover.expandAlias` is off, and drops its description.
 --- A union written as `---|` lines keeps one line for each.
@@ -163,6 +178,66 @@ local function alias_source(file, line)
 		table.insert(union, "| " .. option)
 	end
 	return table.concat(union, "\n"), ""
+end
+
+--- A prop that takes a value or a function giving it, `X|fun(): X`, as `X`:
+--- every prop of an element takes a function, which `mochi.node.props` says
+--- once.
+---@param type string
+---@return string
+local function plain(type)
+	local before, after = type:match("^(.-)|fun%(%):%s*(.+)$")
+	if before then
+		for _, same in ipairs({ before, before .. "?", "(" .. before .. ")", "(" .. before .. ")?" }) do
+			if after == same then
+				return before
+			end
+		end
+	end
+	return type
+end
+
+--- A `---@field` as written in its source: its type, whether it is optional,
+--- and its description with the `---` lines that carry it on.
+--- lua-language-server writes the type back as `(fun():X|X)?`, keeps only the
+--- first line of the description, and gives the lines after it to the next
+--- field.
+---@return string? type, boolean optional, string desc
+local function field_source(file, line)
+	local lines = lines_of(file)
+	local text = (lines[line] or ""):match("^%s*%-%-%-@field%s+(.*)$")
+	if not text then
+		return nil, false, ""
+	end
+	local optional, rest = text:match("^[^%s?]+(%??)%s+(.*)$")
+	if not rest then
+		return nil, false, ""
+	end
+	local type, desc = split_alias(rest)
+	local parts = { desc }
+	for i = line + 1, #lines do
+		local more = lines[i]:match("^%s*%-%-%-%s?(.*)$")
+		if not more or more:match("^@") then
+			break
+		end
+		table.insert(parts, more)
+	end
+	return type, optional == "?", trim(table.concat(parts, " "))
+end
+
+--- The same in a signature: `fun():(X)?|X` as `X`.
+local function plain_signature(signature)
+	return (
+		signature
+			:gsub("fun%(%):%(([%w_%.]+)%)%?|%1", "%1")
+			:gsub("fun%(%):([%w_%.]+)|%1", "%1")
+			-- lua-language-server writes the description of an alias into a
+			-- signature as comments, as often as the alias appears.
+			:gsub(
+				"\n%s*%-%-[^\n]*",
+				""
+			)
+	)
 end
 
 --- The `---@param`s of the comment above `line` that are written as inline
@@ -239,6 +314,27 @@ local function source_tables(signature, args, params)
 	return signature
 end
 
+local tracked_files
+
+--- Whether git tracks `file` (under `lua/`): files of one's own that are not
+--- in the repository, such as demos, stay out of the docs. Outside a git
+--- checkout every file counts.
+---@param file string
+---@return boolean
+local function tracked(file)
+	if tracked_files == nil then
+		local result = vim.system({ "git", "ls-files", "lua" }, { cwd = root, text = true }):wait()
+		tracked_files = false
+		if result.code == 0 then
+			tracked_files = {}
+			for _, path in ipairs(vim.split(result.stdout, "\n", { trimempty = true })) do
+				tracked_files[path:gsub("^lua/", "")] = true
+			end
+		end
+	end
+	return not tracked_files or tracked_files[file] == true
+end
+
 --- Classes and aliases of lua/mochi, each with what it documents.
 ---@return docs.class[]
 local function lua_classes()
@@ -250,6 +346,7 @@ local function lua_classes()
 			entry.type == "type"
 			and file
 			and file:match("^mochi/")
+			and tracked(file)
 			and (entry.name == "Mochi" or entry.name:match("^mochi"))
 			and public(entry.name)
 		then
@@ -260,9 +357,17 @@ local function lua_classes()
 				members = {},
 			}
 			for _, d in ipairs(entry.defines) do
+				for _, parent in ipairs(d.type == "doc.class" and d.extends or {}) do
+					if parent.type == "doc.extends.name" then
+						class.parents = class.parents or {}
+						table.insert(class.parents, parent.view)
+					end
+				end
 				if d.type == "doc.alias" then
 					local alias, desc = alias_source(d.file, d.start[1] + 1)
 					class.alias = alias ~= "" and alias or d.view
+					-- Said after the type, or in the lines above the alias.
+					desc = desc ~= "" and desc or comment_above(d.file, d.start[1] + 1)
 					if desc ~= "" then
 						class.desc = desc
 					end
@@ -278,6 +383,9 @@ local function lua_classes()
 					and type(name) == "string"
 					and public(name)
 					and not seen[name]
+					-- What a parent outside mochi.nvim gives, as `tablelib` gives
+					-- `mochi.list`, is that parent's to document.
+					and (field.file == nil or (field.file:match("^mochi/") and tracked(field.file)))
 				then
 					seen[name] = true
 					local extends = field.extends or {}
@@ -286,6 +394,21 @@ local function lua_classes()
 						or (is_fn and "function")
 						or "field"
 					local signature = is_fn and extends.view or field.view or "any"
+					local source_desc
+					if field.type == "doc.field" and field.start then
+						local type, optional, desc = field_source(field.file, field.start[1] + 1)
+						-- An element takes every prop as a function too, which
+						-- `mochi.node.props` says once rather than every field.
+						if type and field.file == "mochi/factory/element.lua" then
+							type = plain(type)
+						end
+						if type then
+							signature = optional
+									and ((type:find("|", 1, true) or type:find("?$")) and "(" .. type .. ")?" or type .. "?")
+								or type
+							source_desc = desc
+						end
+					end
 					if is_fn and field.start and (field.file or ""):match("^mochi/") then
 						local source = lines_of(field.file)
 						signature = source_tables(
@@ -296,6 +419,9 @@ local function lua_classes()
 					end
 					-- "(method) mochi.view:render(...)" reads as a signature without the tag.
 					signature = signature:gsub("^%((%w+)%)%s*", "")
+					if is_fn then
+						signature = plain_signature(signature)
+					end
 					-- A function the class takes from a parent, as `mochi` takes the
 					-- element constructors from `mochi.factory.element`, is called
 					-- through the class: `mochi.block`, not where it is defined.
@@ -309,7 +435,18 @@ local function lua_classes()
 						name = name,
 						kind = kind,
 						type = signature,
-						desc = clean(field.rawdesc or extends.rawdesc),
+						-- A field without a description of its own would take the one
+						-- of its type, such as a style alias, which says nothing of it.
+						desc = source_desc
+							or clean(
+								kind == "field" and field.rawdesc
+									or (field.rawdesc or extends.rawdesc)
+							),
+						-- Where it is written, to tell what a class has from a parent.
+						at = ("%s:%s"):format(
+							field.file or "",
+							field.start and field.start[1] or ""
+						),
 					})
 				end
 			end
@@ -343,7 +480,9 @@ local function lua_classes()
 end
 
 local function member_title(class, member)
-	if member.kind == "method" then
+	if member.kind == "constructor" then
+		return class.name:gsub("^mochi", "Mochi") .. "()"
+	elseif member.kind == "method" then
 		return ("%s:%s()"):format(class.name, member.name)
 	elseif member.kind == "function" then
 		return ("%s.%s()"):format(class.name, member.name)
@@ -356,13 +495,21 @@ local TOPICS = {
 	{
 		file = "elements",
 		title = "Elements and props",
-		about = "require(\"mochi\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.",
+		about = "require(\"mochi\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, the types of their values, and the global `Mochi`.",
 		match = {
 			"^mochi$",
+			-- `Mochi`, which requiring mochi sets.
+			"^mochi%.global$",
 			-- The types of props and styles; the factory module itself is internal.
-			"^mochi%.factory%.element%.",
+			"^mochi%.factory%.element%.children$",
+			"^mochi%.factory%.element%.props$",
+			"^mochi%.factory%.element%.fragment%.props$",
+			"^mochi%.factory%.element%.style$",
 			"^mochi%.node",
-			"^mochi%.element",
+			"^mochi%.input%.",
+			"^mochi%.canvas%.",
+			"^mochi%.highlight$",
+			"^mochi%.overflow$",
 			"^mochi%.align$",
 			"^mochi%.border$",
 			"^mochi%.edges$",
@@ -375,7 +522,7 @@ local TOPICS = {
 		file = "reactive",
 		title = "Reactivity",
 		about = "Signals, memos, effects, owners and scopes: what makes a view update.",
-		match = { "^mochi%.reactive" },
+		match = { "^mochi%.reactive", "^mochi%.signal$" },
 	},
 	{
 		file = "window",
@@ -419,28 +566,54 @@ local TOPICS = {
 		about = "What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.",
 		match = {
 			"^mochi%.core",
-			"^mochi%.factory",
+			"^mochi%.factory$",
+			"^mochi%.factory%.element$",
+			"^mochi%.factory%.element%.new$",
+			-- What the public names stand on: `m.code`, `m.loader` and `m.progress`
+			-- are the API, `mochi.view.components` what they call.
+			"^mochi%.view%.components$",
+			"^mochi%.view%.canvas$",
+			"^mochi%.view%.border_preset$",
+			"^mochi%.window%.Dim$",
+			"^mochi%.view%.fixed",
+			"^mochi%.view%.image$",
+			"^mochi%.view%.loader_def$",
+			"^mochi%.view%.presence$",
+			"^mochi%.input%.cluster$",
+			"^mochi%.animation$",
+			"^mochi%.reactive%.computation$",
+			"^mochi%.reactive%.owner$",
+			"^mochi%.cmd$",
+			"^mochi%.config$",
+			"^mochi%.picker%.found$",
+			-- The inspector's own workings: `Mochi.devkit.inspect()` opens it.
+			"^mochi%.devkit%.tree",
+			"^mochi%.devkit%.stress",
+			"^mochi%.devkit%.part$",
+			-- What a constructor returns: code builds and passes it, never reads it.
+			"^mochi%.element",
 			"^mochi%.view%.protocol",
 			"^mochi%.view%.mount",
 			"^mochi%.view%.motion",
 			"^mochi%.view%.commands",
 			"^mochi%.view%.stats",
 			"^mochi%.view%.hl",
+			-- What an `m.input` does once mounted; its props are in elements.
+			"^mochi%.view%.input",
 			"^mochi%.object",
 			"^mochi%.singleton",
-			"^mochi%.global$",
 		},
 	},
 	{
 		file = "view",
-		title = "Views and components",
-		about = "`Mochi.view`: drawing elements in a window, pressing, components, loaders and progress bars.",
+		title = "Views",
+		about = "`Mochi.view`: drawing elements in a window, the cursor in it, and the props of `m.code`, `m.loader` and `m.progress`.",
 		match = { "^mochi%.view" },
 	},
 	{
 		file = "misc",
-		title = "Configuration and utilities",
-		about = "Setup and config, commands, logging, lists and utilities.",
+		title = "Utilities",
+		about = "Logging, lists with methods, colors from the colorscheme, and utilities.",
 		match = { "." },
 	},
 }
@@ -460,7 +633,13 @@ local READING = {
 }
 
 local function topic_of(name)
+	-- Internals first: some of them sit inside a topic's names, as the
+	-- inspector's class does inside `mochi.devkit`.
+	local ordered = {}
 	for _, topic in ipairs(TOPICS) do
+		table.insert(ordered, topic.file == "internals" and 1 or #ordered + 1, topic)
+	end
+	for _, topic in ipairs(ordered) do
 		for _, pattern in ipairs(topic.match) do
 			if name:match(pattern) then
 				return topic
@@ -473,6 +652,13 @@ local function class_markdown(class)
 	local out = { "## " .. class.name, "", ("Source: `%s`"):format(class.file) }
 	if class.desc ~= "" then
 		vim.list_extend(out, { "", class.desc })
+	end
+	for _, parent in ipairs(class.parents or {}) do
+		-- Fields of mochi's own classes or Neovim's; a list says itself that it
+		-- has the methods of `table` (`tablelib`).
+		if parent:match("^mochi") or parent:match("^vim%.") then
+			vim.list_extend(out, { "", ("Also takes every field of `%s`."):format(parent) })
+		end
 	end
 	if class.alias then
 		vim.list_extend(out, {
@@ -512,6 +698,169 @@ local function class_markdown(class)
 	return out
 end
 
+--- Leaves each class with only what it writes itself. A class that extends
+--- another, as the props of `m.input` extend those of every element, says so
+--- in one line rather than listing the other's fields again.
+---@param classes docs.class[]
+local function own_members(classes)
+	local by_name = {}
+	for _, class in ipairs(classes) do
+		by_name[class.name] = class
+	end
+	local function inherited(class, out, seen)
+		for _, name in ipairs(class.parents or {}) do
+			local parent = by_name[name]
+			if parent and not seen[name] then
+				seen[name] = true
+				for _, member in ipairs(parent.members) do
+					out[member.at] = true
+				end
+				inherited(parent, out, seen)
+			end
+		end
+		return out
+	end
+	for _, class in ipairs(classes) do
+		-- A parent the reference leaves out, as `mochi.factory.element` is for
+		-- `mochi`, gives what it has to the class, which shows it as its own.
+		class.parents = vim.tbl_filter(function(name)
+			return not name:match("^mochi")
+				or (by_name[name] and topic_of(name).file ~= "internals")
+		end, class.parents or {})
+		local from = inherited(class, {}, {})
+		class.members = vim.tbl_filter(function(member)
+			return not from[member.at]
+		end, class.members)
+	end
+	return classes
+end
+
+--- The classes made by calling the global, as `Mochi.view(win)`: their `new`
+--- is shown as that call, which is how they are made.
+local CALLED = { ["mochi.view"] = true, ["mochi.window"] = true, ["mochi.layout"] = true }
+
+--- What the reference shows as it is read rather than as it is written:
+--- constructors as calls, and no `See:` to a name the reference leaves out.
+---@param classes docs.class[]
+local function tidy(classes)
+	local documented = {}
+	for _, class in ipairs(classes) do
+		if topic_of(class.name).file ~= "internals" then
+			documented[class.name] = true
+			for _, member in ipairs(class.members) do
+				documented[class.name .. "." .. member.name] = true
+			end
+		end
+	end
+	for _, class in ipairs(classes) do
+		for _, member in ipairs(class.members) do
+			if CALLED[class.name] and member.name == "new" and member.kind == "method" then
+				local global = class.name:gsub("^mochi", "Mochi")
+				member.kind = "constructor"
+				member.type = member.type:gsub(
+					"^" .. vim.pesc(class.name) .. ":new%(",
+					global .. "("
+				) .. (member.type:find("->", 1, true) and "" or "\n  -> " .. class.name)
+			end
+			member.desc = member.desc:gsub("\n?See: `([^`]+)`", function(name)
+				name = name:gsub("%(%)$", ""):gsub(":", ".")
+				if documented[name] then
+					return nil
+				end
+				return ""
+			end)
+			-- lua-language-server lists the values of a param's enum after the
+			-- description, which the signature above says already.
+			member.desc = member.desc:gsub("\n*```lua\n[%w_]+:\n.-```", "")
+			member.desc = trim(member.desc)
+		end
+		table.sort(class.members, function(a, b)
+			local function rank(m)
+				return m.kind == "field" and 1 or m.kind == "constructor" and 2 or 3
+			end
+			if rank(a) ~= rank(b) then
+				return rank(a) < rank(b)
+			end
+			return a.name < b.name
+		end)
+	end
+	return classes
+end
+
+--- Types the reference names without documenting them: handles that are
+--- only passed back to mochi, never looked into.
+local OPAQUE = {
+	["mochi.element"] = true,
+	["mochi.reactive.owner"] = true,
+	["mochi.reactive.computation"] = true,
+}
+
+--- What would make the reference of the skill wrong or noisy, one line for
+--- each: what lua-language-server could not make out, text that leaked into a
+--- description, a function or field nobody described, and a type named but documented
+--- nowhere an agent reads.
+---@param classes docs.class[]
+---@return string[]
+local function problems(classes)
+	local out = {}
+	local shown = {}
+	for _, class in ipairs(classes) do
+		if topic_of(class.name).file ~= "internals" then
+			shown[class.name] = true
+		end
+	end
+	local function add(class, member, what)
+		local name = member and (class.name .. "." .. member.name) or class.name
+		table.insert(out, ("%s (%s): %s"):format(name, member and member.at or class.file, what))
+	end
+	local function look(class, member, type, desc)
+		if type:find("unknown", 1, true) then
+			add(class, member, "a type lua-language-server could not make out: " .. type)
+		end
+		if type:find("??", 1, true) then
+			add(class, member, "a type with two `?`: " .. type)
+		end
+		if desc:find("```lua\n[%w_]+:\n") then
+			add(class, member, "the values of an enum in its description")
+		end
+		-- Code in backticks may hold an annotation on purpose.
+		local prose = desc:gsub("%b``", "")
+		if prose:find("%-%-%-") or prose:find("\n@%a") or prose:find("^@%a") then
+			add(class, member, "an annotation in its description")
+		end
+		-- A signature names its own function before the `(`.
+		local types = member and member.kind ~= "field" and type:gsub("^[^(]*", "") or type
+		for name in types:gmatch("mochi%.[%w_%.]*[%w_]") do
+			if not shown[name] and not OPAQUE[name] then
+				add(class, member, ("names `%s`, which the reference leaves out"):format(name))
+			end
+		end
+	end
+	for _, class in ipairs(classes) do
+		if shown[class.name] then
+			look(class, nil, class.alias or "", class.desc)
+			for _, member in ipairs(class.members) do
+				look(class, member, member.type, member.desc)
+				if member.desc == "" then
+					add(class, member, "no description")
+				end
+			end
+		end
+	end
+	return out
+end
+
+--- An alias with no fields of its own, such as `mochi.length`, as one line of
+--- the Types at the end of its file rather than a section of its own.
+local function type_line(class)
+	local alias = class.alias:gsub("^| ", ""):gsub("\n| ", "|")
+	local line = ("- `%s`: `%s`"):format(class.name, alias)
+	if class.desc ~= "" then
+		line = line .. " - " .. class.desc:gsub("\n+", " ")
+	end
+	return line
+end
+
 --- One file of Markdown for each topic, and the index of them.
 ---@return table<string, string> files by name, and the index as `README.md`
 local function lua_markdown(classes)
@@ -546,11 +895,19 @@ local function lua_markdown(classes)
 				"",
 				topic.about,
 			}
-			local names = {}
+			local names, types = {}, {}
 			for _, class in ipairs(list) do
-				table.insert(out, "")
-				vim.list_extend(out, class_markdown(class))
+				if class.alias and #class.members == 0 then
+					table.insert(types, type_line(class))
+				else
+					table.insert(out, "")
+					vim.list_extend(out, class_markdown(class))
+				end
 				table.insert(names, "`" .. class.name .. "`")
+			end
+			if #types > 0 then
+				vim.list_extend(out, { "", "## Types", "", "The types named above.", "" })
+				vim.list_extend(out, types)
 			end
 			files[topic.file .. ".md"] = table.concat(out, "\n") .. "\n"
 			vim.list_extend(index, {
@@ -796,8 +1153,15 @@ local function skills(api)
 	end
 	write(dir .. "/recipes.md", read(root .. "/docs/recipes.md"))
 	write(dir .. "/design.md", read(root .. "/docs/design.md"))
+	-- An agent building on mochi.nvim has no use for its insides, which are
+	-- in docs/api for those working on it.
 	for name, text in pairs(api) do
-		write(dir .. "/reference/" .. name, text)
+		if name == "README.md" then
+			text = text:gsub("%- %[internals%.md%][^\n]*\n  Classes:[^\n]*\n", "")
+		end
+		if name ~= "internals.md" then
+			write(dir .. "/reference/" .. name, text)
+		end
 	end
 	write(dir .. "/reference/migration.md", migration())
 end
@@ -844,10 +1208,34 @@ end
 
 -- Run with `nvim -l`; a test loads it for its parts.
 if not (_G.arg and _G.arg[0] and _G.arg[0]:match("docs%.lua$")) then
-	return { table_params = table_params, source_tables = source_tables }
+	return {
+		table_params = table_params,
+		source_tables = source_tables,
+		topic_of = topic_of,
+		plain = plain,
+		plain_signature = plain_signature,
+		field_source = field_source,
+		comment_above = comment_above,
+		own_members = own_members,
+		tidy = tidy,
+		class_markdown = class_markdown,
+	}
 end
 
-local classes = lua_classes()
+local classes = tidy(own_members(lua_classes()))
+local found = problems(classes)
+if _G.arg[1] == "--check" then
+	if #found > 0 then
+		io.stderr:write(table.concat(found, "\n") .. "\n")
+		io.stderr:write(("docs: %d problems in the reference\n"):format(#found))
+		os.exit(1)
+	end
+	print(("docs: %d Lua classes, no problems"):format(#classes))
+	return
+end
+for _, problem in ipairs(found) do
+	io.stderr:write("docs: " .. problem .. "\n")
+end
 local api = lua_markdown(classes)
 vim.fn.delete(root .. "/docs/api", "rf")
 for name, text in pairs(api) do

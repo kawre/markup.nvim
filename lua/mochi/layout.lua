@@ -4,14 +4,14 @@
 ---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 
 ---@class mochi.layout
----@field opts mochi.layout.config
----@field root mochi.window
----@field wins table<string, mochi.window|{enabled?:boolean, layout?:boolean}>
----@field box_wins mochi.window[]
----@field win_opts table<string, mochi.window.config>
----@field closed? boolean
----@field split? boolean
----@field screenpos number[]?
+---@field opts mochi.layout.config what it was made with
+---@field root mochi.window the window of the outermost box, its border and title
+---@field wins table<string, mochi.window|{enabled?:boolean, layout?:boolean}> the windows it lays out, by name
+---@field package box_wins mochi.window[]
+---@field package win_opts table<string, mochi.window.config>
+---@field closed? boolean whether it has closed
+---@field package split? boolean
+---@field package screenpos number[]?
 ---@field package hiding? boolean hidden by `hide`, its windows still open
 ---@overload fun(opts: mochi.layout.config): mochi.layout
 local M = Mochi.object()
@@ -20,16 +20,20 @@ M.meta = {
 	desc = "Window layouts",
 }
 
+--- A window in a box, sized and placed by the window options it takes:
+--- `width` and `height` in cells or as a fraction of the box, 0 for all of it.
 ---@class mochi.layout.window: mochi.window.config,{}
----@field depth? number
+---@field package depth? number
 ---@field win string layout window name
 
+--- Windows and boxes side by side or one above the other, in a window of its
+--- own when it has a border or a title.
 ---@class mochi.layout.box: mochi.layout.window,{}
----@field box "horizontal" | "vertical"
----@field id? number
+---@field box "horizontal" | "vertical" which way its children go
+---@field package id? number
 ---@field [number] mochi.layout.window | mochi.layout.box children
 
----@alias mochi.layout.widget mochi.layout.window | mochi.layout.box
+---@alias mochi.layout.widget mochi.layout.window | mochi.layout.box a window or a box of a layout
 
 ---@class mochi.layout.config
 ---@field show? boolean show the layout on creation (default: true)
@@ -37,8 +41,8 @@ M.meta = {
 ---@field layout mochi.layout.box layout definition
 ---@field fullscreen? boolean open in fullscreen
 ---@field hidden? string[] list of windows that will be excluded from the layout (but can be toggled)
----@field on_update? fun(layout: mochi.layout)
----@field on_update_pre? fun(layout: mochi.layout)
+---@field on_update? fun(layout: mochi.layout) after every time it lays the windows out
+---@field on_update_pre? fun(layout: mochi.layout) before every time it lays the windows out
 local defaults = {
 	layout = {
 		width = 0.6,
@@ -47,6 +51,8 @@ local defaults = {
 	},
 }
 
+--- Windows laid out in boxes: `Mochi.layout(opts)`. Each `win` in `layout`
+--- names one of `wins`.
 ---@param opts mochi.layout.config
 function M:new(opts)
 	self.opts = vim.tbl_extend("force", defaults, opts)
@@ -175,6 +181,8 @@ function M:new(opts)
 	end
 end
 
+--- Calls `cb` for every window and box in `layout`, or in `opts.box`, with
+--- the box around it. `wins = false` or `boxes = false` leaves those out.
 ---@param cb fun(widget: mochi.layout.widget, parent?: mochi.layout.box)
 ---@param opts? { wins?: boolean, boxes?: boolean, box?: mochi.layout.box }
 function M:each(cb, opts)
@@ -204,13 +212,15 @@ function M:needs_layout(win)
 	return w and w.layout ~= false and not self:is_hidden(win)
 end
 
---- Check if a window is hidden
+--- Whether the window by that name is left out of the layout: see `toggle`.
 ---@param win string
+---@return boolean
 function M:is_hidden(win)
-	return self.opts.hidden and vim.tbl_contains(self.opts.hidden, win)
+	return self.opts.hidden ~= nil and vim.tbl_contains(self.opts.hidden, win)
 end
 
---- Toggle a window
+--- Takes the window by that name out of the layout, or puts it back, and lays
+--- the rest out again. `enable` says which, the other of what it is by default.
 ---@param win string
 ---@param enable? boolean
 ---@param on_update? fun(enabled: boolean) called when the layout will be updated
@@ -498,7 +508,8 @@ function M:update_win(win, parent)
 	return dim
 end
 
---- Close the layout
+--- Closes the layout and the windows of its boxes, and its own windows
+--- unless `wins = false`, which go back to their own options.
 ---@param opts? { wins?: boolean }
 function M:close(opts)
 	if self.closed then
@@ -528,12 +539,12 @@ function M:close(opts)
 	end)
 end
 
---- Check if layout is valid (visible)
+--- Whether it is open.
 function M:valid()
 	return not self.closed and self.root:valid()
 end
 
---- Check if the window has been used in the layout
+--- Whether the window by that name has a place in the layout now.
 ---@param w string
 function M:is_enabled(w)
 	return not self:is_hidden(w) and (self.wins[w].enabled or self.wins[w].layout == false)
@@ -552,12 +563,14 @@ function M:set_hidden(hide)
 	end
 end
 
+--- Hides its windows without closing them, for `show` to bring back.
 function M:hide()
 	self.hiding = true
 	self:set_hidden(true)
 end
 
---- Show the layout
+--- Opens the layout, or brings it back after `hide`, laid out for the
+--- editor as it is now.
 function M:show()
 	-- Hidden windows are still open, so `valid` alone would leave them hidden.
 	if self:valid() and not self.hiding then
