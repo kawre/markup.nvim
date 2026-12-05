@@ -321,12 +321,16 @@ function M.shared_theme()
 	define()
 end
 
---- Defines an app's own groups from `palette`, after its name, and defines
+--- Defines an app's own groups from `palette`, as `Mochi<name>.<group>`, and defines
 --- them again when the colorscheme changes. The groups every UI shares are
 --- already there, as `Mochi` and a role; `theme` is for what an app adds:
 --- its accent, or groups of its own.
 ---
---- It defines the same roles after `name`, with the accent of `opts`:
+--- The groups are under mochi's prefix, so they do not touch another plugin's,
+--- and a dot keeps the name apart from the group, so no app name runs into a
+--- group of mochi or of another app: `Mochi.util.theme("Git")` defines
+--- `MochiGit.Title`, `MochiGit.Key`, and so on. It defines the same roles as
+--- the shared groups, with the accent of `opts`:
 ---
 --- - Text: `Title` (accent, bold), `Accent`, `Text`, `Strong` (bold),
 ---   `Muted`, `Faint`.
@@ -344,14 +348,17 @@ end
 --- Mochi.util.theme("Git", function(p)
 ---   return { Chip = { fg = p.text, bg = p.raised } }
 --- end, { accent = "Constant" })
---- m.inline(" main ", "GitChip")
+--- m.inline(" main ", "MochiGit.Chip")
 --- ```
----@param name string the app's name, put before every group name
+---@param name string the app's name, letters, digits and `_`: groups are `Mochi<name>.<group>`
 ---@param groups? fun(p: mochi.palette): table<string, vim.api.keyset.highlight>
 ---@param opts? mochi.palette.opts
 ---@return mochi.palette
 function M.theme(name, groups, opts)
-	assert(type(name) == "string" and name ~= "", "theme: the app's name is required")
+	assert(
+		type(name) == "string" and name:match("^[%w_]+$"),
+		"theme: the app's name is required, of letters, digits and `_`"
+	)
 	local function define()
 		local p = M.palette(opts)
 		local defs = roles(p)
@@ -359,7 +366,7 @@ function M.theme(name, groups, opts)
 			defs[group] = def
 		end
 		for group, def in pairs(defs) do
-			vim.api.nvim_set_hl(0, name .. group, def)
+			vim.api.nvim_set_hl(0, "Mochi" .. name .. "." .. group, def)
 		end
 		return p
 	end

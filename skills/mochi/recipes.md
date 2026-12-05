@@ -1044,15 +1044,15 @@ group you defined.
 ```lua
 local m = require("mochi")
 
--- `MyAccent`, `MyKey` and the other roles, plus a badge of its own.
-Mochi.util.theme("My", function(p)
+-- `MochiBuild.Accent`, `MochiBuild.Key` and the other roles, plus a badge.
+Mochi.util.theme("Build", function(p)
   return { Badge = { fg = p.base, bg = p.ok, bold = true } }
 end)
 
 local win = Mochi.window({ width = 30, height = 3, border = "rounded", enter = true })
 Mochi.view(win):render(m.block({
-  m.inline("Build ", "MyAccent"),
-  m.inline(" passing ", "MyBadge"),
+  m.inline("Build ", "MochiBuild.Accent"),
+  m.inline(" passing ", "MochiBuild.Badge"),
 }))
 ```
 

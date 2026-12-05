@@ -732,12 +732,16 @@ function mochi.util.theme(name: string, groups?: fun(p: mochi.palette):table<str
   -> mochi.palette
 ```
 
-Defines an app's own groups from `palette`, after its name, and defines
+Defines an app's own groups from `palette`, as `Mochi<name>.<group>`, and defines
 them again when the colorscheme changes. The groups every UI shares are
 already there, as `Mochi` and a role; `theme` is for what an app adds:
 its accent, or groups of its own.
 
-It defines the same roles after `name`, with the accent of `opts`:
+The groups are under mochi's prefix, so they do not touch another plugin's,
+and a dot keeps the name apart from the group, so no app name runs into a
+group of mochi or of another app: `Mochi.util.theme("Git")` defines
+`MochiGit.Title`, `MochiGit.Key`, and so on. It defines the same roles as
+the shared groups, with the accent of `opts`:
 
 - Text: `Title` (accent, bold), `Accent`, `Text`, `Strong` (bold),
   `Muted`, `Faint`.
@@ -755,7 +759,7 @@ again with the same name replaces what the last call defined.
 Mochi.util.theme("Git", function(p)
   return { Chip = { fg = p.text, bg = p.raised } }
 end, { accent = "Constant" })
-m.inline(" main ", "GitChip")
+m.inline(" main ", "MochiGit.Chip")
 ```
 
 ### mochi.util.throttle()

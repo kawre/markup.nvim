@@ -488,15 +488,15 @@ T["the colors follow the colorscheme, and come back after one clears them"] = fu
 			([[vim.api.nvim_get_hl(0, { name = %q, link = false }).fg]]):format(group)
 		)
 	end
-	eq(fg("MyAccent"), fg("Function"))
+	eq(fg("MochiBuild.Accent"), fg("Function"))
 	-- a colorscheme clears the groups of the user
 	child.lua([[vim.cmd("highlight clear")]])
-	eq(fg("MyAccent"), vim.NIL)
+	eq(fg("MochiBuild.Accent"), vim.NIL)
 	child.lua([[
 		vim.api.nvim_set_hl(0, "Function", { fg = 0xff0000 })
 		vim.api.nvim_exec_autocmds("ColorScheme", {})
 	]])
-	eq(fg("MyAccent"), 0xff0000)
+	eq(fg("MochiBuild.Accent"), 0xff0000)
 end
 
 return T

@@ -49,10 +49,11 @@ colorscheme, and every UI can use them without setting anything up. Do not
 mix colors by hand.
 
 An app that wants an accent of its own, or groups the roles do not cover,
-calls `Mochi.util.theme(name, groups?, { accent? })`: the same roles after its
-name (`GitTitle`, `GitKey`, ...), with its accent, plus the groups its function
-returns, from the same colors. Each app has its own, so apps never change each
-other's groups. `Mochi.util.palette()` gives the colors alone.
+calls `Mochi.util.theme(name, groups?, { accent? })`: the same roles as
+`Mochi<name>.<role>` (`MochiGit.Title`, `MochiGit.Key`, ...), with its accent,
+plus the groups its function returns, from the same colors. They are under
+mochi's prefix and apart from each other, so they never change a group of
+another plugin, of mochi or of another app. `Mochi.util.palette()` gives the colors alone.
 
 Use one accent. Two colors that both shout cancel each other out; the state
 colors are for states only, never for decoration.
