@@ -1,7 +1,7 @@
 ---@module 'mini.test'
 
 --- Property tests over random UIs. Each seed builds a random tree out of every
---- construct markup has, then writes random values to the signals it reads.
+--- construct mochi has, then writes random values to the signals it reads.
 --- After every write the patched buffer must be what a brand new view of the
 --- same signals draws: the same lines, highlights and number of engine nodes,
 --- with as many effects, memos and scopes alive, and unmounting must leave
@@ -33,15 +33,15 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 20, 60
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
+				m = require("mochi")
+				reactive = require("mochi.reactive")
 				F = dofile("tests/helpers/fuzz.lua")
 				F.capture()
-				Markup.animate.enabled = false
-				win = Markup.window({ position = "current", show = false, minimal = false })
+				Mochi.animate.enabled = false
+				win = Mochi.window({ position = "current", show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 			]])
 		end,
 		post_once = function()

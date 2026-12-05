@@ -1,13 +1,13 @@
 -- Loaded only by the browser-suite runner. Delay instrumentation until a test
 -- actually loads View, so module-loading tests run in the same environment.
-local dir = vim.env.MARKUP_BROWSER_DIR
+local dir = vim.env.MOCHI_BROWSER_DIR
 -- Where the suite runs from, as View loads only when a test first needs it,
 -- by when a test may have changed the directory, as the playground does.
 local root = vim.fn.getcwd()
 local log = dir .. "/" .. vim.fn.getpid() .. ".jsonl"
 local seen = {}
 local function record(frame)
-	frame.case = vim.env.MARKUP_BROWSER_CASE or "test setup"
+	frame.case = vim.env.MOCHI_BROWSER_CASE or "test setup"
 	local line = vim.json.encode(frame)
 	local key = vim.fn.sha256(line)
 	if not seen[key] then
@@ -16,8 +16,8 @@ local function record(frame)
 	end
 end
 
-package.preload["markup.view"] = function()
-	local View = dofile(root .. "/lua/markup/view/init.lua")
+package.preload["mochi.view"] = function()
+	local View = dofile(root .. "/lua/mochi/view/init.lua")
 	local ref = dofile(root .. "/tests/browser/reference.lua")
 	local new, apply, commit = View.new, View.apply, View.commit
 	local buffer_owner = setmetatable({}, { __mode = "v" })
@@ -33,7 +33,7 @@ package.preload["markup.view"] = function()
 				original(commands, id, name, value, ...)
 				if method == "set_border" then
 					local preset = type(name) == "table" and name
-						or require("markup.view.protocol").borders[name]
+						or require("mochi.view.protocol").borders[name]
 					name, value =
 						"border_sides",
 						preset and (value or preset.sides or { "top", "right", "bottom", "left" })

@@ -1,6 +1,6 @@
 -- Run from the repository root after make build.
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
-require("markup")
+require("mochi")
 
 local ref = dofile("tests/browser/reference.lua")
 
@@ -9,9 +9,8 @@ local shown = {}
 
 local function compare(case)
 	local browser_layout = ref.reference(case)
-	local win =
-		Markup.window({ width = case.width, height = 10, border = "none", backdrop = false })
-	local view = Markup.view(win)
+	local win = Mochi.window({ width = case.width, height = 10, border = "none", backdrop = false })
+	local view = Mochi.view(win)
 	assert(view:columns() == case.width, "Neovim viewport width differs from fixture")
 	view:render(case.tree)
 	local actual, tree = ref.snapshot(view.engine)

@@ -1,4 +1,4 @@
-# markup.nvim recipes
+# mochi.nvim recipes
 
 Patterns for the UIs people ask for most. Each code block is complete: it
 creates its own window and view, uses only highlight groups every colorscheme
@@ -6,7 +6,7 @@ has, and runs as it is with `:luafile` or `:lua`. Copy one and change it.
 
 The blocks are run by `tests/test_skill_examples.lua`, so they do what they
 say. The common patterns come first, and the ones with a trap, which cost time
-the first time, follow. For a whole app in one file, read `skills/markup-nvim/example.lua`.
+the first time, follow. For a whole app in one file, read `skills/mochi/example.lua`.
 
 Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · toast · live data from a timer · pages that slide ·
@@ -25,9 +25,9 @@ it. `hide_cursor` is for views that show their own selection, and
 `press_key = false` frees `<CR>` when you bind it yourself.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
-local win = Markup.window({
+local win = Mochi.window({
   position = "float",
   width = 0,
   height = 0,
@@ -36,7 +36,7 @@ local win = Markup.window({
   enter = true,
   backdrop = false,
 })
-local view = Markup.view(win, { hide_cursor = true, press_key = false })
+local view = Mochi.view(win, { hide_cursor = true, press_key = false })
 
 view:render(m.block({
   padding = { 1, 2 },
@@ -45,7 +45,7 @@ view:render(m.block({
 }))
 
 -- Closing a window does not stop its view: timers and `m.on_cleanup` callbacks
--- inside it would run on, and `view:unmount()` leaves it in `Markup.views`.
+-- inside it would run on, and `view:unmount()` leaves it in `Mochi.views`.
 -- Destroy the view first.
 win:map("n", "q", function()
   view:destroy()
@@ -63,7 +63,7 @@ There is no `title` prop on a bordered block: put the title in the first row.
 A function makes it a card you can use again.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local function Card(title, children)
   return m.block({
@@ -80,10 +80,10 @@ local function Card(title, children)
   })
 end
 
-local win = Markup.window({ width = 40, height = 8, border = "rounded", enter = true })
-Markup.view(win):render(m.block({
+local win = Mochi.window({ width = 40, height = 8, border = "rounded", enter = true })
+Mochi.view(win):render(m.block({
   Card("Projects", {
-    m.block("markup.nvim"),
+    m.block("mochi.nvim"),
     m.block("dotfiles"),
   }),
 }))
@@ -97,7 +97,7 @@ signal in its `style` function, so moving the selection restyles two rows and
 lays nothing out.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local List = m.component(function(props)
   local selected = m.signal(1)
@@ -127,8 +127,8 @@ local List = m.component(function(props)
   return m.block(rows)
 end)
 
-local win = Markup.window({ width = 30, height = 6, border = "rounded", enter = true })
-Markup.view(win, { hide_cursor = true }):render(List({
+local win = Mochi.window({ width = 30, height = 6, border = "rounded", enter = true })
+Mochi.view(win, { hide_cursor = true }):render(List({
   items = { "Files", "Git", "Docker" },
   on_select = function(item)
     vim.notify("open " .. item)
@@ -144,7 +144,7 @@ from it, and bind the keys yourself: there is no call that moves focus to an
 element.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local items = {
   { key = "f", label = "Files" },
@@ -173,8 +173,8 @@ for i, item in ipairs(items) do
   })
 end
 
-local win = Markup.window({ width = 44, height = 3, border = "rounded", enter = true })
-local view = Markup.view(win, { hide_cursor = true, press_key = false })
+local win = Mochi.window({ width = 44, height = 3, border = "rounded", enter = true })
+local view = Mochi.view(win, { hide_cursor = true, press_key = false })
 view:render(m.flex({ gap = 2, buttons }))
 
 for i, item in ipairs(items) do
@@ -201,7 +201,7 @@ never cleared by an older one, and `m.on_cleanup` stops the timer if the view
 closes while a toast is visible.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local App = m.component(function()
   local toast = m.signal(nil)
@@ -249,8 +249,8 @@ local App = m.component(function()
   })
 end)
 
-local win = Markup.window({ width = 40, height = 6, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+local view = Mochi.view(win)
 view:render(App())
 
 win:map("n", "q", function()
@@ -268,7 +268,7 @@ close with `view:destroy()` first, as the full-screen app does. Timers run
 outside the main loop, so wrap the callback in `vim.schedule_wrap`.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local Clock = m.component(function()
   local now = m.signal(os.date("%H:%M:%S"))
@@ -289,8 +289,8 @@ local Clock = m.component(function()
   return m.inline(now, "Number")
 end)
 
-local win = Markup.window({ width = 30, height = 3, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ width = 30, height = 3, border = "rounded", enter = true })
+local view = Mochi.view(win)
 view:render(m.block({
   m.inline("It is ", "Comment"),
   Clock(),
@@ -311,13 +311,13 @@ sizes each page to full window width (`view:columns()`), so put horizontal
 around `m.slide`.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local pages = { "Overview", "Details", "Settings" }
 local page = m.signal(1)
 
-local win = Markup.window({ width = 40, height = 6, border = "rounded", enter = true })
-Markup.view(win, { hide_cursor = true }):render(m.block({
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+Mochi.view(win, { hide_cursor = true }):render(m.block({
   m.slide(page, function(i)
     return m.block({
       padding = { 1, 2 },
@@ -346,10 +346,10 @@ outer flex item `min_width = 0` (or `overflow_x = "hidden"`) too so the card
 does not expand past the window.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
-local win = Markup.window({ width = 40, height = 3, border = "rounded", enter = true })
-Markup.view(win):render(m.flex({
+local win = Mochi.window({ width = 40, height = 3, border = "rounded", enter = true })
+Mochi.view(win):render(m.flex({
   gap = 1,
   m.inline("MKP-142", "Identifier"),
   m.block({
@@ -370,12 +370,12 @@ Markup.view(win):render(m.flex({
 `border_style` repaints the border in place without laying the box out again.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local lit = m.signal(false)
 
-local win = Markup.window({ width = 30, height = 5, enter = true })
-Markup.view(win):render(m.block({
+local win = Mochi.window({ width = 30, height = 5, enter = true })
+Mochi.view(win):render(m.block({
   border = "rounded",
   border_style = function()
     return lit() and "Title" or "FloatBorder"
@@ -395,10 +395,10 @@ A second window, with its own view, over the first. `dim` darkens everything
 under it. Close it from its own keys.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local function open_actions(name)
-  local pop = Markup.window({
+  local pop = Mochi.window({
     width = 32,
     height = 5,
     border = "rounded",
@@ -407,7 +407,7 @@ local function open_actions(name)
     enter = true,
     dim = 0.5,
   })
-  local view = Markup.view(pop, { snap = true })
+  local view = Mochi.view(pop, { snap = true })
 
   local function close()
     view:destroy()
@@ -451,7 +451,7 @@ signal, so it goes straight to a `value`. Create it inside `m.component` so the
 animation stops cleanly when the view is destroyed.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local Bar = m.component(function()
   local value = m.animated(0, { duration = 800, easing = "out_cubic" })
@@ -466,8 +466,8 @@ local Bar = m.component(function()
   })
 end)
 
-local win = Markup.window({ width = 40, height = 3, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ width = 40, height = 3, border = "rounded", enter = true })
+local view = Mochi.view(win)
 view:render(Bar())
 
 win:map("n", "q", function()
@@ -484,11 +484,11 @@ and a block is only as tall as its content, so give the root block the height
 of the window. `height = "full"` does not do this.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local HEIGHT = 12
-local win = Markup.window({ width = 50, height = HEIGHT, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ width = 50, height = HEIGHT, border = "rounded", enter = true })
+local view = Mochi.view(win)
 
 view:render(m.block({
   height = HEIGHT, -- as tall as the window; use vim.o.lines for a full-screen one
@@ -518,7 +518,7 @@ the mode and let `m.show` pick the layout: the state of the app lives outside
 both, so nothing is lost when it switches.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local full = m.signal(false)
 
@@ -547,8 +547,8 @@ local function Logs(count)
   })
 end
 
-local win = Markup.window({ width = 70, height = 12, border = "rounded", enter = true })
-Markup.view(win):render(m.show(full, Logs(8), m.flex({ gap = 1, Files(), Logs(3) })))
+local win = Mochi.window({ width = 70, height = 12, border = "rounded", enter = true })
+Mochi.view(win):render(m.show(full, Logs(8), m.flex({ gap = 1, Files(), Logs(3) })))
 
 win:map("n", "f", function()
   full(not full())
@@ -564,12 +564,12 @@ parent frees `<CR>` with `press_key = false`, since a view presses with it by
 default.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local status = m.signal("running")
 
-local win = Markup.window({ width = 40, height = 5, border = "rounded", enter = true })
-local view = Markup.view(win, { press_key = false })
+local win = Mochi.window({ width = 40, height = 5, border = "rounded", enter = true })
+local view = Mochi.view(win, { press_key = false })
 view:render(m.block({
   padding = { 0, 1 },
   m.block({ m.inline("api is "), m.inline(status, "String") }),
@@ -577,7 +577,7 @@ view:render(m.block({
 }))
 
 local function open_actions()
-  local pop = Markup.window({
+  local pop = Mochi.window({
     width = 28,
     height = 3,
     border = "rounded",
@@ -585,7 +585,7 @@ local function open_actions()
     enter = true,
     dim = 0.5,
   })
-  local pview = Markup.view(pop, { snap = true, hide_cursor = true })
+  local pview = Mochi.view(pop, { snap = true, hide_cursor = true })
 
   local function close()
     pview:destroy()
@@ -627,7 +627,7 @@ moving the cursor restyles two rows and lays nothing out. A selection is only
 an anchor and the cursor: the range is whatever is between them.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local lines = {
   "local function take(now)",
@@ -686,8 +686,8 @@ for i, text in ipairs(lines) do
   })
 end
 
-local win = Markup.window({ width = 60, height = 14, border = "rounded", enter = true })
-Markup.view(win, { hide_cursor = true }):render(m.block(rows))
+local win = Mochi.window({ width = 60, height = 14, border = "rounded", enter = true })
+Mochi.view(win, { hide_cursor = true }):render(m.block(rows))
 
 win:map("n", "j", function()
   cursor(math.min(#lines, cursor() + 1))
@@ -716,7 +716,7 @@ animate something every few milliseconds inside a normal layout. Give it
 the view.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local tick = m.signal(0)
 
@@ -748,8 +748,8 @@ local Wave = m.component(function()
   })
 end)
 
-local win = Markup.window({ width = 30, height = 7, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ width = 30, height = 7, border = "rounded", enter = true })
+local view = Mochi.view(win)
 view:render(m.block({
   padding = { 0, 1 },
   m.block("Syncing", "Title"),
@@ -772,7 +772,7 @@ changes, which is what you want for output that is replaced as a whole. Kill
 the job when the view goes.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 -- Use { "git", "status", "--short" }, { "docker", "ps" } or any command.
 local CMD = { "printf", "first\nsecond\nthird\n" }
@@ -816,8 +816,8 @@ local Output = m.component(function()
   })
 end)
 
-local win = Markup.window({ width = 40, height = 6, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+local view = Mochi.view(win)
 view:render(m.block({ padding = { 0, 1 }, m.block("Output", "Title"), Output() }))
 
 win:map("n", "r", refresh)
@@ -835,7 +835,7 @@ the row's height, so nothing jumps as the rows arrive. `m.animated` moves a
 number towards what you write to it.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local ITEMS = { "Projects", "Pull requests", "Today" }
 
@@ -849,8 +849,8 @@ for i, item in ipairs(ITEMS) do
   end, m.block(item), m.block(" "))
 end
 
-local win = Markup.window({ width = 36, height = 7, border = "rounded", enter = true })
-Markup.view(win):render(m.block({
+local win = Mochi.window({ width = 36, height = 7, border = "rounded", enter = true })
+Mochi.view(win):render(m.block({
   padding = { 0, 1 },
   m.block({
     m.inline(function()
@@ -878,7 +878,7 @@ follows it. A new colorscheme clears every highlight group you defined, so
 define them again on the `ColorScheme` event.
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 --- An attribute, such as `fg`, of a highlight group, after links.
 local function color(group, attr)
@@ -896,8 +896,8 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   callback = define,
 })
 
-local win = Markup.window({ width = 30, height = 3, border = "rounded", enter = true })
-Markup.view(win):render(m.block({
+local win = Mochi.window({ width = 30, height = 3, border = "rounded", enter = true })
+Mochi.view(win):render(m.block({
   m.inline("Build ", "MyAccent"),
   m.inline(" passing ", "MyBadge"),
 }))
@@ -907,7 +907,7 @@ Markup.view(win):render(m.block({
 
 You cannot see the screen, but every view draws into a Neovim buffer: set a
 realistic terminal size, render, `flush`, and print every open view in
-`Markup.views` line by line along with overflow checks and `view:highlights()`.
+`Mochi.views` line by line along with overflow checks and `view:highlights()`.
 Then feed real keys with `nvim_feedkeys` and inspect again to verify state
 changes, popups and cleanup.
 
@@ -916,15 +916,15 @@ Run it against the user's Neovim config with
 `-u NONE --cmd 'set rtp+=.'` inside the plugin's own folder).
 
 ```lua
-local m = require("markup")
-local reactive = require("markup.reactive")
+local m = require("mochi")
+local reactive = require("mochi.reactive")
 
 vim.o.columns, vim.o.lines = 100, 30
 
 local count = m.signal(0)
 
-local win = Markup.window({ position = "float", width = 30, height = 5, border = "rounded", enter = true })
-local view = Markup.view(win)
+local win = Mochi.window({ position = "float", width = 30, height = 5, border = "rounded", enter = true })
+local view = Mochi.view(win)
 view:render(m.block({
   padding = { 0, 1 },
   m.block({ m.inline("count: ", "Title"), m.inline(count, "Number") }),
@@ -943,7 +943,7 @@ end)
 local function inspect(label)
   reactive.flush()
   print("=== " .. label .. " ===")
-  for v in pairs(Markup.views) do
+  for v in pairs(Mochi.views) do
     local w, buf = v.win.win, v.win.buf
     if w and vim.api.nvim_win_is_valid(w) then
       local cols, rows = vim.api.nvim_win_get_width(w), vim.api.nvim_win_get_height(w)
@@ -975,5 +975,5 @@ inspect("after +++")
 
 A mistake in a prop, such as an invalid `display` value, stops
 `view:render` with an error and a traceback, so a script that reaches the dump
-has rendered cleanly. `:checkhealth markup` checks whether the engine loads,
-and `:MarkupInspect` opens the live element-tree inspector inside Neovim.
+has rendered cleanly. `:checkhealth mochi` checks whether the engine loads,
+and `:MochiInspect` opens the live element-tree inspector inside Neovim.

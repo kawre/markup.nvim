@@ -10,14 +10,14 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 15, 60
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				animate = Markup.animate
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				animate = Mochi.animate
 				animate.manual = true
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 				function lines()
 					return vim.tbl_map(function(line)
 						return (line:gsub("%s+$", ""))
@@ -496,7 +496,7 @@ end
 T["colors"]["half block edges follow an animated highlight"] = function()
 	run([[
 		vim.api.nvim_set_hl(0, "Target", { bg = "#ffffff" })
-		hl = require("markup.view.hl")
+		hl = require("mochi.view.hl")
 		name = animate.highlight({ bg = 0x000000 }, { bg = 0xffffff }, { duration = 100, link = "Target" })
 		edge = hl.edge(name)
 		animate.tick(100)
@@ -831,7 +831,7 @@ T["slide"]["returns the cursor to where it was"] = function()
 		page = m.signal("home")
 		rows = {}
 		for i = 1, 5 do rows[i] = m.block({ on_press = function() end, "row " .. i }) end
-		view = Markup.view(win, { snap = true })
+		view = Mochi.view(win, { snap = true })
 		view:render(m.slide(page, function(key)
 			return key == "home" and m.block(rows) or m.block({ on_press = function() end, "next" })
 		end, { duration = 100 }))
@@ -947,7 +947,7 @@ T["loader"] = new_set()
 
 T["loader"]["every frame of every loader is one cell"] = function()
 	run([[
-		components = require("markup.view.components")
+		components = require("mochi.view.components")
 		wide = {}
 		for name, loader in pairs(components.loaders) do
 			for _, frame in ipairs(loader.frames) do
@@ -960,18 +960,18 @@ end
 
 T["loader"]["names in the loader_name type are the loaders there are"] = function()
 	-- The type is what completion offers for `name`, so it lists every loader.
-	local source = table.concat(vim.fn.readfile("lua/markup/view/components.lua"), "\n")
-	local alias = source:match("%-%-%-@alias markup%.view%.loader_name\n(.-)\n\n")
+	local source = table.concat(vim.fn.readfile("lua/mochi/view/components.lua"), "\n")
+	local alias = source:match("%-%-%-@alias mochi%.view%.loader_name\n(.-)\n\n")
 	local names = {}
 	for name in alias:gmatch("%-%-%-| \"([%w_]+)\"") do
 		names[#names + 1] = name
 	end
-	eq(names, child.lua_get([[require("markup.view.components").loader_names()]]))
+	eq(names, child.lua_get([[require("mochi.view.components").loader_names()]]))
 end
 
 T["loader"]["the snake keeps its length all the way round"] = function()
 	run([[
-		frames = require("markup.view.components").loaders.snake.frames
+		frames = require("mochi.view.components").loaders.snake.frames
 		counts = {}
 		for i, frame in ipairs(frames) do
 			local n, dots = vim.fn.char2nr(frame) - 0x2800, 0
@@ -1007,7 +1007,7 @@ end
 
 T["loader"]["pick keeps to the loaders asked for"] = function()
 	run([[
-		components = require("markup.view.components")
+		components = require("mochi.view.components")
 		nerd = components.loader_names({ nerd_font = true, width = 1 })
 		plain = components.loader_names({ nerd_font = false })
 		named = components.loader_names({ names = { "moon", "bloom", "dots" }, nerd_font = true })
@@ -1026,8 +1026,8 @@ end
 T["loader"]["draws at random only from what pick allows"] = function()
 	run([[
 		nerd = {}
-		for _, name in ipairs(require("markup.view.components").loader_names({ nerd_font = true })) do
-			for _, frame in ipairs(require("markup.view.components").loaders[name].frames) do
+		for _, name in ipairs(require("mochi.view.components").loader_names({ nerd_font = true })) do
+			for _, frame in ipairs(require("mochi.view.components").loaders[name].frames) do
 				nerd[frame] = true
 			end
 		end
@@ -1093,7 +1093,7 @@ end
 T["loader"]["every frame of a loader differs from the next"] = function()
 	run([[
 		repeats = {}
-		for name, loader in pairs(require("markup.view.components").loaders) do
+		for name, loader in pairs(require("mochi.view.components").loaders) do
 			local frames = loader.frames
 			for i, frame in ipairs(frames) do
 				if frame == frames[i % #frames + 1] then repeats[#repeats + 1] = name .. " " .. i end
@@ -1124,7 +1124,7 @@ T["loader"]["spinner is still a name for it"] = function()
 	run([[
 		view:render(m.spinner({ name = "dots" }))
 		reactive.flush()
-		components = require("markup.view.components")
+		components = require("mochi.view.components")
 	]])
 	eq(get("lines()"), { "⠋" })
 	eq(get("components.spinners == components.loaders"), true)
@@ -1134,7 +1134,7 @@ end
 T["progress"] = new_set()
 
 T["progress"]["has eighths of a cell of precision"] = function()
-	run([[components = require("markup.view.components")]])
+	run([[components = require("mochi.view.components")]])
 	eq(get("components.bar(0, 4)"), "")
 	eq(get("components.bar(1, 4)"), "████")
 	eq(get("components.bar(0.5, 4)"), "██")

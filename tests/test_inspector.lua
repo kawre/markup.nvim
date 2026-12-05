@@ -10,13 +10,13 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 40, 120
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				tree = Markup.devkit.tree()
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				tree = Mochi.devkit.tree()
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 
 				function open()
 					inspector = tree.toggle(view)
@@ -195,7 +195,7 @@ end
 
 T["layout"]["keeps its width next to other bottom splits"] = function()
 	run([[
-		other = Markup.window({ relative = "win", win = win.win, position = "bottom", enter = false })
+		other = Mochi.window({ relative = "win", win = win.win, position = "bottom", enter = false })
 		view:render(m.block("a"))
 		open()
 		vim.wait(50)
@@ -288,8 +288,8 @@ end
 
 T["stats"]["counts running animations"] = function()
 	run([[
-		Markup.animate.manual = true
-		Markup.animate.enabled = true
+		Mochi.animate.manual = true
+		Mochi.animate.enabled = true
 		value = m.animated(0, { duration = 500 })
 		view:render(m.block({ function() return tostring(value()) end }))
 		value(10)
@@ -380,11 +380,11 @@ T["layout"]["recolors after a colorscheme change"] = function()
 	run([[
 		view:render(m.block("a"))
 		open()
-		vim.api.nvim_set_hl(0, "MarkupInspectorBarGood", {})
+		vim.api.nvim_set_hl(0, "MochiInspectorBarGood", {})
 		vim.api.nvim_exec_autocmds("ColorScheme", {})
 	]])
 	eq(
-		child.lua_get("next(vim.api.nvim_get_hl(0, { name = 'MarkupInspectorBarGood' })) ~= nil"),
+		child.lua_get("next(vim.api.nvim_get_hl(0, { name = 'MochiInspectorBarGood' })) ~= nil"),
 		true
 	)
 end
@@ -601,7 +601,7 @@ T["box"]["the mark covers the whole box, past the end of its lines"] = function(
 	run([[
 		vim.o.termguicolors = true
 		vim.api.nvim_set_hl(0, "Normal", { fg = "#cdd6f4", bg = "#1e1e2e" })
-		require("markup.devkit.tree")
+		require("mochi.devkit.tree")
 		view:render(m.block({ m.block({ width = 20, "ab" }), m.block("below") }))
 		open()
 	]])
@@ -712,7 +712,7 @@ T["marking can be off from the start"] = function()
 		inspector:follow_cursor()
 	]])
 	eq(child.lua_get("#inspector:target_marks()"), 0)
-	eq(child.lua_get("Markup.config.user.logging"), true)
+	eq(child.lua_get("Mochi.config.user.logging"), true)
 end
 
 T["options"] = new_set()
@@ -790,16 +790,16 @@ T["options"]["a slider sets the frame rate"] = function()
 		vim.api.nvim_win_set_cursor(inspector.options_win.win, { option_row("Max fps"), 2 })
 		vim.cmd("doautocmd CursorMoved")
 		reactive.flush()
-		before = Markup.animate.fps
+		before = Mochi.animate.fps
 		vim.cmd("normal l")
 		reactive.flush()
-		up = Markup.animate.fps
+		up = Mochi.animate.fps
 		for _ = 1, 10 do vim.cmd("normal l") end
 		reactive.flush()
-		top = Markup.animate.fps
+		top = Mochi.animate.fps
 		top_line = vim.api.nvim_buf_get_lines(inspector.options_win.buf, option_row("Max fps") - 1, option_row("Max fps"), false)[1]
 		for _ = 1, 20 do vim.cmd("normal h") end
-		bottom = Markup.animate.fps
+		bottom = Mochi.animate.fps
 	]])
 	eq(child.lua_get("before"), 60)
 	eq(child.lua_get("up"), 75)
@@ -820,9 +820,9 @@ T["options"]["the slider stops at the configured rate"] = function()
 		vim.cmd("doautocmd CursorMoved")
 		reactive.flush()
 		vim.cmd("normal h")
-		lower = Markup.animate.fps
+		lower = Mochi.animate.fps
 		vim.cmd("normal l")
-		back = Markup.animate.fps
+		back = Mochi.animate.fps
 	]])
 	eq(child.lua_get("line"):find("200", 1, true) ~= nil, true)
 	eq(child.lua_get("lower"), 180)
@@ -832,9 +832,9 @@ end
 T["options"]["variable rate turns vrr off everywhere"] = function()
 	open_options()
 	run([[press("Variable rate")]])
-	eq(child.lua_get("Markup.animate.vrr"), false)
+	eq(child.lua_get("Mochi.animate.vrr"), false)
 	run([[press("Variable rate")]])
-	eq(child.lua_get("Markup.animate.vrr"), true)
+	eq(child.lua_get("Mochi.animate.vrr"), true)
 end
 
 T["options"]["defaults come from setup"] = function()
@@ -975,7 +975,7 @@ T["does nothing while closed"] = function()
 		reactive.flush()
 		vim.wait(150)
 	]])
-	eq(child.lua_get([[#vim.api.nvim_get_autocmds({ pattern = "MarkupViewCommit" .. win.id })]]), 0)
+	eq(child.lua_get([[#vim.api.nvim_get_autocmds({ pattern = "MochiViewCommit" .. win.id })]]), 0)
 end
 
 T["refreshes are throttled"] = function()
@@ -1001,13 +1001,13 @@ end
 T["the command toggles the inspector"] = function()
 	run([[
 		view:render(m.block("hello"))
-		require("markup").setup({})
-		vim.cmd("Markup inspect")
+		require("mochi").setup({})
+		vim.cmd("Mochi inspect")
 		reactive.flush()
 	]])
 	eq(child.lua_get("tree.get(view) ~= nil"), true)
 
-	run([[vim.cmd("Markup inspect")]])
+	run([[vim.cmd("Mochi inspect")]])
 	eq(child.lua_get("tree.get(view) == nil"), true)
 end
 
@@ -1036,7 +1036,7 @@ end
 T["stress test"] = new_set({
 	hooks = {
 		pre_case = function()
-			if vim.env.MARKUP_COVERAGE then
+			if vim.env.MOCHI_COVERAGE then
 				MiniTest.skip("hangs under coverage on CI")
 			end
 		end,
@@ -1047,10 +1047,10 @@ T["stress test"]["runs with the inspector open and closes with q"] = function()
 	run([[
 		errors = {}
 		vim.notify = function(message) errors[#errors + 1] = message end
-		stress = Markup.playground.stress_test()
+		stress = Mochi.playground.stress_test()
 		vim.wait(800, function() return false end, 20)
 		stress_inspector = tree.get(stress)
-		uncapped = Markup.animate.fps == math.huge
+		uncapped = Mochi.animate.fps == math.huge
 		frames = #stress_inspector.samples
 		vim.cmd("normal +")
 		vim.wait(300, function() return false end, 20)
@@ -1060,22 +1060,22 @@ T["stress test"]["runs with the inspector open and closes with q"] = function()
 	]])
 	eq(child.lua_get("errors"), {})
 	eq(child.lua_get("frames") > 5, true)
-	eq(child.lua_get("Markup.animate.fps"), 60)
+	eq(child.lua_get("Mochi.animate.fps"), 60)
 	eq(child.lua_get("tabs"), 2)
 	eq(child.lua_get("uncapped"), true)
 	eq(child.lua_get("#vim.api.nvim_list_tabpages()"), 1)
 	eq(child.lua_get("tree.get(stress) == nil"), true)
-	eq(child.lua_get("type(require('markup.cmd').commands.playground.stress_test[1])"), "function")
+	eq(child.lua_get("type(require('mochi.cmd').commands.playground.stress_test[1])"), "function")
 end
 
 T["stress test"]["gives the frame rate back however its tab closes"] = function()
 	run([[
-		Markup.playground.stress_test()
+		Mochi.playground.stress_test()
 		vim.wait(100, function() return false end, 10)
 		vim.cmd("tabclose")
 		vim.wait(50, function() return false end, 10)
 	]])
-	eq(child.lua_get("Markup.animate.fps"), 60)
+	eq(child.lua_get("Mochi.animate.fps"), 60)
 end
 
 T["stress test"]["settings"] = new_set()
@@ -1084,7 +1084,7 @@ local function open_stress(preset)
 	run(([[
 		errors = {}
 		vim.notify = function(message) errors[#errors + 1] = message end
-		stress_module = require("markup.devkit.stress")
+		stress_module = require("mochi.devkit.stress")
 		stress = stress_module.open({ preset = %q })
 		vim.wait(300, function() return false end, 10)
 		function stress_lines()
@@ -1206,7 +1206,7 @@ end
 
 T["stress test"]["a timer keeps one turn waiting at most"] = function()
 	run([[
-		stress_module = require("markup.devkit.stress")
+		stress_module = require("mochi.devkit.stress")
 		-- Turns are kept rather than run, as when the main loop is too busy
 		-- to get to them.
 		waiting = {}
@@ -1240,8 +1240,8 @@ T["stress test"]["manual"] = new_set()
 
 T["stress test"]["manual"]["stands still until it is advanced"] = function()
 	run([[
-		Markup.animate.manual = true
-		stress_module = require("markup.devkit.stress")
+		Mochi.animate.manual = true
+		stress_module = require("mochi.devkit.stress")
 		stress_module.manual = true
 		stress = stress_module.open({ preset = "medium", inspector = false })
 		reactive.flush()
@@ -1255,7 +1255,7 @@ T["stress test"]["manual"]["stands still until it is advanced"] = function()
 		stress_module.advance(500)
 		reactive.flush()
 		moved = lines() ~= before
-		inspector = Markup.devkit.tree().get(stress) ~= nil
+		inspector = Mochi.devkit.tree().get(stress) ~= nil
 	]])
 	eq(child.lua_get("still"), true)
 	eq(child.lua_get("moved"), true)
@@ -1264,8 +1264,8 @@ end
 
 T["stress test"]["manual"]["does the same work every run"] = function()
 	run([[
-		Markup.animate.manual = true
-		stress_module = require("markup.devkit.stress")
+		Mochi.animate.manual = true
+		stress_module = require("mochi.devkit.stress")
 		stress_module.manual = true
 		local function work()
 			math.randomseed(1)

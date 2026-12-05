@@ -3,8 +3,8 @@
 local new_set = MiniTest.new_set
 local eq = MiniTest.expect.equality
 
-require("markup")
-local r = require("markup.reactive")
+require("mochi")
+local r = require("mochi.reactive")
 
 local T = new_set()
 

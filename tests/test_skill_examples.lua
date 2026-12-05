@@ -65,8 +65,8 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 30, 100
 			child.lua([[
-				require("markup")
-				reactive = require("markup.reactive")
+				require("mochi")
+				reactive = require("mochi.reactive")
 
 				function screen_text()
 					reactive.flush()
@@ -82,7 +82,7 @@ local T = new_set({
 				function marked(group)
 					reactive.flush()
 					local out = {}
-					for view in pairs(Markup.views) do
+					for view in pairs(Mochi.views) do
 						local buf = view.win.buf
 						for _, mark in ipairs(view:highlights()) do
 							if mark[4].hl_group == group then
@@ -118,7 +118,7 @@ local T = new_set({
 				function view_lines()
 					reactive.flush()
 					local out
-					for view in pairs(Markup.views) do
+					for view in pairs(Mochi.views) do
 						out = vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)
 					end
 					return out
@@ -200,7 +200,7 @@ T["a toast shows and clears itself, an older one does not clear a newer, and q c
 	eq(child.lua_get("screen_text()"):find("Saved", 1, true) == nil, true)
 	-- closing while a toast is active leaves no open views or leaked timers
 	child.type_keys("s", "q")
-	eq(child.lua_get("next(Markup.views) == nil"), true)
+	eq(child.lua_get("next(Mochi.views) == nil"), true)
 	eq(child.lua_get("timers()"), 0)
 end
 
@@ -240,10 +240,10 @@ end
 
 T["nowrap text in a row pushes the rest out unless its box is hidden"] = function()
 	child.lua([[
-		local m = require("markup")
-		local win = Markup.window({ width = 30, height = 3, enter = true })
+		local m = require("mochi")
+		local win = Mochi.window({ width = 30, height = 3, enter = true })
 		local long = ("x"):rep(60)
-		Markup.view(win):render(m.block({
+		Mochi.view(win):render(m.block({
 			m.flex({ m.block({ long, white_space = "nowrap", grow = 1, basis = 0 }), m.inline("[R]") }),
 			m.flex({
 				m.block({ long, white_space = "nowrap", grow = 1, basis = 0, overflow_x = "hidden" }),
@@ -260,11 +260,11 @@ end
 
 T["a keyed row reads its item in a function, or it keeps what it was made with"] = function()
 	child.lua([[
-		local m = require("markup")
-		local win = Markup.window({ width = 30, height = 4, enter = true })
+		local m = require("mochi")
+		local win = Mochi.window({ width = 30, height = 4, enter = true })
 		local items = m.signal({ { id = 1, name = "a" } })
 		local key = function(item) return item.id end
-		Markup.view(win):render(m.block({
+		Mochi.view(win):render(m.block({
 			m.each(items, function(item) return m.block("once " .. item().name) end, { key = key }),
 			m.each(items, function(item)
 				return m.block(function() return "reads " .. item().name end)
@@ -279,7 +279,7 @@ end
 
 T["a full-screen window fills the editor width and height"] = function()
 	child.lua([[
-		Markup.window({ position = "float", width = 0, height = 0, border = "none", enter = true })
+		Mochi.window({ position = "float", width = 0, height = 0, border = "none", enter = true })
 		w, h = vim.api.nvim_win_get_width(0), vim.api.nvim_win_get_height(0)
 		cols, lines, cmdh = vim.o.columns, vim.o.lines, vim.o.cmdheight
 	]])
@@ -310,7 +310,7 @@ T["example.lua runs, follows j, opens its actions and cleans up on q"] = functio
 	eq(child.lua_get("screen_text()"):find("GET", 1, true) ~= nil, true)
 	eq(child.lua_get("timers() >= 1"), true)
 	child.type_keys("q")
-	eq(child.lua_get("next(Markup.views) == nil"), true)
+	eq(child.lua_get("next(Mochi.views) == nil"), true)
 	eq(child.lua_get("timers()"), 0)
 end
 
@@ -335,9 +335,9 @@ T["the footer is on the last row of the window, and height = full does not put i
 	child.o.lines, child.o.columns = 30, 100
 	child.lua([[
 		function view_lines()
-			require("markup.reactive").flush()
+			require("mochi.reactive").flush()
 			local out
-			for view in pairs(Markup.views) do
+			for view in pairs(Mochi.views) do
 				out = vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)
 			end
 			return out
@@ -365,15 +365,15 @@ end
 
 T["a popup answers into its parent, and leaves no view behind"] = function()
 	run(recipe("A popup that changes its parent"))
-	eq(child.lua_get("vim.tbl_count(Markup.views)"), 1)
+	eq(child.lua_get("vim.tbl_count(Mochi.views)"), 1)
 	child.type_keys("<CR>")
-	eq(child.lua_get("vim.tbl_count(Markup.views)"), 2)
+	eq(child.lua_get("vim.tbl_count(Mochi.views)"), 2)
 	eq(child.lua_get("screen_text()"):find("Restart", 1, true) ~= nil, true)
 	child.type_keys("s")
 	local text = child.lua_get("screen_text()")
 	eq(text:find("api is stopped", 1, true) ~= nil, true)
 	eq(text:find("Restart", 1, true) == nil, true)
-	eq(child.lua_get("vim.tbl_count(Markup.views)"), 1)
+	eq(child.lua_get("vim.tbl_count(Mochi.views)"), 1)
 end
 
 T["the cursor moves a line, v starts a range, c puts a note under its end"] = function()

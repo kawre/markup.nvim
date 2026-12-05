@@ -7,7 +7,7 @@
 --
 -- Keys: j / k hunk (a line in fullscreen), y accept, n reject, u undo, A accept
 -- all, <Tab> next file, f fullscreen, v select lines, c comment, <CR> apply.
-local m = require("markup")
+local m = require("mochi")
 local T = require("demos.theme")
 local ic = T.ic
 
@@ -178,7 +178,7 @@ local function highlights()
 	set("RBtnRej", { fg = c.crust, bg = c.red, bold = true })
 	set("RBtnApply", { fg = c.crust, bg = c.mauve, bold = true })
 	set("RBtnOff", { fg = c.subtext, bg = c.surface0, bold = true })
-	set("RRange", { bg = "#2f4a73" })
+	set("RRange", { bg = "#5a3445" })
 	set("RCursor", { bg = c.surface1 })
 	set("RPop", { fg = c.text, bg = c.mantle })
 	set("RPopBorder", { fg = c.mauve, bg = c.mantle })
@@ -920,7 +920,7 @@ function M.open()
 		for k = lo, math.min(hi, lo + 3) do
 			preview[#preview + 1] = { rows[k].sign, rows[k].text }
 		end
-		local pop = Markup.window({
+		local pop = Mochi.window({
 			position = "float",
 			relative = "editor",
 			width = 76,
@@ -934,10 +934,10 @@ function M.open()
 			minimal = true,
 			dim = 0.5,
 			wo = {
-				winhighlight = "NormalFloat:RPop,MarkupNormal:RPop,FloatBorder:RPopBorder,FloatTitle:RPopTitle",
+				winhighlight = "NormalFloat:RPop,MochiNormal:RPop,FloatBorder:RPopBorder,FloatTitle:RPopTitle",
 			},
 		})
-		local pview = Markup.view(pop, { hide_cursor = true, press_key = false })
+		local pview = Mochi.view(pop, { hide_cursor = true, press_key = false })
 		local closed = false
 		local function close()
 			if closed then

@@ -5,7 +5,7 @@
 --
 -- Keys: j / k select, <CR> actions, r restart, s stop, f logs fullscreen,
 -- <Esc> leave it; in the popup j / k, <CR> or the action's letter, q close.
-local m = require("markup")
+local m = require("mochi")
 local T = require("demos.theme")
 local ic = T.ic
 
@@ -105,9 +105,9 @@ local function setup_highlights()
 	set("DLvlWARN", { fg = c.crust, bg = c.yellow, bold = true })
 	set("DLvlERROR", { fg = c.crust, bg = c.red, bold = true })
 	set("DSel", { bg = c.surface1 })
-	set("DBorderSky", { fg = "#3e6a80", bg = c.base })
-	set("DBorderGreen", { fg = "#3f6b4a", bg = c.base })
-	set("DBorderPeach", { fg = "#7a5a45", bg = c.base })
+	set("DBorderSky", { fg = "#47666b", bg = c.base })
+	set("DBorderGreen", { fg = "#55663f", bg = c.base })
+	set("DBorderPeach", { fg = "#7a5643", bg = c.base })
 	set("DPopBorder", { fg = c.mauve, bg = c.mantle })
 	set("DPopTitle", { fg = c.crust, bg = c.mauve, bold = true })
 	set("DPop", { fg = c.text, bg = c.mantle })
@@ -598,7 +598,7 @@ function M.open(opts)
 	function A.actions()
 		local c = containers[sel()]
 		local pick = m.signal(1)
-		local pop = Markup.window({
+		local pop = Mochi.window({
 			position = "float",
 			relative = "editor",
 			width = 44,
@@ -612,10 +612,10 @@ function M.open(opts)
 			minimal = true,
 			dim = 0.45,
 			wo = {
-				winhighlight = "NormalFloat:DPop,MarkupNormal:DPop,FloatBorder:DPopBorder,FloatTitle:DPopTitle",
+				winhighlight = "NormalFloat:DPop,MochiNormal:DPop,FloatBorder:DPopBorder,FloatTitle:DPopTitle",
 			},
 		})
-		local pview = Markup.view(pop, { hide_cursor = true, press_key = false })
+		local pview = Mochi.view(pop, { hide_cursor = true, press_key = false })
 		local rows = {}
 		for k, a in ipairs(ACTIONS) do
 			local on = function()

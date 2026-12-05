@@ -26,12 +26,12 @@ local T = new_set({
 				{ parsers }
 			)
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 				function lines()
 					local result = vim.api.nvim_buf_get_lines(win.buf, 0, -1, false)
 					return vim.tbl_map(function(line)
@@ -72,7 +72,7 @@ end
 T["highlight()"] = new_set()
 
 T["highlight()"]["splits text into runs by capture"] = function()
-	eq(child.lua_get([[require("markup.view.components").highlight("local x = 1", "lua")]]), {
+	eq(child.lua_get([[require("mochi.view.components").highlight("local x = 1", "lua")]]), {
 		{ "local", "@keyword.lua" },
 		{ " " },
 		{ "x", "@variable.lua" },
@@ -85,14 +85,14 @@ end
 
 T["highlight()"]["is one run with no parser for the language"] = function()
 	eq(
-		child.lua_get([[require("markup.view.components").highlight("a b", "no_such_lang")]]),
+		child.lua_get([[require("mochi.view.components").highlight("a b", "no_such_lang")]]),
 		{ { "a b" } }
 	)
 end
 
 T["highlight()"]["takes a filetype"] = function()
 	child.lua([[vim.treesitter.language.register("lua", "my_lua_ft")]])
-	eq(child.lua_get([[require("markup.view.components").highlight("return nil", "my_lua_ft")]]), {
+	eq(child.lua_get([[require("mochi.view.components").highlight("return nil", "my_lua_ft")]]), {
 		{ "return", "@keyword.return.lua" },
 		{ " " },
 		{ "nil", "@constant.builtin.lua" },
@@ -101,13 +101,13 @@ end
 
 T["highlight()"]["colors injected languages"] = function()
 	local runs =
-		child.lua_get([[require("markup.view.components").highlight("lua print(1)", "vim")]])
+		child.lua_get([[require("mochi.view.components").highlight("lua print(1)", "vim")]])
 	eq(runs[1], { "lua", "@keyword.vim" })
 	eq(runs[3], { "print", "@function.builtin.lua" })
 end
 
 T["highlight()"]["keeps empty text"] = function()
-	eq(child.lua_get([[require("markup.view.components").highlight("", "lua")]]), {})
+	eq(child.lua_get([[require("mochi.view.components").highlight("", "lua")]]), {})
 end
 
 T["code"] = new_set()
@@ -153,7 +153,7 @@ T["code"]["is under the code style, or the one given"] = function()
 	run([[view:render(m.block(m.code({ lang = "lua", "x" })))]])
 	eq(
 		child.lua_get([[vim.api.nvim_get_hl(0, { name = view:highlights()[1][4].hl_group }).link]]),
-		"MarkupCode"
+		"MochiCode"
 	)
 
 	run([[view:render(m.block(m.code({ lang = "lua", "x" }, "Title")))]])

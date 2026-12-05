@@ -4,7 +4,7 @@
 --
 -- Keys: h / l column, j / k issue, m / b move right / left, a assign to me,
 -- c comment, w log work, o open in browser, <Esc> / q close.
-local m = require("markup")
+local m = require("mochi")
 local T = require("demos.theme")
 local ic = T.ic
 
@@ -155,7 +155,7 @@ function M.open(issues)
 		return list[math.min(row(), #list)]
 	end
 
-	local win = Markup.window({
+	local win = Mochi.window({
 		position = "float",
 		relative = "editor",
 		width = 120,
@@ -167,10 +167,10 @@ function M.open(issues)
 		minimal = true,
 		dim = 0.5,
 		wo = {
-			winhighlight = "NormalFloat:JBoard,MarkupNormal:JBoard,FloatBorder:JBorder,FloatTitle:JTitle",
+			winhighlight = "NormalFloat:JBoard,MochiNormal:JBoard,FloatBorder:JBorder,FloatTitle:JTitle",
 		},
 	})
-	local view = Markup.view(win, { hide_cursor = true, press_key = false })
+	local view = Mochi.view(win, { hide_cursor = true, press_key = false })
 
 	local function Card(issue)
 		local function lit()

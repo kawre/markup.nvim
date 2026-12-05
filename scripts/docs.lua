@@ -4,9 +4,9 @@
 --
 --   llms.txt              where everything is, for agents
 --   docs/api/*.md         the Lua API by topic, from the LuaCATS annotations
---   doc/markup.txt        the same as Vim help, for `:help markup`
+--   doc/mochi.txt        the same as Vim help, for `:help mochi`
 --   docs/engine.md        the engine, from the `//!` and `///` comments in Rust
---   skills/markup-nvim/   an Agent Skill, the format Claude, Codex and others
+--   skills/mochi/   an Agent Skill, the format Claude, Codex and others
 --                         read: SKILL.md from scripts/skill.md, and
 --                         docs/api/*.md as reference/, and the breaking
 --                         changes of CHANGELOG.md as reference/migration.md
@@ -67,7 +67,7 @@ end
 local function export_lua()
 	local out = vim.fn.tempname()
 	vim.fn.mkdir(out, "p")
-	-- Types as written, `markup.justify` rather than its values, and every value
+	-- Types as written, `mochi.justify` rather than its values, and every value
 	-- of an enum rather than the first few.
 	local config = out .. "/luarc.json"
 	write(config, vim.json.encode({ ["hover.enumsLimit"] = 1000, ["hover.expandAlias"] = false }))
@@ -90,7 +90,7 @@ local function export_lua()
 	return doc
 end
 
---- Whether a name is for markup.nvim's users rather than its insides.
+--- Whether a name is for mochi.nvim's users rather than its insides.
 local function public(name)
 	return not name:match("^_") and not name:match("%._")
 end
@@ -154,7 +154,7 @@ local function alias_source(file, line)
 	return table.concat(union, "\n"), ""
 end
 
---- Classes and aliases of lua/markup, each with what it documents.
+--- Classes and aliases of lua/mochi, each with what it documents.
 ---@return docs.class[]
 local function lua_classes()
 	local classes = {}
@@ -164,8 +164,8 @@ local function lua_classes()
 		if
 			entry.type == "type"
 			and file
-			and file:match("^markup/")
-			and (entry.name == "Markup" or entry.name:match("^markup"))
+			and file:match("^mochi/")
+			and (entry.name == "Mochi" or entry.name:match("^mochi"))
 			and public(entry.name)
 		then
 			local class = {
@@ -201,7 +201,7 @@ local function lua_classes()
 						or (is_fn and "function")
 						or "field"
 					local signature = is_fn and extends.view or field.view or "any"
-					-- "(method) markup.view:render(...)" reads as a signature without the tag.
+					-- "(method) mochi.view:render(...)" reads as a signature without the tag.
 					signature = signature:gsub("^%((%w+)%)%s*", "")
 					table.insert(class.members, {
 						name = name,
@@ -254,83 +254,83 @@ local TOPICS = {
 	{
 		file = "elements",
 		title = "Elements and props",
-		about = "require(\"markup\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.",
+		about = "require(\"mochi\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.",
 		match = {
-			"^markup$",
-			"^markup%.factory",
-			"^markup%.node",
-			"^markup%.element",
-			"^markup%.align$",
-			"^markup%.border$",
-			"^markup%.edges$",
-			"^markup%.justify$",
-			"^markup%.length$",
-			"^markup%.track$",
+			"^mochi$",
+			"^mochi%.factory",
+			"^mochi%.node",
+			"^mochi%.element",
+			"^mochi%.align$",
+			"^mochi%.border$",
+			"^mochi%.edges$",
+			"^mochi%.justify$",
+			"^mochi%.length$",
+			"^mochi%.track$",
 		},
 	},
 	{
 		file = "reactive",
 		title = "Reactivity",
 		about = "Signals, memos, effects, owners and scopes: what makes a view update.",
-		match = { "^markup%.reactive" },
+		match = { "^mochi%.reactive" },
 	},
 	{
 		file = "window",
 		title = "Windows",
-		about = "`Markup.window`: floats and splits, their options, backdrop and dimming, keys and events.",
-		match = { "^markup%.window" },
+		about = "`Mochi.window`: floats and splits, their options, backdrop and dimming, keys and events.",
+		match = { "^mochi%.window" },
 	},
 	{
 		file = "animate",
 		title = "Animation",
-		about = "`Markup.animate`: animated values, frames, the clock and easings.",
-		match = { "^markup%.animat", "^markup%.easing" },
+		about = "`Mochi.animate`: animated values, frames, the clock and easings.",
+		match = { "^mochi%.animat", "^mochi%.easing" },
 	},
 	{
 		file = "picker",
 		title = "Picker",
-		about = "`Markup.picker`: a fuzzy picker in a popup.",
-		match = { "^markup%.picker" },
+		about = "`Mochi.picker`: a fuzzy picker in a popup.",
+		match = { "^mochi%.picker" },
 	},
 	{
 		file = "image",
 		title = "Images",
 		about = "Images in views, and the backends that draw them.",
-		match = { "^markup%.image" },
+		match = { "^mochi%.image" },
 	},
 	{
 		file = "layout",
 		title = "Window layouts",
-		about = "`Markup.layout`: windows arranged in boxes.",
-		match = { "^markup%.layout" },
+		about = "`Mochi.layout`: windows arranged in boxes.",
+		match = { "^mochi%.layout" },
 	},
 	{
 		file = "devkit",
 		title = "Devkit",
-		about = "Tools for working on markup.nvim: the inspector, the stress test and the playground.",
-		match = { "^markup%.devkit", "^markup%.playground" },
+		about = "Tools for working on mochi.nvim: the inspector, the stress test and the playground.",
+		match = { "^mochi%.devkit", "^mochi%.playground" },
 	},
 	{
 		file = "internals",
 		title = "Internals",
-		about = "What the view, the engine and the object system use inside. Plugins built on markup.nvim do not need these.",
+		about = "What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.",
 		match = {
-			"^markup%.core",
-			"^markup%.view%.protocol",
-			"^markup%.view%.mount",
-			"^markup%.view%.commands",
-			"^markup%.view%.stats",
-			"^markup%.view%.hl",
-			"^markup%.object",
-			"^markup%.singleton",
-			"^markup%.global$",
+			"^mochi%.core",
+			"^mochi%.view%.protocol",
+			"^mochi%.view%.mount",
+			"^mochi%.view%.commands",
+			"^mochi%.view%.stats",
+			"^mochi%.view%.hl",
+			"^mochi%.object",
+			"^mochi%.singleton",
+			"^mochi%.global$",
 		},
 	},
 	{
 		file = "view",
 		title = "Views and components",
-		about = "`Markup.view`: drawing elements in a window, pressing, components, loaders and progress bars.",
-		match = { "^markup%.view" },
+		about = "`Mochi.view`: drawing elements in a window, pressing, components, loaders and progress bars.",
+		match = { "^mochi%.view" },
 	},
 	{
 		file = "misc",
@@ -420,7 +420,7 @@ local function lua_markdown(classes)
 	local index = {
 		"<!-- " .. GENERATED .. " -->",
 		"",
-		"# markup.nvim Lua API",
+		"# mochi.nvim Lua API",
 		"",
 		"One file per topic. Every class with its fields and functions, the full",
 		"signatures and types, from the LuaCATS annotations in `lua/`.",
@@ -501,15 +501,15 @@ local function help_text(text, indent)
 end
 
 local function vimdoc(classes)
-	used_tags = { ["markup.txt"] = true }
+	used_tags = { ["mochi.txt"] = true }
 	local rule = string.rep("=", WIDTH)
 	local out = {
-		tagged("*markup.txt*  Reactive user interfaces inside Neovim", "markup.nvim"),
+		tagged("*mochi.txt*  Reactive user interfaces inside Neovim", "mochi.nvim"),
 		"",
 		GENERATED,
 		"",
 		rule,
-		tagged("CONTENTS", "markup-contents"),
+		tagged("CONTENTS", "mochi-contents"),
 		"",
 	}
 	for _, class in ipairs(classes) do
@@ -587,7 +587,7 @@ local function rust_file(path)
 end
 
 local function rust_markdown()
-	local base = "lua/markup/core"
+	local base = "lua/mochi/core"
 	local files = {}
 	for name, kind in vim.fs.dir(base, { depth = math.huge }) do
 		if kind == "file" and name:match("%.rs$") then
@@ -604,9 +604,9 @@ local function rust_markdown()
 	local out = {
 		"<!-- " .. GENERATED .. " -->",
 		"",
-		"# markup.nvim engine",
+		"# mochi.nvim engine",
 		"",
-		"The native half of markup.nvim, in Rust: the node tree, layout, paint and",
+		"The native half of mochi.nvim, in Rust: the node tree, layout, paint and",
 		"the diff that becomes buffer patches. For working on the engine; plugins",
 		"use it through the Lua API in [api/](api/README.md).",
 	}
@@ -630,12 +630,12 @@ end
 
 --- One skill for every agent: they read the same format, and publishing puts
 --- it where each one looks.
---- The version of markup.nvim, as lua/markup/config.lua has it. release-please
+--- The version of mochi.nvim, as lua/mochi/config.lua has it. release-please
 --- keeps it there, in Cargo.toml and in the lines of the output marked
 --- `x-release-please-version`, so a release has the right one everywhere.
 local function version()
-	local found = read(root .. "/lua/markup/config.lua"):match("version = \"([^\"]+)\"")
-	assert(found, "no version in lua/markup/config.lua")
+	local found = read(root .. "/lua/mochi/config.lua"):match("version = \"([^\"]+)\"")
+	assert(found, "no version in lua/mochi/config.lua")
 	return found
 end
 
@@ -650,7 +650,7 @@ local function migration()
 		"",
 		"# Migrating between versions",
 		"",
-		"The breaking changes of each release of markup.nvim, from CHANGELOG.md.",
+		"The breaking changes of each release of mochi.nvim, from CHANGELOG.md.",
 		"Releases without any are left out.",
 	}
 	local release, breaking = nil, false
@@ -677,7 +677,7 @@ local function migration()
 end
 
 local function skills(api)
-	local dir = root .. "/skills/markup-nvim"
+	local dir = root .. "/skills/mochi"
 	vim.fn.delete(dir, "rf")
 	local template = read(root .. "/scripts/skill.md")
 	write(dir .. "/SKILL.md", (template:gsub("{{version}}", version())))
@@ -696,7 +696,7 @@ local function skills(api)
 end
 
 local LLMS = [[
-# markup.nvim
+# mochi.nvim
 
 > A Neovim plugin for building reactive user interfaces: elements with
 > CSS-like props, laid out by an engine in Rust and drawn into a buffer, and
@@ -708,9 +708,9 @@ Start with the skill, then the topic of the API you need.
 
 ## Guide
 
-- [skills/markup-nvim/SKILL.md](skills/markup-nvim/SKILL.md): how to build UIs with markup.nvim, with examples and pitfalls
+- [skills/mochi/SKILL.md](skills/mochi/SKILL.md): how to build UIs with mochi.nvim, with examples and pitfalls
 - [docs/recipes.md](docs/recipes.md): complete, tested patterns, from the common ones to the ones with a trap
-- [skills/markup-nvim/example.lua](skills/markup-nvim/example.lua): a whole app in one file
+- [skills/mochi/example.lua](skills/mochi/example.lua): a whole app in one file
 
 ## API
 
@@ -718,7 +718,7 @@ Start with the skill, then the topic of the API you need.
 
 ## Engine
 
-- [docs/engine.md](docs/engine.md): the Rust engine, for working on markup.nvim itself
+- [docs/engine.md](docs/engine.md): the Rust engine, for working on mochi.nvim itself
 ]]
 
 local function llms(api)
@@ -740,7 +740,7 @@ vim.fn.delete(root .. "/docs/api", "rf")
 for name, text in pairs(api) do
 	write(root .. "/docs/api/" .. name, text)
 end
-write(root .. "/doc/markup.txt", vimdoc(classes))
+write(root .. "/doc/mochi.txt", vimdoc(classes))
 write(root .. "/docs/engine.md", rust_markdown())
 write(root .. "/llms.txt", llms(api))
 skills(api)

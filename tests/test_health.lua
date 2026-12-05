@@ -9,7 +9,7 @@ local T = new_set({
 		pre_case = function()
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.lua([[
-				require("markup")
+				require("mochi")
 				reports = {}
 				local function report(kind)
 					return function(msg) reports[#reports + 1] = kind .. " " .. msg end
@@ -24,8 +24,8 @@ local T = new_set({
 })
 
 T["says the engine has the version of the plugin"] = function()
-	child.lua([[require("markup.health").check()]])
-	local version = child.lua_get("require('markup.config').version")
+	child.lua([[require("mochi.health").check()]])
+	local version = child.lua_get("require('mochi.config').version")
 	eq(
 		vim.tbl_contains(
 			child.lua_get("reports"),
@@ -37,8 +37,8 @@ end
 
 T["warns of an engine from another version"] = function()
 	child.lua([[
-		require("markup.core").version = "0.0.0"
-		require("markup.health").check()
+		require("mochi.core").version = "0.0.0"
+		require("mochi.health").check()
 	]])
 	local warned = vim.tbl_filter(function(line)
 		return line:find("^warn Engine version 0.0.0") ~= nil
@@ -47,7 +47,7 @@ T["warns of an engine from another version"] = function()
 end
 
 T["the plugin, Cargo.toml and the Claude Code plugin have the same version"] = function()
-	local version = child.lua_get("require('markup.config').version")
+	local version = child.lua_get("require('mochi.config').version")
 	local cargo =
 		table.concat(vim.fn.readfile("Cargo.toml"), "\n"):match("\nversion = \"([^\"]+)\"")
 	eq(cargo, version)

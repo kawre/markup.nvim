@@ -1,4 +1,4 @@
--- Gets the engine for markup.nvim. lazy.nvim runs this file on install and on
+-- Gets the engine for mochi.nvim. lazy.nvim runs this file on install and on
 -- update; other plugin managers can run `nvim -l build.lua` in the plugin's
 -- directory.
 --
@@ -8,7 +8,7 @@
 -- another version may not speak the same protocol as the Lua here.
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
-local REPO = "kawre/markup.nvim"
+local REPO = "kawre/mochi.nvim"
 
 local function say(msg)
 	if coroutine.running() then
@@ -24,11 +24,11 @@ local function run(cmd)
 end
 
 local function version()
-	local file = assert(io.open(root .. "/lua/markup/config.lua"))
+	local file = assert(io.open(root .. "/lua/mochi/config.lua"))
 	local text = file:read("*a")
 	file:close()
 	local found = text:match("version = \"([^\"]+)\"")
-	assert(found, "no version in lua/markup/config.lua")
+	assert(found, "no version in lua/mochi/config.lua")
 	return found
 end
 
@@ -42,13 +42,13 @@ local function platform()
 		or (arch:match("x86_64") or arch:match("amd64")) and "x86_64"
 		or nil
 	if os:match("windows") then
-		return arch and ("markup_core-windows-%s.dll"):format(arch), "markup_core.dll"
+		return arch and ("mochi_core-windows-%s.dll"):format(arch), "mochi_core.dll"
 	elseif os == "darwin" then
-		return arch and ("markup_core-macos-%s.dylib"):format(arch), "libmarkup_core.dylib"
+		return arch and ("mochi_core-macos-%s.dylib"):format(arch), "libmochi_core.dylib"
 	elseif os == "linux" then
-		return arch and ("markup_core-linux-%s.so"):format(arch), "libmarkup_core.so"
+		return arch and ("mochi_core-linux-%s.so"):format(arch), "libmochi_core.so"
 	end
-	return nil, "libmarkup_core.so"
+	return nil, "libmochi_core.so"
 end
 
 --- The SHA-256 of a file, with whatever the system has for it.
@@ -119,7 +119,7 @@ end
 local built, out = build()
 if not built then
 	error(
-		("markup.nvim: no engine. Download: %s. Build: %s. Install Rust, or use a release (`version = \"*\"` with lazy.nvim)."):format(
+		("mochi.nvim: no engine. Download: %s. Build: %s. Install Rust, or use a release (`version = \"*\"` with lazy.nvim)."):format(
 			why,
 			out
 		)

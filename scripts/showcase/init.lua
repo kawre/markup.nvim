@@ -1,6 +1,6 @@
--- Neovim config for the recordings: markup.nvim from this repository and the
+-- Neovim config for the recordings: mochi.nvim from this repository and the
 -- showcase TUIs in `demos/`, with nothing around them.
-vim.opt.rtp:prepend(vim.env.MARKUP_REPO)
+vim.opt.rtp:prepend(vim.env.MOCHI_REPO)
 package.path = vim.env.SHOWCASE_DIR .. "/?.lua;" .. package.path
 -- Tree-sitter parsers and queries for `m.code`, from the usual install
 -- places, for Neovim builds that ship without them.
@@ -19,4 +19,4 @@ vim.o.shortmess = vim.o.shortmess .. "IF"
 vim.o.number = true
 vim.o.signcolumn = "yes"
 vim.o.fillchars = "eob: "
-require("markup")
+require("mochi")

@@ -4,8 +4,9 @@
 --
 -- Keys: the letter on a button focuses it, h / l / <Tab> move the focus,
 -- <CR> opens the focused one.
-local m = require("markup")
+local m = require("mochi")
 local T = require("demos.theme")
+local Mascot = require("demos.mascot")
 local ic = T.ic
 
 local M = {}
@@ -40,7 +41,7 @@ local AGENTS = {
 -- Demo data; `M.projects()` reads real repositories when `real` is set.
 local PROJECTS = {
 	{
-		name = "markup.nvim",
+		name = "mochi.nvim",
 		branch = "master",
 		dirty = 3,
 		ahead = 1,
@@ -141,10 +142,11 @@ local function heat_levels(weeks, seed)
 	return cells
 end
 
--- The logo's colors: a looped gradient that flows along the letters, and a
--- shine that sweeps across them now and then.
+-- The logo's colors: a looped gradient that flows along the letters, sakura,
+-- cream and matcha like hanami dango, and a shine that sweeps across them now
+-- and then.
 local LOGO_STOPS =
-	{ 0x89b4fa, 0x74c7ec, 0x89dceb, 0x94e2d5, 0xa6e3a1, 0x94e2d5, 0x89dceb, 0x74c7ec }
+	{ 0xf29bb7, 0xf7b9cb, 0xf8dcd2, 0xf3e7dc, 0xc9d9a6, 0xaecb8a, 0xc9d9a6, 0xf8dcd2 }
 local LOGO_STEPS = 32
 
 local function logo_highlights()
@@ -160,19 +162,48 @@ local function logo_highlights()
 		end
 		vim.api.nvim_set_hl(0, "XLogo" .. i, { fg = color })
 	end
-	vim.api.nvim_set_hl(0, "XLogoShine", { fg = 0xffffff, bold = true })
-	vim.api.nvim_set_hl(0, "XLogoGlow", { fg = 0xd5f5ff })
+	vim.api.nvim_set_hl(0, "XLogoShine", { fg = 0xfffaf5, bold = true })
+	vim.api.nvim_set_hl(0, "XLogoGlow", { fg = 0xffe0ea })
 end
 
 -- Sparkles around the logo: position, and an offset into the twinkle.
 local SPARKLES = {
-	{ 2, 1, 0 },
-	{ 6, 4, 11 },
-	{ 1, 5, 23 },
-	{ 63, 0, 7 },
-	{ 67, 3, 17 },
-	{ 64, 5, 29 },
+	{ 17, 0, 0 },
+	{ 18, 4, 23 },
+	{ 73, 0, 7 },
+	{ 77, 3, 17 },
+	{ 74, 5, 29 },
 }
+
+-- The mascot, two pixels to a cell: a half block in the top pixel's color over
+-- the bottom one's, with a highlight for each pair of colors.
+local function mascot_cell(frame, x, y)
+	local top = frame[2 * y + 1]:sub(x + 1, x + 1)
+	local bot = frame[2 * y + 2]:sub(x + 1, x + 1)
+	if top == "." and bot == "." then
+		return
+	end
+	local function color(k)
+		return k == "." and T.c.base or Mascot.palette[k]
+	end
+	local name = "XMascot_" .. (top == "." and "_" or top) .. (bot == "." and "_" or bot)
+	if vim.fn.hlexists(name) == 0 then
+		vim.api.nvim_set_hl(0, name, { fg = color(top), bg = color(bot) })
+	end
+	return "▀", name
+end
+
+--- Which frame the mascot shows at tick `t`: a hop every two seconds, and a
+--- blink now and then.
+local function mascot_frame(t)
+	if t % 40 < 3 then
+		return Mascot.frames.squash
+	end
+	if t % 70 >= 66 then
+		return Mascot.frames.blink
+	end
+	return Mascot.frames.idle
+end
 local TWINKLE = { "·", "✧", "✦", "✧", "·" }
 
 --- The logo, drawn on a canvas: redrawing it every tick lays nothing out.
@@ -190,7 +221,7 @@ local function Header(shown)
 	for i, line in ipairs(HEADER) do
 		rows[i] = vim.fn.split(line, "\\zs")
 	end
-	local width, left = 70, 10 -- the letters start 10 cells in, room for sparkles
+	local width, left = 80, 22 -- the mascot, then the letters 22 cells in
 
 	return m.flex({
 		justify = "center",
@@ -201,6 +232,17 @@ local function Header(shown)
 				local t = phase()
 				local cycle = t % 64
 				local band = cycle < 24 and (cycle / 24 * (#rows[1] + 16) - 8) or -100
+				local frame = mascot_frame(t)
+				for y = 0, #HEADER - 1 do
+					if shown() > y then
+						for x = 0, 15 do
+							local ch, hl = mascot_cell(frame, x, y)
+							if ch then
+								ctx:set(2 + x, y, ch, hl)
+							end
+						end
+					end
+				end
 				for y, chars in ipairs(rows) do
 					if shown() >= y then
 						for k, ch in ipairs(chars) do

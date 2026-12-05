@@ -6,7 +6,7 @@
 # SHOWCASE_CLAUDE_CWD (default ~/projects/nvim) must be a folder Claude Code
 # trusts: an empty one will do. Claude Code loads this repository as a plugin
 # from SHOWCASE_PLUGIN_DIR (default: the repository), so the skill is typed as
-# /markup-nvim:build.
+# /mochi:build.
 # The prompts are only typed into Claude Code, never sent.
 set -euo pipefail
 cd "$(dirname "$0")"

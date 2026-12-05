@@ -1,7 +1,7 @@
 ---@module 'mini.test'
----@module 'markup'
+---@module 'mochi'
 
-local markup = require("markup")
+local mochi = require("mochi")
 local new_set = MiniTest.new_set
 local expect, eq = MiniTest.expect, MiniTest.expect.equality
 
@@ -14,8 +14,8 @@ T["factory"]["primitive"] = new_set({
 })
 
 T["factory"]["primitive"]["creates element with single value"] = function(text)
-	local e = markup.block(text)
-	local e2 = markup.block({ children = text })
+	local e = mochi.block(text)
+	local e2 = mochi.block({ children = text })
 
 	eq(e, e2)
 	eq(e.props.children, text)
@@ -23,8 +23,8 @@ T["factory"]["primitive"]["creates element with single value"] = function(text)
 end
 
 T["factory"]["primitive"]["creates element with values array"] = function(text)
-	local e = markup.block({ text, text })
-	local e2 = markup.block({ children = { text, text } })
+	local e = mochi.block({ text, text })
+	local e2 = mochi.block({ children = { text, text } })
 
 	eq(e, e2)
 	eq(e.props.children, { text, text })
@@ -32,15 +32,15 @@ T["factory"]["primitive"]["creates element with values array"] = function(text)
 end
 
 T["factory"]["primitive"]["nested"] = new_set({
-	parametrize = { { markup.inline }, { markup.block } },
+	parametrize = { { mochi.inline }, { mochi.block } },
 })
 
 T["factory"]["primitive"]["nested"]["creates element with single element"] = function(
 	param,
 	element
 )
-	local e = markup.block(element(param))
-	local e2 = markup.block({ children = element(param) })
+	local e = mochi.block(element(param))
+	local e2 = mochi.block({ children = element(param) })
 
 	eq(e, e2)
 	eq(e.props.children.props.children, param) ---@diagnostic disable-line: undefined-field
@@ -51,8 +51,8 @@ T["factory"]["primitive"]["nested"]["creates element with multiple nested elemen
 	param,
 	element
 )
-	local e = markup.block({ element(param), element(param) })
-	local e2 = markup.block({ children = { element(param), element(param) } })
+	local e = mochi.block({ element(param), element(param) })
+	local e2 = mochi.block({ children = { element(param), element(param) } })
 
 	eq(e, e2)
 	local children = vim.tbl_map(function(v)

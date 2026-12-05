@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the test files at once on every core, and shows how far they are as
-# they run. Under LuaCov when MARKUP_COVERAGE is set.
+# they run. Under LuaCov when MOCHI_COVERAGE is set.
 #
 #   [##########..........]  362/727 cases  50%  0:41  test_view 120/200, test_fuzz 31/70
 #
@@ -23,7 +23,7 @@ if [[ ${1:-} == --one ]]; then
 	file=$2 limit=$3
 	shift 3
 	log=$logs/$(basename "$file").log
-	if MARKUP_TEST_TRACE=1 timeout "$limit" \
+	if MOCHI_TEST_TRACE=1 timeout "$limit" \
 		"$@" -c "lua MiniTest.run_file(\"$file\")" >"$log" 2>&1; then
 		echo ok >"$log.status"
 	else

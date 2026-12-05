@@ -1,13 +1,13 @@
 [package]
-name = "markup"
+name = "mochi"
 version = "0.9.0"
 edition = "2024"
 license = "Apache-2.0"
 autoexamples = false
 
 [lib]
-path = "lua/markup/core/lib.rs"
-name = "markup_core"
+path = "lua/mochi/core/lib.rs"
+name = "mochi_core"
 crate-type = ["rlib", "cdylib"]
 
 [profile.dev]

@@ -2,61 +2,61 @@
 
 # Picker
 
-`Markup.picker`: a fuzzy picker in a popup.
+`Mochi.picker`: a fuzzy picker in a popup.
 
-## markup.picker
+## mochi.picker
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
-### markup.picker.filter()
+### mochi.picker.filter()
 
 ```lua
-function markup.picker.filter(items: markup.picker.item[], query: string)
-  -> { item: markup.picker.item, positions: integer[] }[]
+function mochi.picker.filter(items: mochi.picker.item[], query: string)
+  -> { item: mochi.picker.item, positions: integer[] }[]
 ```
 
 Items matching a query, best first, with the positions that matched.
 
-### markup.picker.highlight()
+### mochi.picker.highlight()
 
 ```lua
-function markup.picker.highlight(label: string, positions?: integer[])
-  -> markup.picker.span[]
+function mochi.picker.highlight(label: string, positions?: integer[])
+  -> mochi.picker.span[]
 ```
 
 Splits a label into runs, marking the characters a query matched.
 
-### markup.picker.new()
+### mochi.picker.new()
 
 ```lua
-function markup.picker.new(opts: markup.picker.core_opts)
-  -> markup.picker.instance
+function mochi.picker.new(opts: mochi.picker.core_opts)
+  -> mochi.picker.instance
 ```
 
 A picker that draws into windows it is given, with `attach_input` and
-`attach_list`, and `own` for any others that belong to it. `Markup.picker`
+`attach_list`, and `own` for any others that belong to it. `Mochi.picker`
 makes the windows for you.
 
-### markup.picker.open()
+### mochi.picker.open()
 
 ```lua
-function markup.picker.open(opts: markup.picker.opts)
-  -> markup.picker.instance
+function mochi.picker.open(opts: mochi.picker.opts)
+  -> mochi.picker.instance
 ```
 
-### markup.picker.row()
+### mochi.picker.row()
 
 ```lua
-function markup.picker.row(entry: markup.picker.entry, ctx: markup.picker.row_context)
-  -> markup.element
+function mochi.picker.row(entry: mochi.picker.entry, ctx: mochi.picker.row_context)
+  -> mochi.element
 ```
 
-A row of a `markup.picker.item`: its prefix, the label with what matched
+A row of a `mochi.picker.item`: its prefix, the label with what matched
 lit, and its suffix at the end.
 
-## markup.picker.core_opts
+## mochi.picker.core_opts
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
@@ -65,27 +65,27 @@ Fields:
 - `close_on_select`: `boolean?` - close once something is picked, true by default
 - `empty`: `string?` - shown when nothing matches
 - `esc`: `("close"|"normal")?` - what <Esc> does while typing, "normal" by default
-- `filter`: `fun(items: any[], query: string):markup.picker.entry[]?` - matches, best first, fuzzy by `label` by default; signals it reads filter again when they change
+- `filter`: `fun(items: any[], query: string):mochi.picker.entry[]?` - matches, best first, fuzzy by `label` by default; signals it reads filter again when they change
 - `items`: `any[]|fun():any[]` - read in an effect, so a signal can change them
-- `keys`: `table<string, markup.picker.key>?` - more keys, or `false` to take one away; normal mode unless `mode` says otherwise
+- `keys`: `table<string, mochi.picker.key>?` - more keys, or `false` to take one away; normal mode unless `mode` says otherwise
 - `on_close`: `fun()?` - when it closes without anything picked
-- `on_focus_input`: `fun(picker: markup.picker.instance)?` - how to start typing, for an input that is not always there
-- `on_input_leave`: `fun(picker: markup.picker.instance)?` - when typing ends, however it ends: for an input that only shows while typing
+- `on_focus_input`: `fun(picker: mochi.picker.instance)?` - how to start typing, for an input that is not always there
+- `on_input_leave`: `fun(picker: mochi.picker.instance)?` - when typing ends, however it ends: for an input that only shows while typing
 - `on_select`: `fun(value: any, item: any)` - with the item's `value`, or the item when it has none
-- `render`: `(markup.picker.render)?`
+- `render`: `(mochi.picker.render)?`
 
-## markup.picker.entry
+## mochi.picker.entry
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
 - `item`: `any` - an item, as `items` has it
 - `positions`: `integer[]?` - characters of its label that matched, from zero
 
-## markup.picker.found
+## mochi.picker.found
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
@@ -93,24 +93,24 @@ Fields:
 - `items`: `any[]` - the items it searched
 - `query`: `string`
 
-## markup.picker.instance
+## mochi.picker.instance
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
-- `close`: `fun(self?: markup.picker.instance)` - closes it, as `picker.close()` or `picker:close()`
-- `filtered`: `fun():markup.picker.entry[]` - what matches now
+- `close`: `fun(self?: mochi.picker.instance)` - closes it, as `picker.close()` or `picker:close()`
+- `filtered`: `fun():mochi.picker.entry[]` - what matches now
 - `offset`: `fun(value?: integer):integer` - rows scrolled past
 - `rows`: `fun(value?: integer):integer` - rows the list shows
 - `selected`: `fun(value?: integer):integer` - the row selected, from one
-- `view`: `markup.view` - The list shows where the selection is by itself, so its cursor is hidden.
+- `view`: `mochi.view` - The list shows where the selection is by itself, so its cursor is hidden.
 - `width`: `fun(value?: integer):integer` - cells the list has
 
-### markup.picker.instance:align()
+### mochi.picker.instance:align()
 
 ```lua
-markup.picker.instance:align(where: "bottom"|"middle"|"top")
+mochi.picker.instance:align(where: "bottom"|"middle"|"top")
 ```
 
 Puts the selection at the top, middle or bottom of the list.
@@ -122,26 +122,26 @@ where:
    | "bottom"
 ```
 
-### markup.picker.instance:attach_input()
+### mochi.picker.instance:attach_input()
 
 ```lua
-markup.picker.instance:attach_input(buf: integer, win?: integer)
+mochi.picker.instance:attach_input(buf: integer, win?: integer)
 ```
 
 Types into `buf`, shown in `win`: the query follows its first line.
 
-### markup.picker.instance:attach_list()
+### mochi.picker.instance:attach_list()
 
 ```lua
-markup.picker.instance:attach_list(win: markup.window)
+mochi.picker.instance:attach_list(win: mochi.window)
 ```
 
-Draws the list into `win`, a `markup.window`.
+Draws the list into `win`, a `mochi.window`.
 
-### markup.picker.instance:bind()
+### mochi.picker.instance:bind()
 
 ```lua
-markup.picker.instance:bind(buf: integer, kind: "input"|"list"|"other")
+mochi.picker.instance:bind(buf: integer, kind: "input"|"list"|"other")
 ```
 
 Puts the picker's keys on `buf`, for `kind` of window.
@@ -153,36 +153,36 @@ kind:
    | "other"
 ```
 
-### markup.picker.instance:confirm()
+### mochi.picker.instance:confirm()
 
 ```lua
-markup.picker.instance:confirm()
+mochi.picker.instance:confirm()
 ```
 
 Picks the selected entry, and closes.
 
-### markup.picker.instance:current()
+### mochi.picker.instance:current()
 
 ```lua
-markup.picker.instance:current()
-  -> (markup.picker.entry)?
+mochi.picker.instance:current()
+  -> (mochi.picker.entry)?
 ```
 
 The entry selected, if anything matches.
 
-### markup.picker.instance:detach_input()
+### mochi.picker.instance:detach_input()
 
 ```lua
-markup.picker.instance:detach_input()
+mochi.picker.instance:detach_input()
 ```
 
 Lets go of the input, for one that only shows while typing.
 
-### markup.picker.instance:element()
+### mochi.picker.instance:element()
 
 ```lua
-markup.picker.instance:element()
-  -> markup.element
+mochi.picker.instance:element()
+  -> mochi.element
 ```
 
 What the list shows: the rows that fit, and a scrollbar when not all do.
@@ -191,54 +191,54 @@ A row stays mounted for as long as its item shows, so moving the selection
 draws the two rows it moves between, and scrolling by one adds a row and
 takes one away, rather than every row being made again.
 
-### markup.picker.instance:everything()
+### mochi.picker.instance:everything()
 
 ```lua
-markup.picker.instance:everything(items: any[])
+mochi.picker.instance:everything(items: any[])
   -> table
 ```
 
 Every item as an entry, for a query that matches all of them.
 
-### markup.picker.instance:focus_input()
+### mochi.picker.instance:focus_input()
 
 ```lua
-markup.picker.instance:focus_input()
+mochi.picker.instance:focus_input()
 ```
 
 Starts typing: in the input, or as `on_focus_input` says.
 
-### markup.picker.instance:focus_list()
+### mochi.picker.instance:focus_list()
 
 ```lua
-markup.picker.instance:focus_list()
+mochi.picker.instance:focus_list()
 ```
 
 Takes the focus to the list, where the cursor follows the selection.
 
-### markup.picker.instance:follow_cursor()
+### mochi.picker.instance:follow_cursor()
 
 ```lua
-markup.picker.instance:follow_cursor()
+mochi.picker.instance:follow_cursor()
 ```
 
 Selects the row the list's cursor is on, while the list has the focus:
 whatever moved the cursor, a click or a motion of Vim's own, moved the
 selection too.
 
-### markup.picker.instance:items()
+### mochi.picker.instance:items()
 
 ```lua
-markup.picker.instance:items()
+mochi.picker.instance:items()
   -> any[]
 ```
 
 The items, read now.
 
-### markup.picker.instance:keys()
+### mochi.picker.instance:keys()
 
 ```lua
-markup.picker.instance:keys(kind: "input"|"list"|"other")
+mochi.picker.instance:keys(kind: "input"|"list"|"other")
   -> table
 ```
 
@@ -252,189 +252,189 @@ kind:
    | "other"
 ```
 
-### markup.picker.instance:margin()
+### mochi.picker.instance:margin()
 
 ```lua
-markup.picker.instance:margin()
+mochi.picker.instance:margin()
   -> unknown
 ```
 
 Rows kept between the selection and the edges of the list, as
 'scrolloff' keeps them around the cursor.
 
-### markup.picker.instance:matcher_for()
+### mochi.picker.instance:matcher_for()
 
 ```lua
-markup.picker.instance:matcher_for(items: any[])
+mochi.picker.instance:matcher_for(items: any[])
   -> unknown
 ```
 
 The engine's matcher for `items`, made again when they change.
 
-### markup.picker.instance:max_offset()
+### mochi.picker.instance:max_offset()
 
 ```lua
-markup.picker.instance:max_offset()
+mochi.picker.instance:max_offset()
   -> integer
 ```
 
 The furthest the list scrolls: its last row at the bottom.
 
-### markup.picker.instance:measure()
+### mochi.picker.instance:measure()
 
 ```lua
-markup.picker.instance:measure()
+mochi.picker.instance:measure()
 ```
 
 The size the list has, read from its window.
 
-### markup.picker.instance:move()
+### mochi.picker.instance:move()
 
 ```lua
-markup.picker.instance:move(by: any)
+mochi.picker.instance:move(by: any)
 ```
 
 Moves by `by` rows, going round past either end, counts too.
 
-### markup.picker.instance:native_entries()
+### mochi.picker.instance:native_entries()
 
 ```lua
-markup.picker.instance:native_entries()
+mochi.picker.instance:native_entries()
   -> table
 ```
 
 What the engine found, as entries, best first.
 
-### markup.picker.instance:on_cleanup()
+### mochi.picker.instance:on_cleanup()
 
 ```lua
-markup.picker.instance:on_cleanup(fn: any)
+mochi.picker.instance:on_cleanup(fn: any)
 ```
 
 Runs `fn` when the picker closes, for the windows a layout made.
 
-### markup.picker.instance:own()
+### mochi.picker.instance:own()
 
 ```lua
-markup.picker.instance:own(win: any)
+mochi.picker.instance:own(win: any)
 ```
 
 Makes `win` part of the picker: moving to any other window closes it.
 
-### markup.picker.instance:page()
+### mochi.picker.instance:page()
 
 ```lua
-markup.picker.instance:page(by: any)
+mochi.picker.instance:page(by: any)
 ```
 
 Scrolls and moves together, as <C-d> and <C-f> do in a buffer.
 
-### markup.picker.instance:place_cursor()
+### mochi.picker.instance:place_cursor()
 
 ```lua
-markup.picker.instance:place_cursor()
+mochi.picker.instance:place_cursor()
 ```
 
 Keeps the list's cursor on the selection, for when it has the focus.
 
-### markup.picker.instance:positions()
+### mochi.picker.instance:positions()
 
 ```lua
-markup.picker.instance:positions(entry: markup.picker.entry)
+mochi.picker.instance:positions(entry: mochi.picker.entry)
   -> integer[]?
 ```
 
 The characters of `entry` the query matched, from zero, worked out only
 for the rows that show.
 
-### markup.picker.instance:reveal()
+### mochi.picker.instance:reveal()
 
 ```lua
-markup.picker.instance:reveal()
+mochi.picker.instance:reveal()
 ```
 
 Scrolls just enough for the selection to show, its margin with it.
 
-### markup.picker.instance:scroll()
+### mochi.picker.instance:scroll()
 
 ```lua
-markup.picker.instance:scroll(by: any)
+mochi.picker.instance:scroll(by: any)
 ```
 
 Scrolls the list by `by` rows, keeping the selection inside what shows.
 
-### markup.picker.instance:scrollbar()
+### mochi.picker.instance:scrollbar()
 
 ```lua
-markup.picker.instance:scrollbar(count: any, height: any)
-  -> markup.element
+mochi.picker.instance:scrollbar(count: any, height: any)
+  -> mochi.element
 ```
 
 A column as tall as the list, with a thumb for the part that shows.
 
-### markup.picker.instance:search()
+### mochi.picker.instance:search()
 
 ```lua
-markup.picker.instance:search(query: string)
+mochi.picker.instance:search(query: string)
 ```
 
 Starts matching `query` in the engine. What it finds comes in `found`, at
 once for a short list, from a thread for a long one.
 
-### markup.picker.instance:select()
+### mochi.picker.instance:select()
 
 ```lua
-markup.picker.instance:select(index: any)
+mochi.picker.instance:select(index: any)
 ```
 
 Selects row `index`, kept inside the list, and shows it.
 
-### markup.picker.instance:stop_polling()
+### mochi.picker.instance:stop_polling()
 
 ```lua
-markup.picker.instance:stop_polling()
+mochi.picker.instance:stop_polling()
 ```
 
-### markup.picker.instance:sync()
+### mochi.picker.instance:sync()
 
 ```lua
-markup.picker.instance:sync()
+mochi.picker.instance:sync()
 ```
 
 Neovim holds back TextChangedI while keys are still queued, as when typing
 fast or pasting, so whatever acts on the query reads it first.
 
-### markup.picker.instance:to_top()
+### mochi.picker.instance:to_top()
 
 ```lua
-markup.picker.instance:to_top()
+mochi.picker.instance:to_top()
 ```
 
 Back to the first row, for matches that are new.
 
-## markup.picker.item
+## mochi.picker.item
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
 - `keywords`: `string?` - matched as well, but never shown, such as an id
 - `label`: `string` - what is shown and matched, with matches highlighted
-- `prefix`: `markup.picker.span[]?` - before the label
-- `suffix`: `markup.picker.span[]?` - at the end of the row
+- `prefix`: `mochi.picker.span[]?` - before the label
+- `suffix`: `mochi.picker.span[]?` - at the end of the row
 - `value`: `any`
 
-## markup.picker.key
+## mochi.picker.key
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 ```lua
----@alias markup.picker.key fun(picker: markup.picker.instance)|{ [1]: fun(picker: markup.picker.instance), mode?: string|string[] }|false
+---@alias mochi.picker.key fun(picker: mochi.picker.instance)|{ [1]: fun(picker: mochi.picker.instance), mode?: string|string[] }|false
 ```
 
-## markup.picker.opts
+## mochi.picker.opts
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
@@ -444,43 +444,43 @@ Fields:
 - `count`: `boolean?` - show how many match, true by default
 - `empty`: `string?` - shown when nothing matches
 - `esc`: `("close"|"normal")?` - what <Esc> does while typing, "normal" by default
-- `filter`: `fun(items: any[], query: string):markup.picker.entry[]?` - matches, best first, fuzzy by `label` by default; signals it reads filter again when they change
+- `filter`: `fun(items: any[], query: string):mochi.picker.entry[]?` - matches, best first, fuzzy by `label` by default; signals it reads filter again when they change
 - `height`: `number?` - rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
 - `items`: `any[]|fun():any[]` - read in an effect, so a signal can change them
-- `keys`: `table<string, markup.picker.key>?` - more keys, or `false` to take one away; normal mode unless `mode` says otherwise
-- `layout`: `("bottom"|"float"|"left"|"right"|"top"|fun(picker: markup.picker.instance))?` - where it goes, or a function that makes its windows and attaches them
+- `keys`: `table<string, mochi.picker.key>?` - more keys, or `false` to take one away; normal mode unless `mode` says otherwise
+- `layout`: `("bottom"|"float"|"left"|"right"|"top"|fun(picker: mochi.picker.instance))?` - where it goes, or a function that makes its windows and attaches them
 - `on_close`: `fun()?` - when it closes without anything picked
-- `on_focus_input`: `fun(picker: markup.picker.instance)?` - how to start typing, for an input that is not always there
-- `on_input_leave`: `fun(picker: markup.picker.instance)?` - when typing ends, however it ends: for an input that only shows while typing
+- `on_focus_input`: `fun(picker: mochi.picker.instance)?` - how to start typing, for an input that is not always there
+- `on_input_leave`: `fun(picker: mochi.picker.instance)?` - when typing ends, however it ends: for an input that only shows while typing
 - `on_select`: `fun(value: any, item: any)` - with the item's `value`, or the item when it has none
 - `prompt`: `string?` - before the query, "> " by default
-- `render`: `(markup.picker.render)?`
+- `render`: `(mochi.picker.render)?`
 - `title`: `string?`
 - `width`: `number?` - cells, or a fraction of the editor: 80 by default, 0.4 beside it
 
-## markup.picker.render
+## mochi.picker.render
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
-- `empty`: `(fun(picker: markup.picker.instance):markup.element)?` - shown when nothing matches
-- `row`: `(fun(entry: markup.picker.entry, ctx: markup.picker.row_context):markup.element)?` - a row of the list, for items of any shape
+- `empty`: `(fun(picker: mochi.picker.instance):mochi.element)?` - shown when nothing matches
+- `row`: `(fun(entry: mochi.picker.entry, ctx: mochi.picker.row_context):mochi.element)?` - a row of the list, for items of any shape
 
-## markup.picker.row_context
+## mochi.picker.row_context
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 
 - `index`: `integer` - where the row is in the matches
-- `picker`: `markup.picker.instance`
+- `picker`: `mochi.picker.instance`
 - `selected`: `boolean` - whether it is the selected row
 - `width`: `integer` - cells the row has
 
-## markup.picker.span
+## mochi.picker.span
 
-Source: `lua/markup/picker.lua`
+Source: `lua/mochi/picker.lua`
 
 Fields:
 

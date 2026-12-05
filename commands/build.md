@@ -1,6 +1,6 @@
 ---
-description: Build a Neovim UI with markup.nvim from a description
+description: Build a Neovim UI with mochi.nvim from a description
 argument-hint: what you want, in your own words
 ---
 
-Use the markup-nvim skill to build this: $ARGUMENTS
+Use the mochi skill to build this: $ARGUMENTS

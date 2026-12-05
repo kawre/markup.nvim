@@ -4,13 +4,13 @@
 --   nvim -l scripts/coverage.lua
 --
 -- Writes `.tests/coverage/lua.lcov` with paths relative to the repository,
--- and fails when the total is below `MARKUP_COVERAGE_MIN` percent.
+-- and fails when the total is below `MOCHI_COVERAGE_MIN` percent.
 --
--- lua/markup/devkit, the inspector and the stress test, is left out: they are
--- tools for working on markup.nvim, not part of what it does.
+-- lua/mochi/devkit, the inspector and the stress test, is left out: they are
+-- tools for working on mochi.nvim, not part of what it does.
 
 local dir = ".tests/coverage"
-local tree = vim.env.MARKUP_ROCKS or (vim.fn.getcwd() .. "/.tests/rocks")
+local tree = vim.env.MOCHI_ROCKS or (vim.fn.getcwd() .. "/.tests/rocks")
 package.path = ("%s/share/lua/5.1/?.lua;%s/share/lua/5.1/?/init.lua;"):format(tree, tree)
 	.. package.path
 -- cluacov, LuaCov's hook in C, when it is there: several times faster.
@@ -20,7 +20,7 @@ local runner = require("luacov.runner")
 local stats = require("luacov.stats")
 
 local root = vim.fn.getcwd() .. "/"
-local EXCLUDED = "^lua/markup/devkit/"
+local EXCLUDED = "^lua/mochi/devkit/"
 local merged = {}
 local parts = vim.fn.glob(dir .. "/luacov.stats.*.out", false, true)
 if #parts == 0 then
@@ -45,8 +45,8 @@ for _, part in ipairs(parts) do
 end
 
 -- Files no test loads count as not covered, rather than not exist.
-for name, kind in vim.fs.dir("lua/markup", { depth = math.huge }) do
-	local path = "lua/markup/" .. name
+for name, kind in vim.fs.dir("lua/mochi", { depth = math.huge }) do
+	local path = "lua/mochi/" .. name
 	if
 		kind == "file"
 		and name:match("%.lua$")
@@ -63,7 +63,7 @@ stats.save(statsfile, merged)
 runner.load_config({
 	statsfile = statsfile,
 	reportfile = dir .. "/lua.lcov",
-	include = { "^lua/markup/" },
+	include = { "^lua/mochi/" },
 	reporter = "lcov",
 })
 local reporter = require("luacov.reporter.lcov")
@@ -98,7 +98,7 @@ for _, f in ipairs(files) do
 end
 print(("%6.1f%%  %5d/%-5d  total"):format(pct(hit, found), hit, found))
 
-local min = tonumber(vim.env.MARKUP_COVERAGE_MIN or "")
+local min = tonumber(vim.env.MOCHI_COVERAGE_MIN or "")
 if min and pct(hit, found) < min then
 	io.stderr:write(("Lua coverage %.1f%% is below %d%%\n"):format(pct(hit, found), min))
 	os.exit(1)

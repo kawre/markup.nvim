@@ -1,23 +1,25 @@
 <div align="center">
 
-# markup.nvim
+<img src="media/mascot-8x.png" alt="The mochi.nvim mascot: a pixel art mochi with a sakura flower" width="128">
+
+# mochi.nvim
 
 **Reactive UIs and TUIs for Neovim, laid out like HTML and CSS.**
 
-[![A welcome dashboard, a review of an AI agent's changes and a docker manager, all built with markup.nvim](media/showcase.gif)](media/showcase.mp4)
+[![A welcome dashboard, a review of an AI agent's changes and a docker manager, all built with mochi.nvim](media/showcase.gif)](media/showcase.mp4)
 
 <sub>That is a short loop. Here is the full video, about a minute, with controls:</sub>
 
-https://github.com/user-attachments/assets/9e8aed3f-4885-46e5-99f8-115a763a5c58
+https://github.com/user-attachments/assets/a1b94cd7-99a0-4458-afdf-98748b480af7
 
 [Install](#-installation) · [Build one with an AI agent](#-build-one-with-an-ai-agent) · [A taste of the API](#-a-taste-of-the-api) · [Docs](#docs)
 
 </div>
 
 > [!NOTE]
-> markup.nvim is still in early development, and its API may change until
+> mochi.nvim is still in early development, and its API may change until
 > version 1.0. Breaking changes are listed in [CHANGELOG.md](CHANGELOG.md), and
-> the [migration notes](skills/markup-nvim/reference/migration.md) say what code
+> the [migration notes](skills/mochi/reference/migration.md) say what code
 > written for an older release has to change.
 
 ## 👋 Hi, what is this?
@@ -34,7 +36,7 @@ in a browser, vertical margins collapse, and `overflow`, `white-space` and
 `text-overflow` mean what they mean in CSS. The tests can compare views against
 Chromium, to keep it that way.
 
-Everything in the video above is built with markup.nvim: a welcome dashboard
+Everything in the video above is built with mochi.nvim: a welcome dashboard
 with a Jira board behind it, a screen to review what an AI agent changed, and a
 docker manager. Dashboards, git and docker panels, menus, pickers, popups: if
 you would call it a TUI, you can build it.
@@ -51,15 +53,15 @@ you would call it a TUI, you can build it.
   cell, images and a fuzzy picker.
 - **A Rust engine**: layout, painting and diffing run natively, so it stays fast
   with thousands of nodes, see [below](#-written-in-rust-and-fast).
-- **A devkit**: `:Markup inspect` opens an inspector that shows the element
-  tree, box model and frame times of a view, and `:Markup playground` runs your
+- **A devkit**: `:Mochi inspect` opens an inspector that shows the element
+  tree, box model and frame times of a view, and `:Mochi playground` runs your
   code as you save it.
 - **Made for agents too**: a skill and an `llms.txt` that teach coding agents
   the whole API, see [below](#-build-one-with-an-ai-agent).
 
 ## ⚡ Written in Rust, and fast
 
-Under the Lua API, markup.nvim is a native engine written in Rust. Lua owns
+Under the Lua API, mochi.nvim is a native engine written in Rust. Lua owns
 reactivity and everything that talks to Neovim. The engine keeps the tree of
 elements and turns every change into patches for the buffer:
 
@@ -84,39 +86,39 @@ workload starts doing more of it.
 
 ## 🤖 Build one with an AI agent
 
-markup.nvim comes with an [Agent Skill](https://agentskills.io) that teaches
+mochi.nvim comes with an [Agent Skill](https://agentskills.io) that teaches
 coding agents how to build UIs with it. Install it once, then just say what you
 want, in your own words.
 
 For Claude Code, install it as a plugin. Run these inside Claude Code:
 
 ```
-/plugin marketplace add kawre/markup.nvim
+/plugin marketplace add kawre/mochi.nvim
 ```
 
 ```
-/plugin install markup-nvim@markup-nvim
+/plugin install mochi@mochi
 ```
 
 Then ask for an interface:
 
 ```
-/markup-nvim:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs
+/mochi:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs
 ```
 
 The agent looks at your Neovim config first. It asks before it installs
-markup.nvim, and before it turns off another plugin that already does the same
+mochi.nvim, and before it turns off another plugin that already does the same
 job. It also checks its own work by rendering the UI headlessly.
 
 Other agents, such as Codex, Cursor, Gemini CLI and GitHub Copilot, read the
 same skill format. Install it with:
 
 ```sh
-npx skills add kawre/markup.nvim
+npx skills add kawre/mochi.nvim
 ```
 
-Outside Claude Code the skill is called `markup-nvim`. You can also take
-`markup-nvim-skill.zip` from a release, or copy `skills/markup-nvim` to where your
+Outside Claude Code the skill is called `mochi`. You can also take
+`mochi-skill.zip` from a release, or copy `skills/mochi` to where your
 agent looks for skills. The skill and `llms.txt` are generated from the code,
 and carry its version.
 
@@ -128,7 +130,7 @@ and carry its version.
 You need Node.js 22.20 or later. Run this in a terminal:
 
 ```sh
-npx skills add kawre/markup.nvim
+npx skills add kawre/mochi.nvim
 ```
 
 1. **Allow the helper.** The first time, npm asks `Ok to proceed? (y)` before it
@@ -145,13 +147,13 @@ npx skills add kawre/markup.nvim
 5. **Check the summary and confirm.** It lists every place the skill will be
    written. Answer **Yes** at `Proceed with installation?`.
 6. **Ask your agent.** Start the agent and describe the interface you want. Say
-   that it is for markup.nvim, or name the skill, `markup-nvim`.
+   that it is for mochi.nvim, or name the skill, `mochi`.
 
 To skip the questions, say what you want in flags. This installs the skill
 globally for Claude Code without asking anything:
 
 ```sh
-npx skills add kawre/markup.nvim --skill markup-nvim -g -a claude-code -y
+npx skills add kawre/mochi.nvim --skill mochi -g -a claude-code -y
 ```
 
 To see the skill without installing it, add `--list`. To look after it later:
@@ -159,7 +161,7 @@ To see the skill without installing it, add `--list`. To look after it later:
 ```sh
 npx skills list -g              # what is installed
 npx skills update               # get the newest version
-npx skills remove --global markup-nvim  # take it out again
+npx skills remove --global mochi  # take it out again
 ```
 
 </details>
@@ -169,7 +171,7 @@ npx skills remove --global markup-nvim  # take it out again
 - Neovim 0.10 or newer
 - `curl`, to download the engine of a release; or Rust 1.85 or newer, to build it
 
-Run `:checkhealth markup` to check them, and that the engine matches the plugin.
+Run `:checkhealth mochi` to check them, and that the engine matches the plugin.
 
 ## 📦 Installation
 
@@ -182,7 +184,7 @@ the engine with `cargo build --release`.
 
 ```lua
 {
-  "kawre/markup.nvim",
+  "kawre/mochi.nvim",
   version = "*", -- releases, which come with a built engine
   priority = 1000,
   lazy = false,
@@ -198,14 +200,14 @@ lazy.nvim runs `build.lua` by itself.
 vim.api.nvim_create_autocmd("PackChanged", {
   callback = function(ev)
     local data = ev.data
-    if data.spec.name == "markup.nvim" and data.kind ~= "delete" then
+    if data.spec.name == "mochi.nvim" and data.kind ~= "delete" then
       vim.system({ "nvim", "-l", "build.lua" }, { cwd = data.path }):wait()
     end
   end,
 })
 
 vim.pack.add({
-  { src = "https://github.com/kawre/markup.nvim", version = vim.version.range("*") },
+  { src = "https://github.com/kawre/mochi.nvim", version = vim.version.range("*") },
 })
 ```
 
@@ -218,16 +220,16 @@ it.
 
 ## 🧪 A taste of the API
 
-Run `:Markup playground`. It opens a file with a preview below it. Paste this
+Run `:Mochi playground`. It opens a file with a preview below it. Paste this
 in and save, and the preview shows a counter with a button. Save again after
 every change to see it:
 
 ```lua
-local m = require("markup")
+local m = require("mochi")
 
 local count = m.signal(0)
 
-Markup.playground.preview:render(m.block({
+Mochi.playground.preview:render(m.block({
   padding = { 0, 1 },
   m.block({ m.inline("Pressed "), m.inline(count, "Number"), m.inline(" times") }),
   m.button({
@@ -242,20 +244,20 @@ Markup.playground.preview:render(m.block({
 ```
 
 To put a UI in a floating window of its own, as a plugin would, make the window
-and the view yourself: `Markup.view(Markup.window({ width = 30, height = 5, border = "rounded", enter = true }))`
-takes the place of `Markup.playground.preview`.
+and the view yourself: `Mochi.view(Mochi.window({ width = 30, height = 5, border = "rounded", enter = true }))`
+takes the place of `Mochi.playground.preview`.
 
 A click or `<CR>` presses the button. Pass `press_key` to the view to press with
-other keys, as in `Markup.view(win, { press_key = { "<CR>", "<Space>" } })`, or
+other keys, as in `Mochi.view(win, { press_key = { "<CR>", "<Space>" } })`, or
 `false` to bind none.
 
-Run `:Markup inspect` with a view in the window to open the inspector. It shows
+Run `:Mochi inspect` with a view in the window to open the inspector. It shows
 the element tree, the box model of what you pick and the frame times, so you
 can see why something is laid out the way it is.
 
 ## Docs
 
-- `:help markup` has the reference inside Neovim.
+- `:help mochi` has the reference inside Neovim.
 - [docs/api](docs/api) has the Lua API by topic, generated from the comments in
   the code.
 - [llms.txt](llms.txt) points agents to everything, and

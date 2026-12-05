@@ -10,12 +10,12 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 20, 60
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 				function lines()
 					local result = vim.api.nvim_buf_get_lines(win.buf, 0, -1, false)
 					return vim.tbl_map(function(line)
@@ -43,7 +43,7 @@ end
 local function marks()
 	return child.lua_get([[vim.tbl_map(function(mark)
 		local group = mark[4].hl_group
-		group = group == "MarkupCanvas" and "canvas" or group:gsub("^MarkupCanvas_", "")
+		group = group == "MochiCanvas" and "canvas" or group:gsub("^MochiCanvas_", "")
 		return { mark[2], mark[3], mark[4].end_col, group }
 	end, view:highlights())]])
 end

@@ -4,96 +4,96 @@
 
 Images in views, and the backends that draw them.
 
-## markup.image
+## mochi.image
 
-Source: `lua/markup/image.lua`
+Source: `lua/mochi/image.lua`
 
 Fields:
 
-- `backend`: `(markup.image.backend)?` - What shows images. Leave it unset to pick one, or set something with `set` and `del` like `vim.ui.img`.
+- `backend`: `(mochi.image.backend)?` - What shows images. Leave it unset to pick one, or set something with `set` and `del` like `vim.ui.img`.
 
-### markup.image.available()
+### mochi.image.available()
 
 ```lua
-function markup.image.available()
+function mochi.image.available()
   -> boolean
 ```
 
-### markup.image.from_image_nvim()
+### mochi.image.from_image_nvim()
 
 ```lua
-function markup.image.from_image_nvim()
-  -> (markup.image.backend)?
+function mochi.image.from_image_nvim()
+  -> (mochi.image.backend)?
 ```
 
 image.nvim as a backend, for a Neovim without `vim.ui.img`. It reads files
 rather than bytes, so each image is written to one first.
 
-### markup.image.native()
+### mochi.image.native()
 
 ```lua
-function markup.image.native()
-  -> (markup.image.backend)?
+function mochi.image.native()
+  -> (mochi.image.backend)?
 ```
 
 What Neovim itself has to show images, which only newer ones do.
 
-### markup.image.png_size()
+### mochi.image.png_size()
 
 ```lua
-function markup.image.png_size(data: string)
+function mochi.image.png_size(data: string)
   -> width: integer?
   2. height: integer?
 ```
 
 Pixels of a PNG, read from its header.
 
-### markup.image.resolve()
+### mochi.image.resolve()
 
 ```lua
-function markup.image.resolve()
-  -> (markup.image.backend)?
+function mochi.image.resolve()
+  -> (mochi.image.backend)?
 ```
 
 The backend in use: the one set, `vim.ui.img` where Neovim has it, or
 image.nvim when it is there. Looked for when first needed, so that a plugin
 manager that loads image.nvim later still finds it.
 
-### markup.image.size()
+### mochi.image.size()
 
 ```lua
-function markup.image.size(data?: string, width?: integer, height?: integer)
+function mochi.image.size(data?: string, width?: integer, height?: integer)
   -> width: integer
   2. height: integer
 ```
 
 Cells an image takes. A missing height follows the proportions of the image.
 
-## markup.image.backend
+## mochi.image.backend
 
-Source: `lua/markup/image.lua`
+Source: `lua/mochi/image.lua`
 
 Fields:
 
 - `del`: `fun(id: integer):boolean`
 - `set`: `fun(data_or_id: string|integer, opts: table):integer`
 
-## markup.image.frame
+## mochi.image.frame
 
-Source: `lua/markup/image.lua`
+Source: `lua/mochi/image.lua`
 
 Fields:
 
 - `data`: `string` - the bytes of a PNG
 - `delay`: `integer?` - how long it shows, in ms, 100 by default
 
-## markup.image.props
+## mochi.image.props
 
-Source: `lua/markup/view/mount.lua`
+Source: `lua/mochi/view/mount.lua`
 
 Fields:
 
-- `alt`: `(string|fun():string|markup.element|markup.element)?` - shown where images cannot be drawn
-- `data`: `string|fun():string|markup.image.frame[]|nil|markup.image.frame[]` - the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
+- `alt`: `(string|fun():string|mochi.element|mochi.element)?` - shown where images cannot be drawn
+- `data`: `string|fun():string|mochi.image.frame[]|nil|mochi.image.frame[]` - the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
 - `height`: `(integer|fun():integer)?` - cells, following the proportions of the image when missing
 - `width`: `(integer|fun():integer)?` - cells

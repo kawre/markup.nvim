@@ -10,12 +10,12 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 20, 60
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 				function lines()
 					local result = vim.api.nvim_buf_get_lines(win.buf, 0, -1, false)
 					return vim.tbl_map(function(line)
@@ -150,7 +150,7 @@ T["border_style"]["reverts to half-border edge when cleared to nil"] = function(
 		reactive.flush()
 	]])
 	eq(child.lua_get("view.stats.layouts"), 0)
-	eq(marks()[1][4], "MarkupEdge_CardA")
+	eq(marks()[1][4], "MochiEdge_CardA")
 
 	-- Changing `style` now updates the half-border edge too.
 	run([[
@@ -158,7 +158,7 @@ T["border_style"]["reverts to half-border edge when cleared to nil"] = function(
 		reactive.flush()
 	]])
 	eq(child.lua_get("view.stats.layouts"), 0)
-	eq(marks()[1][4], "MarkupEdge_CardB")
+	eq(marks()[1][4], "MochiEdge_CardB")
 end
 
 T["border_style"]["updates canvas border highlight without leaking surrounding style"] = function()
@@ -176,14 +176,14 @@ T["border_style"]["updates canvas border highlight without leaking surrounding s
 			}),
 		}))
 	]])
-	eq(marks()[1][4], "MarkupCanvas_Title")
+	eq(marks()[1][4], "MochiCanvas_Title")
 
 	run([[
 		bstyle(nil)
 		reactive.flush()
 	]])
 	eq(child.lua_get("view.stats.layouts"), 0)
-	eq(marks()[1][4], "MarkupCanvas")
+	eq(marks()[1][4], "MochiCanvas")
 end
 
 T["border"] = new_set()

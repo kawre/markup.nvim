@@ -4,110 +4,110 @@
 
 Signals, memos, effects, owners and scopes: what makes a view update.
 
-## markup.reactive
+## mochi.reactive
 
-Source: `lua/markup/reactive.lua`
+Source: `lua/mochi/reactive.lua`
 
-### markup.reactive.after_flush()
+### mochi.reactive.after_flush()
 
 ```lua
-function markup.reactive.after_flush(job: function)
+function mochi.reactive.after_flush(job: function)
 ```
 
 Queues `job` to run once after the next flush's effects.
 
-### markup.reactive.current_owner()
+### mochi.reactive.current_owner()
 
 ```lua
-function markup.reactive.current_owner()
-  -> (markup.reactive.owner)?
+function mochi.reactive.current_owner()
+  -> (mochi.reactive.owner)?
 ```
 
 The owner of the code running now.
 
-### markup.reactive.dispose()
+### mochi.reactive.dispose()
 
 ```lua
-function markup.reactive.dispose(target: markup.reactive.computation|markup.reactive.owner)
+function mochi.reactive.dispose(target: mochi.reactive.computation|mochi.reactive.owner)
 ```
 
-### markup.reactive.effect()
+### mochi.reactive.effect()
 
 ```lua
-function markup.reactive.effect(fn: function)
-  -> markup.reactive.computation
+function mochi.reactive.effect(fn: function)
+  -> mochi.reactive.computation
 ```
 
 Runs `fn` now, and again after anything it read changes.
 
-### markup.reactive.flush()
+### mochi.reactive.flush()
 
 ```lua
-function markup.reactive.flush()
+function mochi.reactive.flush()
 ```
 
 Runs everything pending now instead of waiting for the scheduled flush.
 What it commits is written before it returns, animations or not.
 
-### markup.reactive.forced()
+### mochi.reactive.forced()
 
 ```lua
-function markup.reactive.forced()
+function mochi.reactive.forced()
   -> boolean
 ```
 
 Whether the flush running was asked for with `flush`, rather than
 scheduled: what it commits must not wait.
 
-### markup.reactive.inject()
+### mochi.reactive.inject()
 
 ```lua
-function markup.reactive.inject(key: any, fallback: any)
+function mochi.reactive.inject(key: any, fallback: any)
   -> unknown
 ```
 
 Reads the nearest value set with `provide`.
 
-### markup.reactive.is_signal()
+### mochi.reactive.is_signal()
 
 ```lua
-function markup.reactive.is_signal(value: any)
+function mochi.reactive.is_signal(value: any)
   -> boolean
 ```
 
 Whether `value` is a signal created by `signal()`.
 
-### markup.reactive.memo()
+### mochi.reactive.memo()
 
 ```lua
-function markup.reactive.memo(fn: fun():<T>)
+function mochi.reactive.memo(fn: fun():<T>)
   -> fun():<T>
 ```
 
 A cached value derived from signals, computed when first read.
 
-### markup.reactive.on_cleanup()
+### mochi.reactive.on_cleanup()
 
 ```lua
-function markup.reactive.on_cleanup(fn: function)
+function mochi.reactive.on_cleanup(fn: function)
 ```
 
 Registers `fn` to run when the current owner is disposed or rerun.
 
-### markup.reactive.provide()
+### mochi.reactive.provide()
 
 ```lua
-function markup.reactive.provide(key: any, value: any)
+function mochi.reactive.provide(key: any, value: any)
 ```
 
 Sets a value visible to everything created under the current owner.
 
-### markup.reactive.scope()
+### mochi.reactive.scope()
 
 ```lua
-function markup.reactive.scope(fn: fun(owner: markup.reactive.owner):<T>?, parent?: markup.reactive.owner)
+function mochi.reactive.scope(fn: fun(owner: mochi.reactive.owner):<T>?, parent?: mochi.reactive.owner)
   -> <T>
-  2. markup.reactive.owner
+  2. mochi.reactive.owner
 ```
 
 Runs `fn` in a new owner that lives until it is disposed.
@@ -116,58 +116,58 @@ Pass `parent` when the scope must outlive the computation creating it. An
 effect disposes what it owns before each rerun, so `show` and `each` hang
 their contents off the owner around their effect.
 
-### markup.reactive.signal()
+### mochi.reactive.signal()
 
 ```lua
-function markup.reactive.signal(initial: <T>)
+function mochi.reactive.signal(initial: <T>)
   -> fun(value?: <T>|fun(previous: <T>):<T>):<T>
 ```
 
-### markup.reactive.stats()
+### mochi.reactive.stats()
 
 ```lua
-function markup.reactive.stats()
+function mochi.reactive.stats()
   -> { effects: integer, memos: integer, scopes: integer, signals: integer, runs: integer, flushes: integer }
 ```
 
 Live effects, memos and scopes, plus totals since startup. Signals have no
 owner, so `signals` counts every one ever created.
 
-### markup.reactive.untrack()
+### mochi.reactive.untrack()
 
 ```lua
-function markup.reactive.untrack(fn: fun():<T>?)
+function mochi.reactive.untrack(fn: fun():<T>?)
   -> <T>
 ```
 
 Runs `fn` without subscribing to what it reads.
 
-## markup.reactive.computation
+## mochi.reactive.computation
 
-Source: `lua/markup/reactive.lua`
+Source: `lua/mochi/reactive.lua`
 
 Fields:
 
-- `children`: `table<markup.reactive.owner, boolean>?`
+- `children`: `table<mochi.reactive.owner, boolean>?`
 - `cleanups`: `function[]?`
 - `context`: `table?`
 - `deps`: `table<table, boolean>`
 - `disposed`: `boolean?`
 - `fn`: `function`
 - `memo`: `boolean?`
-- `parent`: `(markup.reactive.owner)?`
+- `parent`: `(mochi.reactive.owner)?`
 - `stale`: `boolean?`
-- `subs`: `table<markup.reactive.computation, integer>?`
+- `subs`: `table<mochi.reactive.computation, integer>?`
 - `value`: `any`
 
-## markup.reactive.owner
+## mochi.reactive.owner
 
-Source: `lua/markup/reactive.lua`
+Source: `lua/mochi/reactive.lua`
 
 Fields:
 
-- `children`: `table<markup.reactive.owner, boolean>?`
+- `children`: `table<mochi.reactive.owner, boolean>?`
 - `cleanups`: `function[]?`
 - `context`: `table?`
 - `disposed`: `boolean?`
-- `parent`: `(markup.reactive.owner)?`
+- `parent`: `(mochi.reactive.owner)?`

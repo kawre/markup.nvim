@@ -11,12 +11,12 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 20, 60
 			child.lua([[
-				m = require("markup")
-				reactive = require("markup.reactive")
-				win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+				m = require("mochi")
+				reactive = require("mochi.reactive")
+				win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 				win.buf = vim.api.nvim_get_current_buf()
 				win:show()
-				view = Markup.view(win)
+				view = Mochi.view(win)
 				function lines()
 					local result = vim.api.nvim_buf_get_lines(win.buf, 0, -1, false)
 					return vim.tbl_map(function(line)
@@ -396,7 +396,7 @@ T["vim"]["draws the empty Normal cursor inside the input and restores the native
 		run([[
 			vim.o.guicursor = ""
 			saved_cursor = vim.o.guicursor
-			vim.api.nvim_set_hl(0, "MarkupInputCursor", { bg = "#123456" })
+			vim.api.nvim_set_hl(0, "MochiInputCursor", { bg = "#123456" })
 			val = m.signal("a")
 			view:render(m.input({
 				value = val, auto_focus = true, border = "single",
@@ -410,7 +410,7 @@ T["vim"]["draws the empty Normal cursor inside the input and restores the native
 		eq(screen:cell(2, 1).text, "│")
 		eq(screen:cell(2, 4).text, "t")
 		eq(screen:cell(2, 4).bg, "#123456")
-		eq(child.lua_get("vim.o.guicursor:match(\"MarkupHiddenCursor$\")"), "MarkupHiddenCursor")
+		eq(child.lua_get("vim.o.guicursor:match(\"MochiHiddenCursor$\")"), "MochiHiddenCursor")
 
 		type_keys("i")
 		screen:update(child)
@@ -1063,8 +1063,8 @@ end
 
 T["focus"]["waits for a hidden view and cleans up after a throwing ref"] = function()
 	run([[
-		hidden = Markup.window({ position = "float", show = false, width = 30, height = 5, enter = false })
-		later = Markup.view(hidden)
+		hidden = Mochi.window({ position = "float", show = false, width = 30, height = 5, enter = false })
+		later = Mochi.view(hidden)
 		rendered = pcall(later.render, later, m.input({ ref = function() error("ref failed") end }))
 		remaining = #later.inputs + #later.commit_listeners + vim.tbl_count(later.handlers)
 		later:render(m.input({ auto_focus = true }))
@@ -1178,7 +1178,7 @@ T["focus"]["restores modifiable = false, preserves m.use_key, and works with sna
 	run([[
 			vim.bo[win.buf].modifiable = false
 			view:destroy()
-			view = Markup.view(win, { snap = true, hide_cursor = true })
+			view = Mochi.view(win, { snap = true, hide_cursor = true })
 			user_esc_fired = 0
 			local App = m.component(function()
 				m.use_key("<Esc>", function() user_esc_fired = user_esc_fired + 1 end)
@@ -1553,11 +1553,11 @@ T["concurrent"]["cleanly exits edit mode with zero leaks on m.show hide, unmount
 	eq(child.lua_get("view.focused_input == nil"), true)
 	eq(child.lua_get("vim.bo[win.buf].modifiable"), true)
 	eq(child.lua_get("vim.fn.maparg('<CR>', 'n', false, true)"), vim.empty_dict())
-	eq(child.lua_get("vim.tbl_count(Markup.views)"), 0)
-	-- Verify no lingering markup_input augroup (nvim_get_autocmds errors when deleted)
+	eq(child.lua_get("vim.tbl_count(Mochi.views)"), 0)
+	-- Verify no lingering mochi_input augroup (nvim_get_autocmds errors when deleted)
 	eq(
 		child.lua_get(
-			"pcall(vim.api.nvim_get_autocmds, { group = 'markup_input_' .. win.id .. '_3' })"
+			"pcall(vim.api.nvim_get_autocmds, { group = 'mochi_input_' .. win.id .. '_3' })"
 		),
 		false
 	)
@@ -1657,7 +1657,7 @@ T["concurrent"]["works alongside a real m.loader spinning on the same row and vi
 	run([[
 			errors = {}
 			vim.notify = function(msg) errors[#errors + 1] = msg end
-			Markup.animate.enabled = true
+			Mochi.animate.enabled = true
 			val = m.signal("")
 			view:render(m.flex({
 				align = "center",

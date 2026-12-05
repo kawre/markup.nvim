@@ -53,15 +53,15 @@ CLIPS = {
     ]},
 }
 
-# The command Claude Code gives the skill of the markup-nvim plugin: the plugin, a
+# The command Claude Code gives the skill of the mochi plugin: the plugin, a
 # colon, and the skill's folder.
-SLASH = "/markup-nvim:build"
+SLASH = "/mochi:build"
 
 PROMPTS = {
-    "dash": "/markup-nvim:build build me a welcome dashboard with an animated logo that gives me an overview of my day: my recent projects, open pull requests and Jira sprint",
-    "git": "/markup-nvim:build build me a git client where I can review my changes, stage files, write commits and browse the history, with a clear view of every diff",
-    "review": "/markup-nvim:build build me a screen to review the changes an AI agent made to my code, where I can read the code in detail, leave comments on parts of it and accept or reject each change",
-    "docker": "/markup-nvim:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs",
+    "dash": "/mochi:build build me a welcome dashboard with an animated logo that gives me an overview of my day: my recent projects, open pull requests and Jira sprint",
+    "git": "/mochi:build build me a git client where I can review my changes, stage files, write commits and browse the history, with a clear view of every diff",
+    "review": "/mochi:build build me a screen to review the changes an AI agent made to my code, where I can read the code in detail, leave comments on parts of it and accept or reject each change",
+    "docker": "/mochi:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs",
 }
 
 # When each prompt is fully typed, for the compositor.

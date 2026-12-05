@@ -2,16 +2,16 @@
 
 # Animation
 
-`Markup.animate`: animated values, frames, the clock and easings.
+`Mochi.animate`: animated values, frames, the clock and easings.
 
-## markup.animate
+## mochi.animate
 
-Source: `lua/markup/animate.lua`
+Source: `lua/mochi/animate.lua`
 
-### markup.animate.color()
+### mochi.animate.color()
 
 ```lua
-function markup.animate.color(group: string, attribute: "bg"|"fg")
+function mochi.animate.color(group: string, attribute: "bg"|"fg")
   -> integer?
 ```
 
@@ -23,37 +23,37 @@ attribute:
    | "bg"
 ```
 
-### markup.animate.count()
+### mochi.animate.count()
 
 ```lua
-function markup.animate.count()
+function mochi.animate.count()
   -> integer
 ```
 
 How many animations are moving.
 
-### markup.animate.fade_in()
+### mochi.animate.fade_in()
 
 ```lua
-function markup.animate.fade_in(group: string, background?: integer, opts?: markup.animate.opts)
+function mochi.animate.fade_in(group: string, background?: integer, opts?: mochi.animate.opts)
   -> name: string
 ```
 
 Text that fades in from a background, as a highlight.
 
-### markup.animate.frames()
+### mochi.animate.frames()
 
 ```lua
-function markup.animate.frames(values: <T>[], opts?: { interval: number? })
+function mochi.animate.frames(values: <T>[], opts?: { interval: number? })
   -> fun():<T>
 ```
 
 Cycles through values for as long as the owner lives.
 
-### markup.animate.highlight()
+### mochi.animate.highlight()
 
 ```lua
-function markup.animate.highlight(from: table, to: table, opts?: markup.animate.opts|{ base: table, link: string })
+function mochi.animate.highlight(from: table, to: table, opts?: mochi.animate.opts|{ base: table, link: string })
   -> name: string
 ```
 
@@ -62,10 +62,10 @@ colors in the form `{ fg = 0xrrggbb, bg = 0xrrggbb }`. Runs without touching
 the layout, so it is the cheapest animation there is.
 group to become at the end, which then follows colorscheme changes
 
-### markup.animate.hold_for_frame()
+### mochi.animate.hold_for_frame()
 
 ```lua
-function markup.animate.hold_for_frame(job: function)
+function mochi.animate.hold_for_frame(job: function)
   -> held: boolean
 ```
 
@@ -73,73 +73,73 @@ Holds `job` for the next tick, when the clock is due to tick within a frame,
 so what changes between frames is drawn with the frame rather than on its
 own. Returns false when it is not: the caller runs `job` itself.
 
-### markup.animate.mix()
+### mochi.animate.mix()
 
 ```lua
-function markup.animate.mix(from: integer, to: integer, t: number)
+function mochi.animate.mix(from: integer, to: integer, t: number)
   -> integer
 ```
 
 Blends two colors, given as numbers.
 
-### markup.animate.run()
+### mochi.animate.run()
 
 ```lua
-function markup.animate.run(opts: markup.animate.opts)
+function mochi.animate.run(opts: mochi.animate.opts)
   -> stop: function
 ```
 
 Starts an animation, returning a function that stops it.
 
-### markup.animate.running()
+### mochi.animate.running()
 
 ```lua
-function markup.animate.running()
+function mochi.animate.running()
   -> boolean
 ```
 
 Whether anything is moving.
 
-### markup.animate.set_fps()
+### mochi.animate.set_fps()
 
 ```lua
-function markup.animate.set_fps(fps: number)
+function mochi.animate.set_fps(fps: number)
 ```
 
 Changes how many frames a second animations move at, `math.huge` for as
 many as the main loop can run.
 
-### markup.animate.tick()
+### mochi.animate.tick()
 
 ```lua
-function markup.animate.tick(ms: number)
+function mochi.animate.tick(ms: number)
 ```
 
 Moves every animation forward.
 
-### markup.animate.tint()
+### mochi.animate.tint()
 
 ```lua
-function markup.animate.tint(from: table, to: table, progress: fun():number, opts?: { base: table? })
+function mochi.animate.tint(from: table, to: table, progress: fun():number, opts?: { base: table? })
   -> name: string
 ```
 
 A highlight that follows `progress`, which goes from 0 to 1. Unlike
 `highlight` it can go back and forth, such as with the state of a row.
 
-### markup.animate.value()
+### mochi.animate.value()
 
 ```lua
-function markup.animate.value(initial: number, defaults?: markup.animate.value_opts)
-  -> fun(target?: number, opts?: markup.animate.value_opts):number
+function mochi.animate.value(initial: number, defaults?: mochi.animate.value_opts)
+  -> fun(target?: number, opts?: mochi.animate.value_opts):number
 ```
 
 A number that moves to a new target instead of jumping to it. Reads and
 writes like a signal.
 
-## markup.animate.opts
+## mochi.animate.opts
 
-Source: `lua/markup/animate.lua`
+Source: `lua/mochi/animate.lua`
 
 Fields:
 
@@ -147,38 +147,38 @@ Fields:
 - `delay`: `number?` - ms
 - `done`: `fun()?`
 - `duration`: `number?` - ms, 300 by default
-- `easing`: `(string|markup.easing)?` - `out_cubic` by default
+- `easing`: `(string|mochi.easing)?` - `out_cubic` by default
 - `loop`: `boolean?` - restart when finished
 - `next`: `(fun(running: number):number)?` - ms until the animation next looks different, for one that knows
 - `step`: `number?` - with `at`, the smallest change worth a frame, so a slow animation sleeps between them
 - `update`: `fun(progress: number)` - called with the eased progress
 
-## markup.animate.value_opts
+## mochi.animate.value_opts
 
-Source: `lua/markup/animate.lua`
+Source: `lua/mochi/animate.lua`
 
 Fields:
 
 - `delay`: `number?` - ms
 - `done`: `fun()?` - called when it gets there
 - `duration`: `number?` - ms, 300 by default
-- `easing`: `(string|markup.easing)?` - `out_cubic` by default
+- `easing`: `(string|mochi.easing)?` - `out_cubic` by default
 - `step`: `number?` - the least change that shows, such as 1 for a value drawn in whole cells, so the clock can sleep until the value next crosses one
 
-## markup.animation
+## mochi.animation
 
-Source: `lua/markup/animate.lua`
+Source: `lua/mochi/animate.lua`
 
 Fields:
 
-- `ease`: `markup.easing`
+- `ease`: `mochi.easing`
 - `elapsed`: `number`
-- `opts`: `markup.animate.opts`
+- `opts`: `mochi.animate.opts`
 
-## markup.easing
+## mochi.easing
 
-Source: `lua/markup/animate.lua`
+Source: `lua/mochi/animate.lua`
 
 ```lua
----@alias markup.easing fun(t: number): number
+---@alias mochi.easing fun(t: number): number
 ```

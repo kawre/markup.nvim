@@ -15,7 +15,7 @@ local screen
 -- The palette every case draws with.
 local FG, BG = "#cdd6f4", "#1e1e2e"
 local FLOAT_BG = "#181825"
--- A view's window draws with `NormalFloat`, through `MarkupNormal`.
+-- A view's window draws with `NormalFloat`, through `MochiNormal`.
 local VIEW_BG = FLOAT_BG
 local LABEL = "#89b4fa"
 local CARD = "#313244"
@@ -40,13 +40,13 @@ local T = new_set({
 				vim.api.nvim_set_hl(0, "Special", { fg = %q })
 				vim.api.nvim_set_hl(0, "CursorLine", { bg = %q })
 				vim.api.nvim_set_hl(0, "EndOfBuffer", { fg = %q })
-				m = require("markup")
-				reactive = require("markup.reactive")
+				m = require("mochi")
+				reactive = require("mochi.reactive")
 				function current_view()
-					win = Markup.window({ position = "current", hijack = true, show = false, minimal = false })
+					win = Mochi.window({ position = "current", hijack = true, show = false, minimal = false })
 					win.buf = vim.api.nvim_get_current_buf()
 					win:show()
-					view = Markup.view(win)
+					view = Mochi.view(win)
 				end
 			]]):format(FG, BG, FG, FLOAT_BG, FG, FLOAT_BG, LABEL, CARD, SPECIAL, LINE, BG))
 			screen = Screen.attach(child)
@@ -222,7 +222,7 @@ T["window"] = new_set()
 
 local function popup(opts)
 	run(
-		("popup = Markup.window(vim.tbl_extend('force', { width = 20, height = 3, enter = true, text = { 'inside' } }, %s))"):format(
+		("popup = Mochi.window(vim.tbl_extend('force', { width = 20, height = 3, enter = true, text = { 'inside' } }, %s))"):format(
 			vim.inspect(opts or {})
 		)
 	)
@@ -278,11 +278,11 @@ end
 T["window"]["dims a popup under a newer one, and gives it back in order"] = function()
 	run([[vim.api.nvim_buf_set_lines(0, 0, -1, false, { "editor" })]])
 	run(
-		[[first = Markup.window({ width = 30, height = 3, row = 8, enter = true, dim = true, text = { "first" } })]]
+		[[first = Mochi.window({ width = 30, height = 3, row = 8, enter = true, dim = true, text = { "first" } })]]
 	)
 	eq(screen:cell_at("first").fg, FG)
 	run(
-		[[second = Markup.window({ width = 20, height = 3, row = 2, enter = true, dim = true, text = { "second" } })]]
+		[[second = Mochi.window({ width = 20, height = 3, row = 2, enter = true, dim = true, text = { "second" } })]]
 	)
 	near(screen:cell_at("first").fg, scale(FG, 0.6))
 	eq(screen:cell_at("second").fg, FG)
@@ -321,7 +321,7 @@ T["picker"] = new_set({
 				for i, name in ipairs({ "Two Sum", "Add Two Numbers", "Three Sum" }) do
 					items[i] = { label = name, value = i }
 				end
-				Markup.picker({ title = "Pick", items = items, on_select = function() end })
+				Mochi.picker({ title = "Pick", items = items, on_select = function() end })
 				reactive.flush()
 			]])
 			screen:update(child)

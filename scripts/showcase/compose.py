@@ -6,6 +6,7 @@ import os, subprocess, sys, bisect, pickle
 import scenes
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import gridrender as g
+import mascot
 import importlib.util as _iu
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,14 +37,59 @@ def ease_io(x):
 
 
 # ---------- background ----------
+# Warm red bean, with a sakura glow and a matcha one, and pixel petals
+PETAL = 6  # the size of one petal pixel
+
+
 def make_bg():
-    bg = Image.new("RGB", (W, H), (11, 11, 18))
+    bg = Image.new("RGB", (W, H), (20, 15, 18))
     glow = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(glow)
-    d.ellipse((-300, -400, 900, 500), fill=(70, 48, 110))
-    d.ellipse((1200, 600, 2300, 1500), fill=(30, 60, 110))
+    d.ellipse((-300, -400, 900, 500), fill=(128, 58, 86))
+    d.ellipse((1200, 600, 2300, 1500), fill=(66, 86, 50))
     glow = glow.filter(ImageFilter.GaussianBlur(220))
-    return Image.blend(bg, glow, 0.55)
+    img = Image.blend(bg, glow, 0.5)
+    # a faint pixel grid, so the frame reads as pixel art like the mascot
+    grid = Image.new("L", (W, H), 0)
+    gd = ImageDraw.Draw(grid)
+    for x in range(0, W, PETAL * 4):
+        gd.line((x, 0, x, H), fill=10)
+    for y in range(0, H, PETAL * 4):
+        gd.line((0, y, W, y), fill=10)
+    return Image.composite(Image.new("RGB", (W, H), (255, 220, 230)), img, grid)
+
+
+# Petals drifting down: (x, y, speed, sway phase, shape), from a fixed seed
+_rng = __import__("random").Random(7)
+PETALS = [(_rng.uniform(0, W), _rng.uniform(0, H), _rng.uniform(18, 40), _rng.uniform(0, 6.3), _rng.randrange(2)) for _ in range(26)]
+PETAL_SHAPES = [[".S.", "Sss", ".s."], ["Ss", "ss"]]
+
+
+def petals(img, t, alpha=1.0):
+    import math
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for x0, y0, v, ph, shape in PETALS:
+        y = (y0 + v * t) % (H + 60) - 30
+        x = (x0 + 40 * math.sin(t * 0.6 + ph)) % W
+        x, y = int(x) // PETAL * PETAL, int(y) // PETAL * PETAL
+        for r, row in enumerate(PETAL_SHAPES[shape]):
+            for c, ch in enumerate(row):
+                if ch != ".":
+                    col = (255, 200, 216) if ch == "S" else (244, 143, 177)
+                    d.rectangle((x + c * PETAL, y + r * PETAL, x + (c + 1) * PETAL - 1, y + (r + 1) * PETAL - 1), fill=col + (int(110 * alpha),))
+    img.paste(lay, (0, 0), lay)
+
+
+def mascot_img(t, scale):
+    """The mascot at time t: it hops every two seconds and blinks now and then."""
+    if t % 2.0 < 0.15:
+        art = mascot.FRAMES["squash"]
+    elif t % 3.5 > 3.35:
+        art = mascot.FRAMES["blink"]
+    else:
+        art = mascot.FRAMES["idle"]
+    return mascot.to_image(art, scale)
 
 
 BG = make_bg()
@@ -71,11 +117,11 @@ BG_SHADOWED = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), BG, SHADOW)
 def window(grid_img, title, bg_rgb):
     win = Image.new("RGB", (WIN_W, WIN_H), bg_rgb)
     d = ImageDraw.Draw(win)
-    d.rectangle((0, 0, WIN_W, TB), fill=(24, 24, 37))
+    d.rectangle((0, 0, WIN_W, TB), fill=(28, 22, 26))
     for i, col in enumerate([(243, 139, 168), (249, 226, 175), (166, 227, 161)]):
         d.ellipse((18 + i * 24, TB // 2 - 7, 32 + i * 24, TB // 2 + 7), fill=col)
     f = ImageFont.truetype(MONO_R, 17)
-    d.text((WIN_W // 2, TB // 2), title, font=f, fill=(166, 173, 200), anchor="mm")
+    d.text((WIN_W // 2, TB // 2), title, font=f, fill=(188, 171, 168), anchor="mm")
     win.paste(grid_img, ((WIN_W - grid_img.width) // 2, TB + (GH - grid_img.height) // 2))
     return win
 
@@ -101,6 +147,29 @@ def render_nvim(clip, t):
     return clip.cache[key], f[1]["bg"]
 
 
+# Claude Code in the mochi palette, as a terminal color scheme would give it:
+# its default colors, grays and slash commands move to the theme's, and its
+# orange stays.
+CLAUDE_COLORS = {
+    0x14161B: 0x211B1F,  # background: base
+    0xE0E2EA: 0xF3E7DC,  # text: cream
+    0x888888: 0x8F7F85,  # dim gray: overlay
+    0x999999: 0xBCABA8,  # gray: subtext
+    0xB1B9F9: 0xF29BB7,  # slash commands: sakura
+    0x000000: 0x211B1F,  # black behind the logo: base
+}
+
+
+def claude_theme(clip, defaults):
+    """The clip's highlights and default colors in the mochi palette."""
+    if not hasattr(clip, "themed_hl"):
+        clip.themed_hl = {
+            a: {k: CLAUDE_COLORS.get(v, v) if k in ("foreground", "background", "special") else v for k, v in attrs.items()}
+            for a, attrs in clip.hl.items()
+        }
+    return clip.themed_hl, {k: CLAUDE_COLORS.get(v, v) if k in ("fg", "bg") else v for k, v in defaults.items()}
+
+
 def render_claude(clip, t, typing_end):
     i, f = clip.frame(t)
     grid = [list(r) for r in f[2]]
@@ -108,7 +177,8 @@ def render_claude(clip, t, typing_end):
     for r, row in enumerate(grid):
         if "login expires" in "".join(c for c, _ in row):
             grid[r] = [(" ", 0)] * len(row)
-    img = gb.render(grid, clip.hl, f[1])
+    hl, defaults = claude_theme(clip, f[1])
+    img = gb.render(grid, hl, defaults)
     g = gb
     # the input line: the row between the two rules that holds the prompt marker
     d = ImageDraw.Draw(img)
@@ -123,8 +193,8 @@ def render_claude(clip, t, typing_end):
         blink = t < typing_end or int(t * 2) % 2 == 0
         if blink:
             x, y = last_c * g.CW, last_r * g.CH
-            d.rectangle((x + 1, y + 3, x + g.CW - 1, y + g.CH - 3), fill=(205, 214, 244))
-    return img, f[1]["bg"]
+            d.rectangle((x + 1, y + 3, x + g.CW - 1, y + g.CH - 3), fill=(243, 231, 220))
+    return img, defaults["bg"]
 
 
 # ---------- text helpers ----------
@@ -151,7 +221,8 @@ def gradient_text(text, font, colors):
     return out
 
 
-GRAD = [(137, 180, 250), (116, 199, 236), (148, 226, 213), (166, 227, 161)]
+# Hanami dango: sakura, cream, matcha
+GRAD = [(242, 155, 183), (247, 185, 203), (243, 231, 220), (201, 217, 166), (174, 203, 138)]
 
 
 def with_alpha(layer, a):
@@ -167,14 +238,18 @@ def title_card(t, dur):
     a_in = ease(t / 0.7)
     a_out = 1 - ease((t - (dur - 0.35)) / 0.35)
     a = min(a_in, a_out)
-    big = gradient_text("markup.nvim", inter(150, "ExtraBold"), GRAD)
-    y = int(330 + (1 - a_in) * 30)
+    petals(img, t, a)
+    mo = mascot_img(t, 16)
+    my = int(150 + (1 - ease(t / 0.5)) * 40)
+    img.paste(with_alpha(mo, a), ((W - mo.width) // 2, my), with_alpha(mo, a))
+    big = gradient_text("mochi.nvim", inter(150, "ExtraBold"), GRAD)
+    y = int(360 + (1 - a_in) * 30)
     img.paste(with_alpha(big, a), ((W - big.width) // 2, y), with_alpha(big, a))
     sub_a = min(ease((t - 0.35) / 0.6), a_out)
-    lay = text_layer(lambda d, l: d.text((W // 2, 590 + (1 - sub_a) * 20), "Any TUI you can imagine. One prompt away.", font=inter(52, "SemiBold"), fill=(205, 214, 244, int(255 * sub_a)), anchor="mm"))
+    lay = text_layer(lambda d, l: d.text((W // 2, 640 + (1 - sub_a) * 20), "Any TUI you can imagine. One prompt away.", font=inter(52, "SemiBold"), fill=(243, 231, 220, int(255 * sub_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     tag_a = min(ease((t - 0.8) / 0.6), a_out)
-    lay = text_layer(lambda d, l: d.text((W // 2, 680), "Claude Code  +  the /markup-nvim:build skill", font=ImageFont.truetype(MONO, 30), fill=(203, 166, 247, int(255 * tag_a)), anchor="mm"))
+    lay = text_layer(lambda d, l: d.text((W // 2, 730), "Claude Code  +  the /mochi:build skill", font=ImageFont.truetype(MONO, 30), fill=(242, 155, 183, int(255 * tag_a)), anchor="mm"))
     img.paste(lay, (0, 0), lay)
     return img
 
@@ -182,7 +257,10 @@ def title_card(t, dur):
 def end_card(t, dur):
     img = BG.copy()
     a = ease(t / 0.6)
-    l1 = text_layer(lambda d, l: d.text((W // 2, 360), "Describe it.", font=inter(110, "ExtraBold"), fill=(205, 214, 244, int(255 * a)), anchor="mm"))
+    petals(img, t + 3.0, a)
+    mo = mascot_img(t, 10)
+    img.paste(with_alpha(mo, a), ((W - mo.width) // 2, 90), with_alpha(mo, a))
+    l1 = text_layer(lambda d, l: d.text((W // 2, 360), "Describe it.", font=inter(110, "ExtraBold"), fill=(243, 231, 220, int(255 * a)), anchor="mm"))
     img.paste(l1, (0, 0), l1)
     a2 = ease((t - 0.45) / 0.6)
     big = gradient_text("See it in Neovim.", inter(110, "ExtraBold"), GRAD)
@@ -191,8 +269,8 @@ def end_card(t, dur):
     mono = ImageFont.truetype(MONO, 34)
 
     def d3(d, l):
-        d.text((W // 2, 700), "github.com/kawre/markup.nvim", font=mono, fill=(205, 214, 244, int(255 * a3)), anchor="mm")
-        d.text((W // 2, 760), "npx skills add kawre/markup.nvim", font=ImageFont.truetype(MONO_R, 28), fill=(203, 166, 247, int(255 * a3)), anchor="mm")
+        d.text((W // 2, 700), "github.com/kawre/mochi.nvim", font=mono, fill=(243, 231, 220, int(255 * a3)), anchor="mm")
+        d.text((W // 2, 760), "npx skills add kawre/mochi.nvim", font=ImageFont.truetype(MONO_R, 28), fill=(242, 155, 183, int(255 * a3)), anchor="mm")
 
     l3 = text_layer(d3)
     img.paste(l3, (0, 0), l3)
@@ -201,7 +279,7 @@ def end_card(t, dur):
 
 def caption(img, label, tag, tag_color, a=1.0, tag_a=1.0):
     lay = text_layer(lambda d, l: (
-        d.text((WX + 4, 100), label, font=inter(54, "Bold"), fill=(205, 214, 244, int(255 * a)), anchor="ls"),
+        d.text((WX + 4, 100), label, font=inter(54, "Bold"), fill=(243, 231, 220, int(255 * a)), anchor="ls"),
     ))
     img.paste(lay, (0, 0), lay)
     f = ImageFont.truetype(MONO, 24)
@@ -267,8 +345,8 @@ def clip(name):
     return clips[name]
 
 
-CLAUDE_TAG = ("Claude Code · /markup-nvim:build", (215, 119, 87))
-NVIM_TAG = ("Neovim · markup.nvim", (166, 227, 161))
+CLAUDE_TAG = ("Claude Code · /mochi:build", (215, 119, 87))
+NVIM_TAG = ("Neovim · mochi.nvim", (174, 203, 138))
 
 
 def claude_window(key, t_clip, m):
@@ -290,6 +368,7 @@ def frame_at(T):
     if kind == "end":
         return end_card(lt, dur)
     img = BG_SHADOWED.copy()
+    petals(img, T)
     key, label = data[0], data[1]
     first = segments[i - 1][2] in ("title", "nvim") if kind == "claude" else False
     if kind == "claude":

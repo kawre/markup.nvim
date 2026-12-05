@@ -29,7 +29,7 @@ local function tracks(value, unit)
 	)
 end
 
--- markup.nvim never pushes content past the start of its box: a terminal has
+-- mochi.nvim never pushes content past the start of its box: a terminal has
 -- no column before the first. That is CSS's `safe` alignment.
 local justify = {
 	start = "flex-start",
@@ -85,7 +85,7 @@ local function length(value, unit)
 		return value
 	end
 	if type(value) == "number" and value > 0 and value < 1 then
-		-- A terminal has no part of a cell: markup.nvim rounds a share up to
+		-- A terminal has no part of a cell: mochi.nvim rounds a share up to
 		-- whole cells, which CSS `round()` does too.
 		return ("round(up, %s%%, %dpx)"):format(value * 100, unit == "row" and LINE or CELL)
 	end
@@ -229,9 +229,9 @@ local function html(node, profile)
 			-- Only a line when nothing else is, see `render_children`.
 			return ""
 		end
-		-- As markup.nvim draws it: bytes that are not UTF-8 replaced, and a
+		-- As mochi.nvim draws it: bytes that are not UTF-8 replaced, and a
 		-- tab four spaces wherever it lands, a convention of its own.
-		text = require("markup.view.protocol").valid_utf8(text):gsub("\t", "    ")
+		text = require("mochi.view.protocol").valid_utf8(text):gsub("\t", "    ")
 		return escape_widths(text)
 	end
 	assert(type(node) == "table", "expected a static element or list")
@@ -261,7 +261,7 @@ local function html(node, profile)
 	-- A canvas is inline or block as the engine made it, as CSS would.
 	local display = node.type == "canvas" and props.display or node.type
 	if display == "inline" and sized_inline(props) then
-		-- markup.nvim sizes an inline that has a width; CSS sizes only an
+		-- mochi.nvim sizes an inline that has a width; CSS sizes only an
 		-- inline-block.
 		display = "inline-block"
 	end
@@ -318,7 +318,7 @@ local function html(node, profile)
 	return ("<%s style=\"%s\">%s</%s>"):format(tag, table.concat(css, ";"), inner, tag)
 end
 
---- The children of an element. A markup.nvim convention that CSS has not: a
+--- The children of an element. A mochi.nvim convention that CSS has not: a
 --- run of inline content that is only empty text is still a line, as
 --- `m.block("")` makes a blank one. In a flex or grid, text is as in CSS.
 function render_children(node, children, profile)
@@ -365,7 +365,7 @@ function render_children(node, children, profile)
 		end
 	end
 	flush()
-	-- markup.nvim's `spacing` in a block: a row of its own between rows.
+	-- mochi.nvim's `spacing` in a block: a row of its own between rows.
 	local spacer = spacing > 0
 			and ("<div data-line style=\"display:block;height:%dpx\"></div>"):format(spacing * LINE)
 		or ""
@@ -496,7 +496,7 @@ local function snapshot(engine, styles, text)
 			end
 		end
 	end
-	local root = engine:describe(require("markup.view.protocol").ROOT)
+	local root = engine:describe(require("mochi.view.protocol").ROOT)
 	local content = {}
 	visit(root.id, "", content)
 	return boxes, content
@@ -506,7 +506,7 @@ local function compare(browser_layout, actual, lines)
 	local expected = browser_layout.boxes
 	assert(#actual == #expected, ("expected %d boxes, found %d"):format(#expected, #actual))
 	-- A terminal has no part of a cell. Where the browser gives one, such as
-	-- half of an odd space centered or a fraction's share, markup.nvim's
+	-- half of an odd space centered or a fraction's share, mochi.nvim's
 	-- whole cells match it when they are within a cell of it.
 	for i, box in ipairs(expected) do
 		for j, value in ipairs(box.rect) do
@@ -572,7 +572,7 @@ local function escape(text)
 end
 
 --- Writes a page that shows each frame as the browser lays it out, with the
---- boxes markup.nvim laid out over it and the lines Neovim drew beside it, and
+--- boxes mochi.nvim laid out over it and the lines Neovim drew beside it, and
 --- opens it. `entries` hold `name`, `status` ("failed", "passed" or
 --- "skipped"), `reason`, `html`, `width`, `boxes` and `lines`.
 local function show(entries, path)
@@ -609,7 +609,7 @@ local function show(entries, path)
   <h2><span class="tag">%s</span> %s</h2>
   %s
   <div class="row">
-    <figure><figcaption>Chromium, markup.nvim's boxes over it</figcaption>
+    <figure><figcaption>Chromium, mochi.nvim's boxes over it</figcaption>
       <div class="frame%s" style="width:%dpx;height:%dpx"><main style="position:absolute;left:0;top:0;width:%dpx">%s</main>%s<div class="overlay">%s</div></div>
     </figure>
     <figure><figcaption>Neovim</figcaption><pre class="frame nvim" style="width:%dpx">%s</pre></figure>
@@ -636,7 +636,7 @@ local function show(entries, path)
 	end
 	local page = ([[<!doctype html>
 <meta charset="utf-8">
-<title>markup.nvim against Chromium</title>
+<title>mochi.nvim against Chromium</title>
 <style>%s
   body { margin: 16px; background: #11111b; color: #cdd6f4; }
   header, h2, figcaption, .reason { font: 14px/1.4 system-ui, sans-serif; }

@@ -63,8 +63,8 @@ coverage: coverage_lua coverage_rust
 coverage_lua: deps/mini.test $(if $(SKIP_BUILD),,build) $(ROCKS)
 	rm -f .tests/coverage/luacov.stats.*
 	@mkdir -p .tests/coverage
-	@failed=0; MARKUP_COVERAGE=1 scripts/run_tests.sh $(JOBS) $(COVERAGE_TIMEOUT) $(NVIM_TEST) || failed=1; \
-	MARKUP_COVERAGE_MIN=$(COVERAGE_MIN) nvim -l scripts/coverage.lua || failed=1; \
+	@failed=0; MOCHI_COVERAGE=1 scripts/run_tests.sh $(JOBS) $(COVERAGE_TIMEOUT) $(NVIM_TEST) || failed=1; \
+	MOCHI_COVERAGE_MIN=$(COVERAGE_MIN) nvim -l scripts/coverage.lua || failed=1; \
 	$(PATCH_CHECK) .tests/coverage/lua.lcov || failed=1; \
 	exit $$failed
 
@@ -89,7 +89,7 @@ deps/mini.test:
 	@mkdir -p deps
 	git clone --filter=blob:none https://github.com/echasnovski/mini.test $@
 
-# Write docs/, doc/markup.txt, llms.txt and skills/ from the comments in the code
+# Write docs/, doc/mochi.txt, llms.txt and skills/ from the comments in the code
 docs:
 	nvim -l scripts/docs.lua
 
@@ -112,11 +112,11 @@ bench: build
 
 # Fail when a workload does more work than scripts/bench_counts.json says
 bench_check: $(if $(SKIP_BUILD),,build)
-	MARKUP_BENCH=check $(BENCH)
+	MOCHI_BENCH=check $(BENCH)
 
 # Write the counts of this build as the new baseline
 bench_update: build
-	MARKUP_BENCH=update $(BENCH)
+	MOCHI_BENCH=update $(BENCH)
 
 .PHONY: test_browser
 test_browser: build

@@ -48,11 +48,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, asset: linux-x86_64, lib: libmarkup_core.so }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, asset: linux-arm64, lib: libmarkup_core.so }
-          - { os: macos-latest, target: aarch64-apple-darwin, asset: macos-arm64, lib: libmarkup_core.dylib }
-          - { os: macos-latest, target: x86_64-apple-darwin, asset: macos-x86_64, lib: libmarkup_core.dylib }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, asset: windows-x86_64, lib: markup_core.dll }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, asset: linux-x86_64, lib: libmochi_core.so }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, asset: linux-arm64, lib: libmochi_core.so }
+          - { os: macos-latest, target: aarch64-apple-darwin, asset: macos-arm64, lib: libmochi_core.dylib }
+          - { os: macos-latest, target: x86_64-apple-darwin, asset: macos-x86_64, lib: libmochi_core.dylib }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, asset: windows-x86_64, lib: mochi_core.dll }
     env:
       # The oldest macOS the engine runs on, rather than the runner's.
       MACOSX_DEPLOYMENT_TARGET: "11.0"
@@ -79,7 +79,7 @@ jobs:
         run: |
           lib=target/${{ matrix.target }}/release/${{ matrix.lib }}
           mkdir -p out
-          cp "$lib" "out/markup_core-${{ matrix.asset }}.${lib##*.}"
+          cp "$lib" "out/mochi_core-${{ matrix.asset }}.${lib##*.}"
       - uses: rhysd/action-setup-vim@v1
         if: matrix.asset == 'linux-x86_64'
         with:
@@ -90,8 +90,8 @@ jobs:
         run: |
           nvim --clean --headless -l /dev/stdin <<'LUA'
           vim.opt.runtimepath:prepend(vim.fn.getcwd())
-          local load_engine = assert(package.loadlib("out/markup_core-linux-x86_64.so", "luaopen_markup_core"))
-          local version = require("markup.config").version
+          local load_engine = assert(package.loadlib("out/mochi_core-linux-x86_64.so", "luaopen_mochi_core"))
+          local version = require("mochi.config").version
           assert(load_engine().version == version and "v" .. version == vim.env.TAG)
           LUA
       - uses: actions/upload-artifact@v4
@@ -111,7 +111,7 @@ jobs:
       # The skill folder as it is, for agents and apps that take a zip.
       - run: |
           mkdir -p out
-          (cd skills && zip -qr ../out/markup-nvim-skill.zip markup-nvim)
+          (cd skills && zip -qr ../out/mochi-skill.zip mochi)
       - uses: actions/upload-artifact@v4
         with:
           name: skill
