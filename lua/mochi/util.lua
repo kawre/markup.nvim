@@ -203,4 +203,118 @@ function M.blend(fg, bg, alpha)
 	return string.format("#%02x%02x%02x", blend(1), blend(2), blend(3))
 end
 
+---@class mochi.palette Colors mixed from the colorscheme, each `#rrggbb`.
+---@field base string the window: the background a view draws on
+---@field surface string cards, panels, the key bar: base, 6% towards the text
+---@field raised string the selected row, a hovered button, an empty bar: base, 12% towards the text
+---@field border string borders and separators: base, 22% towards the text
+---@field faint string what is there but not active: base, 35% towards the text
+---@field muted string labels, metadata, units: base, 60% towards the text
+---@field text string content
+---@field accent string titles, the selection, the main key
+---@field ok string
+---@field warn string
+---@field err string
+---@field info string
+
+---@class mochi.palette.opts
+---@field accent? string|string[] group whose foreground is the accent (`Function`)
+
+--- Colors for a UI, mixed from the colorscheme: shades between its background
+--- and its text, one accent, and a color per state. A colorscheme with no
+--- background, as a transparent one, gets a dark or light one by `background`.
+---@param opts? mochi.palette.opts
+---@return mochi.palette
+function M.palette(opts)
+	opts = opts or {}
+	local light = vim.o.background == "light"
+	local window = { "MochiNormal", "NormalFloat", "Normal" }
+	local base = M.color(window, "bg") or (light and "#eff1f5" or "#1e1e2e")
+	local text = M.color(window, "fg") or (light and "#4c4f69" or "#cdd6f4")
+	local function from(groups, fallback)
+		return M.color(groups) or fallback
+	end
+	return {
+		base = base,
+		surface = M.blend(text, base, 0.06),
+		raised = M.blend(text, base, 0.12),
+		border = M.blend(text, base, 0.22),
+		faint = M.blend(text, base, 0.35),
+		muted = M.blend(text, base, 0.6),
+		text = text,
+		accent = from(opts.accent or "Function", light and "#1e66f5" or "#89b4fa"),
+		ok = from({ "DiagnosticOk", "DiffAdd" }, light and "#40a02b" or "#a6e3a1"),
+		warn = from({ "DiagnosticWarn", "WarningMsg" }, light and "#df8e1d" or "#f9e2af"),
+		err = from({ "DiagnosticError", "ErrorMsg" }, light and "#d20f39" or "#f38ba8"),
+		info = from({ "DiagnosticInfo", "Question" }, light and "#04a5e5" or "#89dceb"),
+	}
+end
+
+---@class mochi.theme.opts: mochi.palette.opts
+---@field prefix? string put before every group name (`"App"`)
+
+--- Defines highlight groups from `palette`, and defines them again when the
+--- colorscheme changes, so the UI follows it. These are defined, by name after
+--- `prefix`:
+---
+--- - Text: `Title` (accent, bold), `Text`, `Strong` (bold), `Muted`, `Faint`.
+--- - Surfaces: `Border`, `Surface`, `Selected`, `SelectedBar` (the accent on
+---   the selected row, for a bar at its edge), `Track` (an empty bar).
+--- - Keys: `Key` (a chip of the accent), `KeyLabel` (on the surface).
+--- - States: `Ok`, `Warn`, `Err`, `Info`, and `OkBadge`, `WarnBadge`,
+---   `ErrBadge`, `InfoBadge` (the base on the state).
+---
+--- `groups` adds groups of its own, or changes these, from the same palette.
+--- Calling it again with the same prefix replaces what the last call defined.
+---
+--- ```lua
+--- local p = Mochi.util.theme(function(p)
+---   return { Accent = { fg = p.accent }, Chip = { fg = p.text, bg = p.raised } }
+--- end)
+--- m.inline(" ok ", "AppOkBadge")
+--- ```
+---@param groups? fun(p: mochi.palette): table<string, vim.api.keyset.highlight>
+---@param opts? mochi.theme.opts
+---@return mochi.palette
+function M.theme(groups, opts)
+	opts = opts or {}
+	local prefix = opts.prefix or "App"
+	local function define()
+		local p = M.palette(opts)
+		local defs = {
+			Title = { fg = p.accent, bold = true },
+			Text = { fg = p.text },
+			Strong = { fg = p.text, bold = true },
+			Muted = { fg = p.muted },
+			Faint = { fg = p.faint },
+			Border = { fg = p.border },
+			Surface = { bg = p.surface },
+			Selected = { bg = p.raised },
+			SelectedBar = { fg = p.accent, bg = p.raised },
+			Track = { fg = p.raised },
+			Key = { fg = p.base, bg = p.accent, bold = true },
+			KeyLabel = { fg = p.muted, bg = p.surface },
+		}
+		for _, state in ipairs({ "ok", "warn", "err", "info" }) do
+			local name = state:sub(1, 1):upper() .. state:sub(2)
+			defs[name] = { fg = p[state] }
+			defs[name .. "Badge"] = { fg = p.base, bg = p[state], bold = true }
+		end
+		for name, def in pairs(groups and groups(p) or {}) do
+			defs[name] = def
+		end
+		for name, def in pairs(defs) do
+			vim.api.nvim_set_hl(0, prefix .. name, def)
+		end
+		return p
+	end
+	vim.api.nvim_create_autocmd("ColorScheme", {
+		group = vim.api.nvim_create_augroup("mochi.theme." .. prefix, { clear = true }),
+		callback = function()
+			define()
+		end,
+	})
+	return define()
+end
+
 return M

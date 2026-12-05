@@ -16,6 +16,16 @@ function mochi.devkit.inspect()
 
 Toggles the inspector for the view in the current window or tab.
 
+### mochi.devkit.screenshot()
+
+```lua
+function mochi.devkit.screenshot(opts: mochi.devkit.screenshot.opts)
+  -> mochi.devkit.screenshot.result
+```
+
+Runs a script in a child Neovim, the way a terminal shows it, and writes
+what its screen shows as a page, and as a PNG when a browser is installed.
+
 ### mochi.devkit.tree()
 
 ```lua
@@ -32,6 +42,33 @@ Source: `lua/mochi/devkit/tree.lua`
 ```lua
 ---@alias mochi.devkit.part [string, string?]
 ```
+
+## mochi.devkit.screenshot.opts
+
+Source: `lua/mochi/devkit/screenshot.lua`
+
+Fields:
+
+- `args`: `string[]?` - arguments for the child after `--embed`: none loads the user's config; `{ "-u", "NONE", "--cmd", "set rtp+=." }` loads a plugin repository alone
+- `columns`: `integer?` - width of the screen (100)
+- `font_size`: `integer?` - px, for the page (16)
+- `keys`: `string?` - keys to type after the script, as `nvim_input` takes them
+- `lines`: `integer?` - height of the screen (30)
+- `out`: `string?` - where to write the page (`.html`), a temporary file when not given
+- `png`: `(boolean|string)?` - also write a PNG, through a headless Chromium or Firefox: a path, or `true` for `out` with `.png`
+- `script`: `string` - Lua file the child runs to open the UI
+- `wait`: `integer?` - ms to wait after the script and the keys, for timers and animations (300)
+
+## mochi.devkit.screenshot.result
+
+Source: `lua/mochi/devkit/screenshot.lua`
+
+Fields:
+
+- `errors`: `string[]` - errors the child reported, such as one from the script
+- `html`: `string` - the page
+- `png`: `string?` - the PNG, when one was asked for and written
+- `text`: `string[]` - the screen as text, a line a row
 
 ## mochi.devkit.stress.timer
 

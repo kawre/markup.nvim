@@ -623,6 +623,33 @@ Source: `lua/mochi/factory/element.lua`
 ---@alias mochi.overflow "visible"|"hidden"|"clip"
 ```
 
+## mochi.palette
+
+Source: `lua/mochi/util.lua`
+
+Fields:
+
+- `accent`: `string` - titles, the selection, the main key
+- `base`: `string` - the window: the background a view draws on
+- `border`: `string` - borders and separators: base, 22% towards the text
+- `err`: `string`
+- `faint`: `string` - what is there but not active: base, 35% towards the text
+- `info`: `string`
+- `muted`: `string` - labels, metadata, units: base, 60% towards the text
+- `ok`: `string`
+- `raised`: `string` - the selected row, a hovered button, an empty bar: base, 12% towards the text
+- `surface`: `string` - cards, panels, the key bar: base, 6% towards the text
+- `text`: `string` - content
+- `warn`: `string`
+
+## mochi.palette.opts
+
+Source: `lua/mochi/util.lua`
+
+Fields:
+
+- `accent`: `(string|string[])?` - group whose foreground is the accent (`Function`)
+
 ## mochi.signal
 
 Source: `lua/mochi/reactive.lua`
@@ -630,6 +657,15 @@ Source: `lua/mochi/reactive.lua`
 ```lua
 ---@alias mochi.signal fun(value?: T|fun(previous: T): T): T
 ```
+
+## mochi.theme.opts
+
+Source: `lua/mochi/util.lua`
+
+Fields:
+
+- `accent`: `(string|string[])?` - group whose foreground is the accent (`Function`)
+- `prefix`: `string?` - put before every group name (`"App"`)
 
 ## mochi.util
 
@@ -679,6 +715,17 @@ function mochi.util.normkey(key: string)
   -> string
 ```
 
+### mochi.util.palette()
+
+```lua
+function mochi.util.palette(opts?: mochi.palette.opts)
+  -> mochi.palette
+```
+
+Colors for a UI, mixed from the colorscheme: shades between its background
+and its text, one accent, and a color per state. A colorscheme with no
+background, as a transparent one, gets a dark or light one by `background`.
+
 ### mochi.util.set_hl()
 
 ```lua
@@ -686,6 +733,34 @@ function mochi.util.set_hl(groups: table<string, string|vim.api.keyset.highlight
 ```
 
 Ensures the hl groups are always set, even after a colorscheme change.
+
+### mochi.util.theme()
+
+```lua
+function mochi.util.theme(groups?: fun(p: mochi.palette):table<string, vim.api.keyset.highlight>, opts?: mochi.theme.opts)
+  -> mochi.palette
+```
+
+Defines highlight groups from `palette`, and defines them again when the
+colorscheme changes, so the UI follows it. These are defined, by name after
+`prefix`:
+
+- Text: `Title` (accent, bold), `Text`, `Strong` (bold), `Muted`, `Faint`.
+- Surfaces: `Border`, `Surface`, `Selected`, `SelectedBar` (the accent on
+  the selected row, for a bar at its edge), `Track` (an empty bar).
+- Keys: `Key` (a chip of the accent), `KeyLabel` (on the surface).
+- States: `Ok`, `Warn`, `Err`, `Info`, and `OkBadge`, `WarnBadge`,
+  `ErrBadge`, `InfoBadge` (the base on the state).
+
+`groups` adds groups of its own, or changes these, from the same palette.
+Calling it again with the same prefix replaces what the last call defined.
+
+```lua
+local p = Mochi.util.theme(function(p)
+  return { Accent = { fg = p.accent }, Chip = { fg = p.text, bg = p.raised } }
+end)
+m.inline(" ok ", "AppOkBadge")
+```
 
 ### mochi.util.throttle()
 

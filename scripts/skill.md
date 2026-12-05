@@ -145,11 +145,17 @@ view:render(m.block({
 ## Design it
 
 Before you design a screen, read `design.md`: how to make a UI functional and
-striking rather than pale. It starts every UI from a palette mixed from the
-colorscheme (several background shades, one accent, a color per state), and
-covers the order of importance, layout, symbols, visible state and motion,
-with a whole dashboard to copy and a checklist to finish with. Groups such as
-`Title` and `Comment` alone give flat text on one background.
+striking rather than pale. It starts every UI from `Mochi.util.theme()`, a
+palette mixed from the colorscheme (several background shades, one accent, a
+color per state), and covers the order of importance, layout, symbols,
+visible state and motion, with a whole dashboard to copy and a checklist to
+finish with. Groups such as `Title` and `Comment` alone give flat text on one
+background.
+
+Look at what you built, not only at its text: `Mochi.devkit.screenshot`
+writes a PNG of the UI as Neovim draws it. Show it to the user when the first
+screen stands, and ask whether it is going the right way, unless they said not
+to ask; `design.md` says when and how.
 
 ## Start from a recipe
 
@@ -468,6 +474,6 @@ with its full signature. Read only the file for what you are working on;
 | `reference/image.md` | images |
 | `reference/layout.md` | `Mochi.layout`, boxes of windows |
 | `reference/misc.md` | config, commands, logging, utilities |
-| `reference/devkit.md` | the inspector and stress test, for working on mochi.nvim |
+| `reference/devkit.md` | the inspector, screenshots of a UI, and the stress test |
 | `reference/internals.md` | engine bindings and view internals, rarely needed |
 | `reference/migration.md` | the breaking changes of each release, for code written against an older one |

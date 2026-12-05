@@ -39,71 +39,19 @@ accent behind it, a state is a badge, the selected row is a stripe of the
 raised shade with a bar of accent at its edge. A UI with three or four
 backgrounds reads as depth; one with a single background reads as a log.
 
+`Mochi.util.theme()` mixes this palette and defines it as `App*` groups
+(`AppTitle`, `AppMuted`, `AppSurface`, `AppSelected`, `AppKey`, `AppOkBadge`
+and the rest: `reference/misc.md` lists them), and defines them again when the
+colorscheme changes. Do not mix colors by hand. Its function adds groups of
+your own from the same colors, and `Mochi.util.palette()` gives the colors
+alone.
+
 ```lua
 local m = require("mochi")
 
---- A color of a highlight group, after links, or `fallback` when it has none.
-local function color(group, attr, fallback)
-  return vim.api.nvim_get_hl(0, { name = group, link = false })[attr] or fallback
-end
-
---- `a` moved `t` of the way towards `b`, channel by channel.
-local function mix(a, b, t)
-  local out = 0
-  for shift = 16, 0, -8 do
-    local x = bit.band(bit.rshift(a, shift), 255)
-    local y = bit.band(bit.rshift(b, shift), 255)
-    out = bit.bor(out, bit.lshift(math.floor(x + (y - x) * t + 0.5), shift))
-  end
-  return out
-end
-
-local function palette()
-  local base = color("Normal", "bg", 0x1e1e2e)
-  local text = color("Normal", "fg", 0xcdd6f4)
-  local p = {
-    base = base,
-    surface = mix(base, text, 0.06),
-    raised = mix(base, text, 0.12),
-    border = mix(base, text, 0.22),
-    faint = mix(base, text, 0.35),
-    muted = mix(base, text, 0.6),
-    text = text,
-    accent = color("Function", "fg", 0x89b4fa),
-    ok = color("DiagnosticOk", "fg", 0xa6e3a1),
-    warn = color("DiagnosticWarn", "fg", 0xf9e2af),
-    err = color("DiagnosticError", "fg", 0xf38ba8),
-    info = color("DiagnosticInfo", "fg", 0x89dceb),
-  }
-  local function set(name, value)
-    vim.api.nvim_set_hl(0, name, value)
-  end
-  set("AppTitle", { fg = p.accent, bold = true })
-  set("AppText", { fg = p.text })
-  set("AppStrong", { fg = p.text, bold = true })
-  set("AppMuted", { fg = p.muted })
-  set("AppFaint", { fg = p.faint })
-  set("AppBorder", { fg = p.border })
-  set("AppSurface", { bg = p.surface })
-  set("AppSelected", { bg = p.raised })
-  set("AppSelectedBar", { fg = p.accent, bg = p.raised })
-  set("AppKey", { fg = p.base, bg = p.accent, bold = true })
-  set("AppKeyLabel", { fg = p.muted, bg = p.surface })
-  set("AppTrack", { fg = p.raised })
-  for _, state in ipairs({ "ok", "warn", "err", "info" }) do
-    local name = state:sub(1, 1):upper() .. state:sub(2)
-    set("App" .. name, { fg = p[state] })
-    set("App" .. name .. "Badge", { fg = p.base, bg = p[state], bold = true })
-  end
-  return p
-end
-
-palette()
--- A new colorscheme clears every group defined here: define them again.
-vim.api.nvim_create_autocmd("ColorScheme", {
-  group = vim.api.nvim_create_augroup("app-palette", { clear = true }),
-  callback = palette,
-})
+Mochi.util.theme(function(p)
+  return { Chip = { fg = p.text, bg = p.raised } }
+end)
 
 local win = Mochi.window({ width = 44, height = 5, border = "rounded", enter = true })
 local view = Mochi.view(win)
@@ -119,7 +67,12 @@ view:render(m.block({
     " ",
     m.inline(" info ", "AppInfoBadge"),
   }),
-  m.block({ m.inline(" q ", "AppKey"), m.inline(" quit ", "AppKeyLabel") }),
+  m.block({
+    m.inline(" q ", "AppKey"),
+    m.inline(" quit ", "AppKeyLabel"),
+    " ",
+    m.inline(" a chip ", "AppChip"),
+  }),
 }))
 
 win:map("n", "q", function()
@@ -231,6 +184,43 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
   rather than leaving it empty. Check both with the script in *Check a UI
   without looking at it* (`vim.o.columns, vim.o.lines = 80, 24`, then 160, 45).
 
+## 8. Look at it, and ask
+
+A frame of text tells you what is on the screen, not how it looks: whether the
+shades are far enough apart, whether the accent is the only thing that
+shouts, whether a card reads as a card. Look at a picture of it.
+`Mochi.devkit.screenshot` runs a script that opens the UI in a child Neovim,
+attached the way a terminal is, and writes what its screen shows, with every
+window, border and color, as a page, and as a PNG when Chromium or Firefox is
+installed:
+
+```sh
+nvim --headless -c 'lua local r = Mochi.devkit.screenshot({ script = "/tmp/open_ui.lua", out = "/tmp/ui.html", png = true, keys = "jj", wait = 500 }); print(r.png or r.html, vim.inspect(r.errors))' -c 'qa!'
+```
+
+`script` opens the UI as the user would (`require("ui.dash").open()`). The
+child loads the user's config; in a plugin repository without one, pass
+`args = { "-u", "NONE", "--cmd", "set rtp+=." }`. `keys` are typed after it,
+and `wait` gives timers and animations time to run. Open the PNG and judge it
+against the checklist at the end, then change what does not hold and take
+another. Icons need a Nerd Font installed for the browser to draw them; a box
+in their place is the font, not the UI.
+
+Then show it to the user, at most at two moments: when the first screen
+stands, and after a change to how the whole UI looks. Not after every tweak.
+Send the picture, say in a sentence what you aimed for, and ask whether it is
+going the right way, with a way to stop the questions:
+
+> Here is the first screen: a card per service, the selection in the accent.
+> Is this the direction you want? (Say "don't ask" and I will carry on without
+> checking in.)
+
+Skip the question when the user already said not to ask, to just build it, or
+to work without stopping, here or in their agent instructions (`AGENTS.md`,
+`CLAUDE.md`). Once they opt out, do not ask again, and keep the opt-out where
+you keep what the user prefers, if you keep anything between sessions. Without
+someone to ask, as in a run of its own, look at the picture and carry on.
+
 ## A whole dashboard
 
 A full-screen service monitor that uses all of the above: the palette, a
@@ -242,50 +232,10 @@ The tiles and rows arrive one after another.
 ```lua
 local m = require("mochi")
 
--- The palette of section 1, shortened: the same roles and groups.
-local function color(group, attr, fallback)
-  return vim.api.nvim_get_hl(0, { name = group, link = false })[attr] or fallback
-end
-local function mix(a, b, t)
-  local out = 0
-  for shift = 16, 0, -8 do
-    local x, y = bit.band(bit.rshift(a, shift), 255), bit.band(bit.rshift(b, shift), 255)
-    out = bit.bor(out, bit.lshift(math.floor(x + (y - x) * t + 0.5), shift))
-  end
-  return out
-end
-local function palette()
-  local base, text = color("Normal", "bg", 0x1e1e2e), color("Normal", "fg", 0xcdd6f4)
-  local accent = color("Function", "fg", 0x89b4fa)
-  local states = {
-    Ok = color("DiagnosticOk", "fg", 0xa6e3a1),
-    Warn = color("DiagnosticWarn", "fg", 0xf9e2af),
-    Err = color("DiagnosticError", "fg", 0xf38ba8),
-  }
-  local set = vim.api.nvim_set_hl
-  set(0, "AppTitle", { fg = accent, bold = true })
-  set(0, "AppText", { fg = text })
-  set(0, "AppStrong", { fg = text, bold = true })
-  set(0, "AppMuted", { fg = mix(base, text, 0.6) })
-  set(0, "AppFaint", { fg = mix(base, text, 0.35) })
-  set(0, "AppBorder", { fg = mix(base, text, 0.22) })
-  set(0, "AppSurface", { bg = mix(base, text, 0.06) })
-  set(0, "AppSelected", { bg = mix(base, text, 0.12) })
-  set(0, "AppSelectedBar", { fg = accent, bg = mix(base, text, 0.12) })
-  set(0, "AppKey", { fg = base, bg = accent, bold = true })
-  set(0, "AppKeyLabel", { fg = mix(base, text, 0.6), bg = mix(base, text, 0.06) })
-  set(0, "AppTrack", { fg = mix(base, text, 0.12) })
-  set(0, "AppAccent", { fg = accent })
-  for name, value in pairs(states) do
-    set(0, "App" .. name, { fg = value })
-    set(0, "App" .. name .. "Badge", { fg = base, bg = value, bold = true })
-  end
-end
-palette()
-vim.api.nvim_create_autocmd("ColorScheme", {
-  group = vim.api.nvim_create_augroup("app-palette", { clear = true }),
-  callback = palette,
-})
+-- The palette of section 1, with an accent color for text of its own.
+Mochi.util.theme(function(p)
+  return { Accent = { fg = p.accent } }
+end)
 
 local SERVICES = {
   {
@@ -523,7 +473,7 @@ view:render(App())
 ## Before you call it done
 
 Render it headlessly with the check script and read the frame and its
-highlights:
+highlights, then take a screenshot and look at it:
 
 - [ ] There are at least three background shades: the window, cards or the key
       bar, and the selection.
