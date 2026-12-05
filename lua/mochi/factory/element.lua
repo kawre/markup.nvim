@@ -34,20 +34,20 @@ local Element = require("mochi.element")
 ---@field display? "block"|"inline"|"flex"|"grid" overrides the tag's layout mode when the element mounts
 ---@field width? mochi.length|fun(): mochi.length as in CSS, `"auto"` by default: a block fills the line, an inline fits its content
 ---@field height? mochi.length|fun(): mochi.length as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
----@field min_width? mochi.length|fun(): mochi.length
----@field max_width? mochi.length|fun(): mochi.length
----@field min_height? mochi.length|fun(): mochi.length
----@field max_height? mochi.length|fun(): mochi.length
+---@field min_width? mochi.length|fun(): mochi.length the least it is wide, as CSS `min-width`
+---@field max_width? mochi.length|fun(): mochi.length the most it is wide, as CSS `max-width`
+---@field min_height? mochi.length|fun(): mochi.length the least it is tall: unlike `height`, it grows with the content
+---@field max_height? mochi.length|fun(): mochi.length the most it is tall, as CSS `max-height`
 ---@field margin? mochi.edges|fun(): mochi.edges vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
----@field margin_top? integer|fun(): integer
----@field margin_right? integer|fun(): integer
----@field margin_bottom? integer|fun(): integer
----@field margin_left? integer|fun(): integer
----@field padding? mochi.edges|fun(): mochi.edges
----@field padding_top? integer|fun(): integer
----@field padding_right? integer|fun(): integer
----@field padding_bottom? integer|fun(): integer
----@field padding_left? integer|fun(): integer
+---@field margin_top? integer|fun(): integer over `margin`, for one side
+---@field margin_right? integer|fun(): integer over `margin`, for one side
+---@field margin_bottom? integer|fun(): integer over `margin`, for one side
+---@field margin_left? integer|fun(): integer over `margin`, for one side
+---@field padding? mochi.edges|fun(): mochi.edges space inside the border, around the content
+---@field padding_top? integer|fun(): integer over `padding`, for one side
+---@field padding_right? integer|fun(): integer over `padding`, for one side
+---@field padding_bottom? integer|fun(): integer over `padding`, for one side
+---@field padding_left? integer|fun(): integer over `padding`, for one side
 ---@field border? mochi.border|false|fun(): (mochi.border|false)? drawn inside the box, around the padding
 ---@field border_style? mochi.factory.element.style|fun(): mochi.factory.element.style? highlight of the border
 ---@field border_sides? ("top"|"right"|"bottom"|"left")[]|fun(): ("top"|"right"|"bottom"|"left")[]? the sides to draw, all by default
@@ -67,8 +67,8 @@ local Element = require("mochi.element")
 ---@field justify_items? mochi.align|fun(): mochi.align where grid children sit in their column, `"stretch"` by default
 ---@field justify_self? mochi.align|"auto"|fun(): mochi.align|"auto" `justify_items` of the parent, for this child alone
 ---@field gap? integer|integer[]|fun(): integer|integer[] between children, or `{ rows, columns }`
----@field row_gap? integer|fun(): integer
----@field column_gap? integer|fun(): integer
+---@field row_gap? integer|fun(): integer over `gap`, the space between children one above the other, as CSS `row-gap`
+---@field column_gap? integer|fun(): integer over `gap`, the space between children side by side, as CSS `column-gap`
 ---@field spacing? integer|fun(): integer the least gap between children
 ---@field grow? number|fun(): number CSS `flex-grow`: its share of the free space along the line
 ---@field shrink? number|fun(): number CSS `flex-shrink`: its share of what is too much, 1 by default
@@ -85,10 +85,10 @@ local Element = require("mochi.element")
 ---@field position? "static"|"relative"|"absolute"|"fixed"|fun(): ("static"|"relative"|"absolute")? `fixed` pins the element above the view, in a float of its own
 ---@field overlay? boolean with `fixed`, float over the content rather than pushing it down
 ---@field inset? mochi.edges|fun(): mochi.edges shorthand for `top`, `right`, `bottom` and `left`
----@field top? integer|fun(): integer
----@field right? integer|fun(): integer
----@field bottom? integer|fun(): integer
----@field left? integer|fun(): integer
+---@field top? integer|fun(): integer cells from the top of what it is placed against, with `position`
+---@field right? integer|fun(): integer cells from the right of what it is placed against, with `position`
+---@field bottom? integer|fun(): integer cells from the bottom of what it is placed against, with `position`
+---@field left? integer|fun(): integer cells from the left of what it is placed against, with `position`
 ---@field z? integer|fun(): integer CSS `z-index`: higher draws over lower
 -- Motion, as CSS transitions
 ---@field transition? mochi.transition how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once

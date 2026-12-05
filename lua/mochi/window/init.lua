@@ -52,38 +52,38 @@ local M = Mochi.object()
 ---@field desc? string description of the keys mapped to it
 
 ---@class mochi.window.config: vim.api.keyset.win_config
----@field style? string merges with config from `mochi.window.styles[style]`
----@field show? boolean Show the window immediately (default: true)
----@field height? number|fun(self:mochi.window):number Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
----@field width? number|fun(self:mochi.window):number Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
----@field min_height? number Minimum height of the window
----@field max_height? number Maximum height of the window
----@field min_width? number Minimum width of the window
----@field max_width? number Maximum width of the window
----@field col? number|fun(self:mochi.window):number Column of the window. Use <1 for relative column. (default: center)
----@field row? number|fun(self:mochi.window):number Row of the window. Use <1 for relative row. (default: center)
----@field minimal? boolean Disable a bunch of options to make the window minimal (default: true)
+---@field style? string a preset of options to start from, as `"minimal"`; these options go over it
+---@field show? boolean open at once, true by default; `show()` opens it later
+---@field height? number|fun(self:mochi.window):number rows, a fraction of the editor below 1, or 0 for all of it: 0.9 for a float by default, 0.4 for a split
+---@field width? number|fun(self:mochi.window):number columns, a fraction of the editor below 1, or 0 for all of it: 0.9 for a float by default, 0.4 for a split
+---@field min_height? number the fewest rows it takes
+---@field max_height? number the most rows it takes
+---@field min_width? number the fewest columns it takes
+---@field max_width? number the most columns it takes
+---@field col? number|fun(self:mochi.window):number column of a float: cells from the left, a fraction of the editor below 1, or cells from the right when negative; centered by default
+---@field row? number|fun(self:mochi.window):number row of a float: cells from the top, a fraction of the editor below 1, or cells from the bottom when negative; centered by default
+---@field minimal? boolean no number column, sign column, cursorline, folds, wrap or `~` lines; true by default
 ---@field position? "float"|"bottom"|"top"|"left"|"right"|"current" a float, a split along that side, or the current window; "float" by default
 ---@field border? "none"|"top"|"right"|"bottom"|"left"|"hpad"|"vpad"|"rounded"|"single"|"double"|"solid"|"shadow"|string[]|false as Neovim takes it, or one side alone; `hpad` and `vpad` are a blank column on each side or a blank row above and below
----@field buf? number If set, use this buffer instead of creating a new one
----@field file? string If set, use this file instead of creating a new buffer
----@field enter? boolean Enter the window after opening (default: false)
----@field backdrop? number|false|mochi.window.Backdrop a dark layer under a float: how see-through from 0 to 100 (default: 60), or its options
----@field dim? boolean|number Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
----@field wo? vim.wo|{} window options
----@field bo? vim.bo|{} buffer options
----@field b? table<string, any> buffer local variables
----@field w? table<string, any> window local variables
----@field ft? string filetype to use for treesitter/syntax highlighting. Won't override existing filetype
----@field scratch_ft? string filetype to use for scratch buffers
----@field keys? table<string, false|string|fun(self: mochi.window)|mochi.window.Keys> Key mappings
----@field on_buf? fun(self: mochi.window) Callback after opening the buffer
----@field on_win? fun(self: mochi.window) Callback after opening the window
----@field on_close? fun(self: mochi.window) Callback after closing the window
----@field fixbuf? boolean don't allow other buffers to be opened in this window
----@field text? string|string[]|fun():(string[]|string) Initial lines to set in the buffer
----@field actions? table<string, mochi.window.Action.spec> Actions that can be used in key mappings
----@field resize? boolean Automatically resize the window when the editor is resized
+---@field buf? number a buffer to show, instead of a scratch buffer of its own
+---@field file? string a file to show, instead of a scratch buffer of its own
+---@field enter? boolean make it the current window when it opens, true by default
+---@field backdrop? number|false|mochi.window.Backdrop a dark layer under a float: how see-through from 0 to 100, 60 by default, or its options
+---@field dim? boolean|number dims everything under the window, floats included: `true`, or how dark from 0 to 1; over `backdrop`
+---@field wo? vim.wo|{} window options, as `vim.wo`
+---@field bo? vim.bo|{} buffer options, as `vim.bo`
+---@field b? table<string, any> buffer variables, as `vim.b`
+---@field w? table<string, any> window variables, as `vim.w`
+---@field ft? string filetype to highlight the text as, for a buffer that has none
+---@field scratch_ft? string filetype of its scratch buffer
+---@field keys? table<string, false|string|fun(self: mochi.window)|mochi.window.Keys> keys of its buffer, by key; `q` closes it unless set to `false`
+---@field on_buf? fun(self: mochi.window) called each time it opens, once its buffer is set up and before the window
+---@field on_win? fun(self: mochi.window) called each time it opens
+---@field on_close? fun(self: mochi.window) called once it has closed
+---@field fixbuf? boolean keep other buffers out of it, true by default
+---@field text? string|string[]|fun():(string[]|string) lines its buffer starts with
+---@field actions? table<string, mochi.window.Action.spec> named actions, for `keys` to name
+---@field resize? boolean size it again when the editor changes size, true by default
 
 local SCROLL_UP, SCROLL_DOWN = Mochi.util.keycode("<c-u>"), Mochi.util.keycode("<c-d>")
 

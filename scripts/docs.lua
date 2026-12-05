@@ -495,9 +495,11 @@ local TOPICS = {
 	{
 		file = "elements",
 		title = "Elements and props",
-		about = "require(\"mochi\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.",
+		about = "require(\"mochi\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, the types of their values, and the global `Mochi`.",
 		match = {
 			"^mochi$",
+			-- `Mochi`, which requiring mochi sets.
+			"^mochi%.global$",
 			-- The types of props and styles; the factory module itself is internal.
 			"^mochi%.factory%.element%.children$",
 			"^mochi%.factory%.element%.props$",
@@ -600,7 +602,6 @@ local TOPICS = {
 			"^mochi%.view%.input",
 			"^mochi%.object",
 			"^mochi%.singleton",
-			"^mochi%.global$",
 		},
 	},
 	{
@@ -796,7 +797,7 @@ local OPAQUE = {
 
 --- What would make the reference of the skill wrong or noisy, one line for
 --- each: what lua-language-server could not make out, text that leaked into a
---- description, a function nobody described, and a type named but documented
+--- description, a function or field nobody described, and a type named but documented
 --- nowhere an agent reads.
 ---@param classes docs.class[]
 ---@return string[]
@@ -840,7 +841,7 @@ local function problems(classes)
 			look(class, nil, class.alias or "", class.desc)
 			for _, member in ipairs(class.members) do
 				look(class, member, member.type, member.desc)
-				if member.kind ~= "field" and member.desc == "" then
+				if member.desc == "" then
 					add(class, member, "no description")
 				end
 			end
