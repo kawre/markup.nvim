@@ -1,4 +1,5 @@
--- Shared palette (Catppuccin Mocha-ish) for the showcase TUIs.
+-- Shared palette for the showcase TUIs: mochi colors, sakura pink as the accent
+-- (still called mauve), cream text and matcha green, on dark red bean.
 local M = {}
 
 function M.ic(n)
@@ -6,27 +7,27 @@ function M.ic(n)
 end
 
 M.c = {
-	crust = "#11111b",
-	mantle = "#181825",
-	base = "#1e1e2e",
-	surface0 = "#313244",
-	surface1 = "#45475a",
-	surface2 = "#585b70",
-	overlay = "#7f849c",
-	subtext = "#a6adc8",
-	text = "#cdd6f4",
-	rosewater = "#f5e0dc",
-	pink = "#f5c2e7",
-	mauve = "#cba6f7",
-	red = "#f38ba8",
-	peach = "#fab387",
-	yellow = "#f9e2af",
-	green = "#a6e3a1",
-	teal = "#94e2d5",
-	sky = "#89dceb",
-	sapphire = "#74c7ec",
-	blue = "#89b4fa",
-	lavender = "#b4befe",
+	crust = "#141013",
+	mantle = "#1b1619",
+	base = "#211b1f",
+	surface0 = "#30282d",
+	surface1 = "#45393f",
+	surface2 = "#5c4d54",
+	overlay = "#8f7f85",
+	subtext = "#bcaba8",
+	text = "#f3e7dc",
+	rosewater = "#f8dcd2",
+	pink = "#f7b9cb",
+	mauve = "#f29bb7",
+	red = "#ea8089",
+	peach = "#f3b289",
+	yellow = "#f1d593",
+	green = "#aecb8a",
+	teal = "#8fcbb2",
+	sky = "#9dcfd6",
+	sapphire = "#88b9cf",
+	blue = "#a0b5e3",
+	lavender = "#d9bde3",
 }
 
 function M.setup()
@@ -86,11 +87,11 @@ function M.setup()
 		set(name, { fg = col })
 	end
 	set("@comment", { fg = c.overlay, italic = true })
-	set("XDiffAdd", { bg = "#24332e" })
-	set("XDiffDel", { bg = "#3a2531" })
+	set("XDiffAdd", { bg = "#28302a" })
+	set("XDiffDel", { bg = "#3b2429" })
 	set("XDone", { fg = c.overlay, strikethrough = true })
 	-- heatmap levels
-	local heat = { c.surface0, "#2f5d3a", "#40874f", "#6fbf73", c.green }
+	local heat = { c.surface0, "#46553a", "#66804c", "#8aa868", c.green }
 	for i, col in ipairs(heat) do
 		set("XHeat" .. (i - 1), { fg = col })
 	end
