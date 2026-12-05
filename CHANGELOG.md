@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0](https://github.com/kawre/markup.nvim/compare/v0.8.0...v0.9.0) (2026-12-05)
+
+
+### Features
+
+* **input:** add native modal text inputs to views ([#59](https://github.com/kawre/markup.nvim/issues/59)) ([4bcc925](https://github.com/kawre/markup.nvim/commit/4bcc925fdb254bd2eb431e62c667e540813e37d1))
+* one skill named markup-nvim for every agent, /markup-nvim:build in Claude Code ([#63](https://github.com/kawre/markup.nvim/issues/63)) ([27eaa74](https://github.com/kawre/markup.nvim/commit/27eaa740fc7f34711dc65deaac274133b778faba))
+* **reactive:** make border, grid tracks and progress width reactive ([#58](https://github.com/kawre/markup.nvim/issues/58)) ([0cb2d17](https://github.com/kawre/markup.nvim/commit/0cb2d17a3b063ed76185db850a9fc734217c5405))
+
+
+### Bug Fixes
+
+* **types:** correct LuaLS annotations so every component completes its props ([#56](https://github.com/kawre/markup.nvim/issues/56)) ([2c602b8](https://github.com/kawre/markup.nvim/commit/2c602b89b1b87ae563e360843c59f215587aa202))
+
 ## [0.8.0](https://github.com/kawre/markup.nvim/compare/v0.7.1...v0.8.0) (2026-11-23)
 
 
