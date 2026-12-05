@@ -1,0 +1,24 @@
+markup.nvim
+Copyright (c) 2024 kawre
+
+This project includes code adapted from third-party open-source software:
+
+-------------------------------------------------------------------------------
+folke/snacks.nvim
+https://github.com/folke/snacks.nvim
+Copyright (c) Folke Lemaitre
+Licensed under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0)
+
+The following files contain code adapted from folke/snacks.nvim, with
+modifications for markup.nvim:
+- lua/markup/window/init.lua
+- lua/markup/window/styles.lua
+- lua/markup/layout.lua
+- lua/markup/util.lua
+
+-------------------------------------------------------------------------------
+nucleo-matcher (Rust dependency linked into prebuilt engine binaries)
+https://github.com/helix-editor/nucleo
+Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0)
+(https://www.mozilla.org/en-US/MPL/2.0/)

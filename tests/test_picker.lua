@@ -371,7 +371,7 @@ T["normal mode"]["moves by a count, going round past the ends"] = function()
 	eq(child.lua_get("selection().selected"), "item 04")
 	type("2k")
 	eq(child.lua_get("selection().selected"), "item 02")
-	-- As the Snacks picker does: past the end, round to the start, counts too.
+	-- Moving past the end wraps around to the start, counts included.
 	type("99j")
 	eq(child.lua_get("selection()"), { selected = "item 21", top = "item 14" })
 	type("ggk")

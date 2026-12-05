@@ -262,19 +262,6 @@ can see why something is laid out the way it is.
   [docs/recipes.md](docs/recipes.md) has tested patterns for
   the interfaces people ask for most.
 
-## For plugin authors
-
-Client plugins can check their supported release range before loading the UI or
-the engine. For example, `^0.2` accepts stable releases from 0.2.0 up to 0.3.0
-(exclusive). The function accepts the same range syntax as `vim.version.range`.
-
-```lua
-local ok, config = pcall(require, "markup.config")
-if not (ok and config.supports and config.supports("^0.2")) then
-  return -- missing, predates the version check, or outside the supported range
-end
-```
-
 ## Development
 
 Contributions and bug reports are welcome. These are the commands you will use:

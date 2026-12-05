@@ -13,7 +13,7 @@
 --- or with `filter` of the caller's own, it matches in Lua. Only the rows that
 --- fit the list are ever mounted, so many thousands of items are fine.
 ---
---- Keys, as the Snacks picker has them. In insert mode: <CR> picks;
+--- Keys. In insert mode: <CR> picks;
 --- <Down>/<Up>, <C-j>/<C-k>, <C-n>/<C-p> and <Tab>/<S-Tab> move, going round at
 --- the ends; <C-d>/<C-u> scroll half the list, <PageDown>/<PageUp> all of it;
 --- <Esc> goes to normal mode (or closes, with `esc = "close"`); <C-c> closes. The

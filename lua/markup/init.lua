@@ -21,7 +21,6 @@ local M = {}
 ---@field image markup.image
 ---@field picker markup.picker|fun(opts: markup.picker.opts): markup.picker.instance call it to open a picker in windows of its own
 ---@field reactive markup.reactive
----@field list markup.list
 ---@field views table<markup.view, true> every view open, weakly
 _G.Markup = setmetatable({ views = setmetatable({}, { __mode = "k" }) }, {
 	__index = function(t, k)
@@ -115,12 +114,6 @@ end
 ---@return markup.element
 function M.progress(props)
 	return require("markup.view.components").progress(props)
-end
-
---- Code, colored by tree-sitter when given a `lang`.
----@see markup.view.components.code
-function M.code(...)
-	return require("markup.view.components").code(...)
 end
 
 --- Code, colored by tree-sitter when given a `lang`.
@@ -224,8 +217,6 @@ setmetatable(M, { ---@diagnostic disable-line: param-type-mismatch
 		return rawget(t, k)
 	end,
 })
-
-_G.Markup.list = require("markup.collection.list")
 
 ---@private
 ---@param opts? table

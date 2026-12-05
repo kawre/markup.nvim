@@ -335,7 +335,7 @@ local TOPICS = {
 	{
 		file = "misc",
 		title = "Configuration and utilities",
-		about = "Setup and config, commands, logging, lists and utilities.",
+		about = "Setup and config, commands, logging and utilities.",
 		match = { "." },
 	},
 }

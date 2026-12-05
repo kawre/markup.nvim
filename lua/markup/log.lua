@@ -21,6 +21,9 @@ end
 ---@param lvl number
 ---@param ... any
 function M.log(lvl, ...)
+	if not Markup.config.user.logging then
+		return
+	end
 	if not Markup.config.debug and (lvl == lvls.DEBUG or lvl == lvls.TRACE) then
 		return
 	end
@@ -45,7 +48,7 @@ function M.log(lvl, ...)
 end
 
 function M.inspect(...)
-	require("snacks").debug.inspect(...)
+	M.log(lvls.INFO, ...)
 end
 
 return setmetatable(M, {

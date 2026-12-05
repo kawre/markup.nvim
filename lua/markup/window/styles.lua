@@ -1,3 +1,6 @@
+-- Adapted from folke/snacks.nvim (https://github.com/folke/snacks.nvim),
+-- licensed under the Apache License, Version 2.0, with modifications.
+
 local M = {}
 
 M.default = {
@@ -42,10 +45,6 @@ M.minimal = {
 		sidescrolloff = 0,
 		foldcolumn = "0",
 	},
-}
-
-M.renderer = {
-	position = "right",
 }
 
 M.split = {

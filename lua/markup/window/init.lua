@@ -1,3 +1,6 @@
+-- Adapted from folke/snacks.nvim (https://github.com/folke/snacks.nvim),
+-- licensed under the Apache License, Version 2.0, with modifications.
+
 local styles = require("markup.window.styles")
 
 ---@class markup.window
@@ -45,7 +48,7 @@ local M = Markup.object()
 ---@field desc? string
 
 ---@class markup.window.config: vim.api.keyset.win_config
----@field style? string merges with config from `Snacks.config.styles[style]`
+---@field style? string merges with config from `markup.window.styles[style]`
 ---@field show? boolean Show the window immediately (default: true)
 ---@field height? number|fun(self:markup.window):number Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
 ---@field width? number|fun(self:markup.window):number Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
@@ -499,7 +502,7 @@ function M:scratch()
 		if self.opts.scratch_ft then
 			vim.bo[self.buf].filetype = self.opts.scratch_ft
 		else
-			vim.bo[self.buf].filetype = "snacks_win"
+			vim.bo[self.buf].filetype = "markup_win"
 		end
 		vim.bo[self.buf].syntax = ""
 	end
@@ -527,9 +530,9 @@ function M:open_win()
 		if parent == 0 then
 			for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
 				if
-					vim.w[win].snacks_win
-					and vim.w[win].snacks_win.relative == relative
-					and vim.w[win].snacks_win.position == position
+					vim.w[win].markup_win
+					and vim.w[win].markup_win.relative == relative
+					and vim.w[win].markup_win.position == position
 				then
 					parent = win
 					relative = "win"
@@ -553,7 +556,7 @@ function M:open_win()
 			self:equalize()
 		end)
 	end
-	vim.w[self.win].snacks_win = {
+	vim.w[self.win].markup_win = {
 		id = self.id,
 		position = self.opts.position,
 		relative = self.opts.relative,
@@ -567,10 +570,10 @@ function M:equalize()
 		return
 	end
 	local all = vim.tbl_filter(function(win)
-		return vim.w[win].snacks_win
-			and vim.w[win].snacks_win.relative == self.opts.relative
-			and vim.w[win].snacks_win.position == self.opts.position
-			and vim.w[win].snacks_win.parent == self.opts.win
+		return vim.w[win].markup_win
+			and vim.w[win].markup_win.relative == self.opts.relative
+			and vim.w[win].markup_win.position == self.opts.position
+			and vim.w[win].markup_win.parent == self.opts.win
 	end, vim.api.nvim_tabpage_list_wins(0))
 	if #all <= 1 then
 		return
@@ -650,7 +653,7 @@ function M:show()
 	local ft = self.opts.ft or vim.bo[self.buf].filetype
 	if
 		ft
-		and not ft:find("^snacks_")
+		and not ft:find("^markup_")
 		and not vim.b[self.buf].ts_highlight
 		and vim.bo[self.buf].syntax == ""
 	then
@@ -716,8 +719,8 @@ function M:fixbuf()
 		if win ~= self.win and not is_float then
 			if
 				vim.bo[win_buf].buftype == ""
-				or vim.b[win_buf].snacks_main
-				or vim.w[win].snacks_main
+				or vim.b[win_buf].markup_main
+				or vim.w[win].markup_main
 			then
 				main = win
 				break
