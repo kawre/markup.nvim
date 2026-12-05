@@ -38,26 +38,118 @@ def ease_io(x):
 
 
 # ---------- background ----------
-# Warm red bean, with a sakura glow and a matcha one, and pixel petals
-PETAL = 6  # the size of one petal pixel
+# A pixel art night at hanami: a dithered dusk sky, stars, a full moon, and
+# hills with sakura trees, drawn at one pixel per petal pixel and scaled up so
+# it reads as the same pixel art as the mascot. The middle stays calm for the
+# windows and the titles.
+PETAL = 6  # the size of one petal pixel, and of one background pixel
+
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+SKY = [(17, 12, 22), (24, 15, 30), (34, 19, 38), (48, 24, 46), (66, 31, 54), (88, 40, 62)]
+HILL_FAR, HILL_NEAR = (38, 22, 40), (24, 15, 27)
+BLOSSOM = [(120, 58, 88), (150, 74, 106), (176, 96, 126)]
+TRUNK = (58, 34, 50)
+MOON, MOON_SHADE = (246, 232, 214), (222, 200, 186)
 
 
 def make_bg():
-    bg = Image.new("RGB", (W, H), (20, 15, 18))
-    glow = Image.new("RGB", (W, H), (0, 0, 0))
-    d = ImageDraw.Draw(glow)
-    d.ellipse((-300, -400, 900, 500), fill=(128, 58, 86))
-    d.ellipse((1200, 600, 2300, 1500), fill=(66, 86, 50))
-    glow = glow.filter(ImageFilter.GaussianBlur(220))
-    img = Image.blend(bg, glow, 0.5)
-    # a faint pixel grid, so the frame reads as pixel art like the mascot
-    grid = Image.new("L", (W, H), 0)
-    gd = ImageDraw.Draw(grid)
-    for x in range(0, W, PETAL * 4):
-        gd.line((x, 0, x, H), fill=10)
-    for y in range(0, H, PETAL * 4):
-        gd.line((0, y, W, y), fill=10)
-    return Image.composite(Image.new("RGB", (W, H), (255, 220, 230)), img, grid)
+    import math
+    import random
+
+    w, h = W // PETAL, H // PETAL
+    px = Image.new("RGB", (w, h))
+    p = px.load()
+    rng = random.Random(11)
+    horizon = int(h * 0.78)
+
+    # Sky: bands of plum to dusk rose, dithered into each other.
+    for y in range(h):
+        f = min(1.0, y / horizon) ** 1.6 * (len(SKY) - 1)
+        band, frac = int(f), f - int(f)
+        for x in range(w):
+            b = band + (1 if frac * 16 > BAYER[y % 4][x % 4] else 0)
+            p[x, y] = SKY[min(b, len(SKY) - 1)]
+
+    # Moon, top right, with a dithered halo.
+    # In the strip above the window, between the scene title and its tag.
+    mx, my, mr = int(w * 0.63), 12, 7
+    for y in range(max(0, my - 3 * mr), my + 3 * mr):
+        for x in range(mx - 3 * mr, min(w, mx + 3 * mr)):
+            d = math.hypot(x - mx, y - my)
+            if d <= mr:
+                shade = (x - mx) + (y - my) * 0.6 > mr * 0.55
+                p[x, y] = MOON_SHADE if shade else MOON
+            elif d <= mr * 2.4 and (mr * 2.4 - d) / (mr * 1.4) * 10 > BAYER[y % 4][x % 4]:
+                r, g_, b = p[x, y]
+                p[x, y] = (r + 18, g_ + 12, b + 16)
+    for cx, cy in ((-3, -2), (-2, -2), (-3, -1), (2, 1), (-1, 3), (0, 3)):
+        p[mx + cx, my + cy] = MOON_SHADE
+
+    # Stars, fewer towards the horizon, a few with a cross.
+    for _ in range(70):
+        x, y = rng.randrange(w), int(rng.random() ** 1.8 * horizon * 0.85)
+        if math.hypot(x - mx, y - my) < mr * 2.6:
+            continue
+        bright = rng.random() < 0.12
+        col = (226, 204, 214) if bright else (112, 82, 110)
+        p[x, y] = col
+        if bright:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if 0 <= x + dx < w and 0 <= y + dy < h:
+                    p[x + dx, y + dy] = (120, 86, 118)
+
+    # Hills: a far ridge and a near one.
+    def ridge(base, amp, k, ph):
+        return [int(base + amp * math.sin(x * k + ph) + amp * 0.5 * math.sin(x * k * 2.3 + ph * 1.7)) for x in range(w)]
+
+    far, near = ridge(horizon - 4, 5, 0.035, 0.8), ridge(horizon + 8, 6, 0.028, 2.4)
+    for x in range(w):
+        for y in range(far[x], h):
+            p[x, y] = HILL_FAR
+        for y in range(near[x], h):
+            p[x, y] = HILL_NEAR
+
+    # Sakura trees on the near hill, at the sides only: a trunk, and a canopy
+    # of a few round clumps, lit from the moon, shaded below.
+    def tree(tx, size):
+        ty = near[tx]
+        cy = int(ty - size * 1.5)
+        for y in range(cy, ty + 1):
+            p[tx, y] = TRUNK
+            if y > cy + size // 3:
+                p[tx + 1, y] = TRUNK
+        clumps = [(0, 0, size * 0.75)] + [
+            (rng.uniform(-1.1, 1.1) * size, rng.uniform(-0.5, 0.3) * size, rng.uniform(0.4, 0.6) * size)
+            for _ in range(4)
+        ]
+        x0, x1 = int(tx - size * 2), int(tx + size * 2)
+        y0, y1 = int(cy - size * 1.4), int(cy + size)
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                if not (0 <= x < w and 0 <= y < h):
+                    continue
+                inside = [(cx, cyy, r) for cx, cyy, r in clumps if math.hypot(x - tx - cx, (y - cy - cyy) * 1.3) <= r]
+                if not inside:
+                    continue
+                cx, cyy, r = inside[0]
+                # light from the upper right, where the moon is
+                lit = ((x - tx - cx) - (y - cy - cyy) * 1.3) / r
+                if lit > 0.55:
+                    col = BLOSSOM[2]
+                elif lit < -0.5 or y - cy > size * 0.4:
+                    col = BLOSSOM[0]
+                else:
+                    col = BLOSSOM[1]
+                p[x, y] = col
+        for _ in range(size):
+            x, y = int(tx + rng.uniform(-1.4, 1.4) * size), int(cy + rng.uniform(-1, 0.6) * size)
+            if 0 <= x < w and 0 <= y < h and p[x, y] in BLOSSOM:
+                p[x, y] = (206, 132, 160)
+
+    for tx, size in ((16, 7), (40, 5), (w - 22, 8), (w - 46, 5), (w - 64, 3)):
+        tree(tx, size)
+
+    return px.resize((W, H), Image.Resampling.NEAREST)
 
 
 # Petals drifting down: (x, y, speed, sway phase, shape), from a fixed seed
