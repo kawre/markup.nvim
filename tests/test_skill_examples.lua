@@ -482,4 +482,41 @@ T["the colors follow the colorscheme, and come back after one clears them"] = fu
 	eq(fg("MyAccent"), 0xff0000)
 end
 
+-- What the skill names must exist and be public, or an agent calls what is
+-- not there, or what the next release takes away.
+local SKILL_TEXT = { "scripts/skill.md", "docs/recipes.md" }
+
+T["every view method the skill names is public"] = function()
+	local source = read("lua/mochi/view/init.lua")
+	for _, path in ipairs(SKILL_TEXT) do
+		for name in read(path):gmatch("view:([%w_]+)%(") do
+			local head = source:match("\n([^\n]*\n[^\n]*\n[^\n]*)\nfunction M:" .. name .. "%(")
+			MiniTest.expect.no_equality(head, nil, ("%s names view:%s, which is not a method"):format(path, name))
+			eq(head:find("@package", 1, true), nil, ("%s names view:%s, which is internal"):format(path, name))
+		end
+	end
+end
+
+T["every command the skill names exists"] = function()
+	local commands = require("mochi.cmd").commands
+	for _, path in ipairs(SKILL_TEXT) do
+		local text = read(path)
+		eq(text:match(":Mochi%a+"), nil, path .. " names a :Mochi... command; they are :Mochi <name>")
+		for name in text:gmatch(":Mochi ([%w_]+)") do
+			MiniTest.expect.no_equality(commands[name], nil, path .. " names :Mochi " .. name)
+		end
+	end
+end
+
+T["a reactive helper that is not on m is an error, as the skill says"] = function()
+	eq(child.lua_get([[pcall(function() return require("mochi").scope end)]]), false)
+	eq(child.lua_get([[type(require("mochi.reactive").scope)]]), "function")
+	eq(child.lua_get([[type(require("mochi.reactive").dispose)]]), "function")
+end
+
+T["the build script the skill tells agents to run is there"] = function()
+	eq(vim.fn.filereadable("build.lua"), 1)
+	MiniTest.expect.no_equality(read("scripts/skill.md"):find("nvim -l build.lua", 1, true), nil)
+end
+
 return T
