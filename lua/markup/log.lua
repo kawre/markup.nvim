@@ -45,7 +45,7 @@ function M.log(lvl, ...)
 end
 
 function M.inspect(...)
-	require("snacks").debug.inspect(...)
+	M.log(lvls.INFO, ...)
 end
 
 return setmetatable(M, {

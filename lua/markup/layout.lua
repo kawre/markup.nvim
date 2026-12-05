@@ -50,7 +50,7 @@ function M:new(opts)
 
 	local zindex = self.opts.layout.zindex or 50
 	for _, win in ipairs(vim.api.nvim_list_wins()) do
-		if vim.w[win].snacks_layout then
+		if vim.w[win].markup_layout then
 			local winc = vim.api.nvim_win_get_config(win)
 			if winc.zindex and winc.zindex >= zindex then
 				zindex = winc.zindex + 1
@@ -99,8 +99,8 @@ function M:new(opts)
 					noautocmd = true,
 					backdrop = backdrop,
 					zindex = (self.opts.layout.zindex or 50) + box.depth,
-					bo = { filetype = "snacks_layout_box", buftype = "nofile" },
-					w = { snacks_layout = true },
+					bo = { filetype = "markup_layout_box", buftype = "nofile" },
+					w = { markup_layout = true },
 					border = box.border,
 				}))
 			end
@@ -470,7 +470,7 @@ function M:update_win(win, parent)
 			backdrop = false,
 			resize = false,
 			zindex = (self.opts.layout.zindex or 50) + win.depth + 1,
-			w = { snacks_layout = true },
+			w = { markup_layout = true },
 		}
 	)
 	-- fix fullscreen for splits
