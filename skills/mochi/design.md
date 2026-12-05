@@ -68,7 +68,8 @@ Every row has at most three levels, and the eye should find them at once:
 3. **What it is about**: labels, units, times, counts, paths, in `MochiMuted`.
    Most of the text on a good screen is muted.
 
-Numbers that matter are bold and large in their context: a stat tile shows
+Numbers that matter stand out by weight and color, since a cell grid has no
+larger text: a stat tile shows
 `1,284` in `MochiStrong` with `commits` muted beside it, not `Commits: 1284` in
 one color. Keep the unit and the number apart, and right-align columns of
 numbers so they line up.
@@ -169,12 +170,13 @@ window, border and color, as a page, and as a PNG when Chromium or Firefox is
 installed:
 
 ```sh
-nvim --headless -c 'lua local r = Mochi.devkit.screenshot({ script = "/tmp/open_ui.lua", out = "/tmp/ui.html", png = true, keys = "jj", wait = 500 }); print(r.png or r.html, vim.inspect(r.errors))' -c 'qa!'
+nvim --headless -c 'lua require("mochi"); local r = Mochi.devkit.screenshot({ script = "/tmp/open_ui.lua", out = "/tmp/ui.html", png = true, keys = "jj", wait = 500 }); print(r.png or r.html, vim.inspect(r.errors))' -c 'qa!'
 ```
 
 `script` opens the UI as the user would (`require("ui.dash").open()`). The
 child loads the user's config; in a plugin repository without one, pass
-`args = { "-u", "NONE", "--cmd", "set rtp+=." }`. `keys` are typed after it,
+`args = { "-u", "NONE", "--cmd", "set rtp+=." }`, and start the outer `nvim`
+with the same `-u NONE --cmd 'set rtp+=.'` so it finds mochi too. `keys` are typed after it,
 and `wait` gives timers and animations time to run. Open the PNG and judge it
 against the checklist at the end, then change what does not hold and take
 another. Icons need a Nerd Font installed for the browser to draw them; a box

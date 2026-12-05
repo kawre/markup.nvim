@@ -445,6 +445,11 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`. In a
   nested flex layout (such as a card in a two-column row), give the outer flex
   item `min_width = 0` (or `overflow_x = "hidden"`) too.
+- **Vertical margins collapse, as in CSS.** A first child's `margin_top`
+  passes through a parent with no top padding or border, so in a root with
+  `height = view:rows()` it pushes the whole root down: the buffer gets one
+  line more than the window and the bottom row is cut off. Space the top with
+  the root's `padding_top`, not a child's `margin_top`.
 - **`width = "full"` plus horizontal `padding` overflows its container.**
   Because `width` is `content-box`, `m.button({ width = "full", padding = { 0, 1 } })`
   bleeds onto a parent's right border. Use `m.block` with default `width = "auto"`
@@ -459,9 +464,11 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
 - **Not every reactive helper is on `m`.** `scope` and `dispose` live on
   `require("mochi.reactive")`; `m.scope(...)` is an error, as is any other
   name `m` does not have.
-- **`position = "absolute"` uses the border box as its origin.** Inside a
-  bordered `position = "relative"` parent, `top = 0` sits on the top border row
-  (use `top = 1` for inside the border). `overlay = true` is for
+- **`position = "absolute"` is placed against the nearest `position = "relative"`
+  ancestor**, or the root when there is none, so give the card it belongs to
+  `position = "relative"`. Its origin is that box's border box: inside a
+  bordered parent, `top = 0` or `bottom = 0` sits on the border row (use `1`
+  for inside the border). `overlay = true` is for
   `position = "fixed"`; `position = "absolute"` + `z` layers inside the buffer.
 
 ## Reference
