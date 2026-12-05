@@ -101,27 +101,32 @@ local FONTS = table.concat({
 local function page(grid, hl, defaults, font_size, font)
 	local rows = {}
 	for _, row in ipairs(grid) do
-		local spans, run, id = {}, {}, nil
-		local function close()
+		-- A run is placed at its column and held to its cells. Text advances a
+		-- little more than 1ch in a browser, so runs that follow each other
+		-- would drift by a pixel from row to row, and a border with them.
+		local spans, run, id, from = {}, {}, nil, 0
+		local function close(to)
 			if #run > 0 then
-				spans[#spans + 1] = ("<span style=\"%s\">%s</span>"):format(
+				spans[#spans + 1] = ("<span style=\"left:%dch;width:%dch;%s\">%s</span>"):format(
+					from,
+					to - from,
 					css(hl[id], defaults),
 					table.concat(run)
 				)
 			end
-			run = {}
+			run, from = {}, to
 		end
 		for c, cell in ipairs(row) do
 			-- The second cell of a wide character is empty: the first covers it.
 			if cell[1] ~= "" then
 				if cell[2] ~= id then
-					close()
+					close(c - 1)
 					id = cell[2]
 				end
 				run[#run + 1] = escape(cell[1], row[c + 1] and row[c + 1][1] == "")
 			end
 		end
-		close()
+		close(#row)
 		rows[#rows + 1] = "<div>" .. table.concat(spans) .. "</div>"
 	end
 	return table.concat({
@@ -132,8 +137,8 @@ local function page(grid, hl, defaults, font_size, font)
 			font_size,
 			font and ("'%s',%s"):format(font:gsub("['\"<>{};]", ""), FONTS) or FONTS
 		),
-		"div{white-space:pre;height:1.15em}",
-		"span{display:inline-block;height:1.15em;vertical-align:top}",
+		("div{position:relative;width:%dch;white-space:pre;height:1.15em}"):format(#(grid[1] or {})),
+		"span{position:absolute;top:0;height:1.15em}",
 		"x,y{display:inline-block;width:1ch;height:1.15em;overflow:hidden;text-align:center;vertical-align:top}",
 		"x{transform:scaleY(1.35)}",
 		".w{width:2ch}",
