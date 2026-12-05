@@ -137,7 +137,9 @@ local function page(grid, hl, defaults, font_size, font)
 			font_size,
 			font and ("'%s',%s"):format(font:gsub("['\"<>{};]", ""), FONTS) or FONTS
 		),
-		("div{position:relative;width:%dch;white-space:pre;height:1.15em}"):format(#(grid[1] or {})),
+		("div{position:relative;width:%dch;white-space:pre;height:1.15em}"):format(
+			#(grid[1] or {})
+		),
 		"span{position:absolute;top:0;height:1.15em}",
 		"x,y{display:inline-block;width:1ch;height:1.15em;overflow:hidden;text-align:center;vertical-align:top}",
 		"x{transform:scaleY(1.35)}",
