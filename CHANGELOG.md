@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/kawre/mochi.nvim/compare/v0.10.0...v0.11.0) (2026-12-05)
+
+
+### Features
+
+* **devkit:** an inspector that shows its keys and the frame time, without the ~ ([#86](https://github.com/kawre/mochi.nvim/issues/86)) ([de77711](https://github.com/kawre/mochi.nvim/commit/de77711c6e0e28c656109c7012709aad1c22fbc9))
+* **showcase:** readable titles over the night sky, and a livelier tag ([#83](https://github.com/kawre/mochi.nvim/issues/83)) ([607d439](https://github.com/kawre/mochi.nvim/commit/607d43924dfd6db638b13ff81e99e49880a8c4c3))
+* **showcase:** the title card is on screen from the first frame ([#85](https://github.com/kawre/mochi.nvim/issues/85)) ([788e704](https://github.com/kawre/mochi.nvim/commit/788e70457feb9d2276e9aa02445cb91621521e9d))
+
+
+### Bug Fixes
+
+* **devkit:** screenshot borders line up, and key hints in the skill ([#79](https://github.com/kawre/mochi.nvim/issues/79)) ([bbda2fa](https://github.com/kawre/mochi.nvim/commit/bbda2fa3a42b4aca34fca6d9dee5fc174c64758b))
+* **devkit:** the inspector shows how fast a frame could go, and skips empty commits ([#87](https://github.com/kawre/mochi.nvim/issues/87)) ([fc12a5b](https://github.com/kawre/mochi.nvim/commit/fc12a5b91a9018e534f1400c1cbefad62619003c))
+* **layout:** show brings back a layout that hide hid ([#89](https://github.com/kawre/mochi.nvim/issues/89)) ([73cbbfa](https://github.com/kawre/mochi.nvim/commit/73cbbfaa60a710ad3b1d5f950f30523c87152b64))
+* **view:** release destroy references and restore design.md source ([#81](https://github.com/kawre/mochi.nvim/issues/81)) ([de777cd](https://github.com/kawre/mochi.nvim/commit/de777cd10e6126d52e9c585ca150248a5bc8836d))
+
 ## [0.10.0](https://github.com/kawre/mochi.nvim/releases/tag/v0.10.0) (2026-12-05)
 
 

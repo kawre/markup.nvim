@@ -9,7 +9,7 @@
       "name": "mochi",
       "source": "./",
       "description": "A skill for building reactive user interfaces inside Neovim with mochi.nvim.",
-      "version": "0.10.0"
+      "version": "0.11.0"
     }
   ]
 }
