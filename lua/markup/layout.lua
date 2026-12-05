@@ -1,3 +1,6 @@
+-- Adapted from folke/snacks.nvim (https://github.com/folke/snacks.nvim),
+-- licensed under the Apache License, Version 2.0, with modifications.
+
 ---@class markup.layout
 ---@field opts markup.layout.config
 ---@field root markup.window
