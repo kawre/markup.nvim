@@ -848,7 +848,7 @@ end
 
 -- Run with `nvim -l`; a test loads it for its parts.
 if not (_G.arg and _G.arg[0] and _G.arg[0]:match("docs%.lua$")) then
-	return { table_params = table_params, source_tables = source_tables }
+	return { table_params = table_params, source_tables = source_tables, topic_of = topic_of }
 end
 
 local classes = lua_classes()

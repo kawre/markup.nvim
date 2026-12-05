@@ -99,9 +99,18 @@ end
 -- An agent believes the skill's list of tags: a tag it leaves out, as
 -- `m.input` was, reads as one that does not exist.
 T["the skill names every function of require('mochi')"] = function()
-	local skill = read("skills/mochi/SKILL.md")
+	local skill = read("scripts/skill.md")
+	local names = {}
+	for _, module in ipairs({ require("mochi"), require("mochi.factory.element") }) do
+		for name, value in pairs(module) do
+			-- `setup` is for the plugin manager, and `call` is what the tags use.
+			if type(value) == "function" and name ~= "setup" and name ~= "call" then
+				names[name] = true
+			end
+		end
+	end
 	local missing = {}
-	for name in read("skills/mochi/reference/elements.md"):gmatch("\n### mochi%.([%w_]+)%(%)") do
+	for name in pairs(names) do
 		if
 			not skill:find("`m." .. name .. "`", 1, true)
 			and not skill:find("m." .. name .. "(", 1, true)
@@ -109,16 +118,18 @@ T["the skill names every function of require('mochi')"] = function()
 			missing[#missing + 1] = name
 		end
 	end
+	table.sort(missing)
 	eq(missing, {})
+	eq(names.input, true)
 end
 
-T["the props of m.input and m.canvas are with the elements"] = function()
-	local elements = read("skills/mochi/reference/elements.md")
+T["the props of m.input and m.canvas go with the elements"] = function()
 	for _, class in ipairs({ "mochi.input.props", "mochi.input.handle", "mochi.canvas.props" }) do
-		eq({ class, elements:find("\n## " .. class .. "\n", 1, true) ~= nil }, { class, true })
+		eq({ class, docs.topic_of(class).file }, { class, "elements" })
 	end
 	-- What an input does once mounted is not for plugins built on mochi.
-	eq(read("skills/mochi/reference/view.md"):find("mochi.view.input.instance", 1, true), nil)
+	eq(docs.topic_of("mochi.view.input.instance").file, "internals")
+	eq(docs.topic_of("mochi.view").file, "view")
 end
 
 return T
