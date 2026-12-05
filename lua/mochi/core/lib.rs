@@ -63,4 +63,17 @@ mod tests {
         let invalid = lua.create_string([0xff]).unwrap();
         assert_eq!(ends.call::<Option<Vec<usize>>>(invalid).unwrap(), None);
     }
+
+    #[test]
+    fn module_exports_the_version_and_constructors() {
+        let lua = Lua::new();
+        let exports = mochi_core(&lua).unwrap();
+        assert_eq!(
+            exports.get::<String>("version").unwrap(),
+            env!("CARGO_PKG_VERSION")
+        );
+        for name in ["create_engine", "create_matcher", "grapheme_ends"] {
+            assert!(exports.get::<mlua::Function>(name).is_ok(), "{name}");
+        }
+    }
 }
