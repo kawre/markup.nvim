@@ -8,6 +8,14 @@
 
 Source: `lua/mochi/animate.lua`
 
+Fields:
+
+- `easing`: `table<string, mochi.easing>` - easings by name: `linear`, `out_quad`, `out_cubic`, `out_quint`, `in_out_cubic`, `out_back`
+- `enabled`: `boolean` - false for reduced motion: everything jumps to its end
+- `fps`: `number` - frames a second animations move at, 60 by default; change it with `set_fps`
+- `manual`: `boolean` - the clock stands still until `tick` is called, for tests
+- `vrr`: `boolean` - tick only when an animation can change, rather than `fps` times a second; true by default
+
 ### mochi.animate.color()
 
 ```lua
@@ -16,12 +24,6 @@ function mochi.animate.color(group: string, attribute: "bg"|"fg")
 ```
 
 A color from a highlight, as a number.
-
-```lua
-attribute:
-   | "fg"
-   | "bg"
-```
 
 ### mochi.animate.count()
 
@@ -59,19 +61,8 @@ function mochi.animate.highlight(from: table, to: table, opts?: mochi.animate.op
 
 A new highlight that animates from `from` to `to`, which are tables of
 colors in the form `{ fg = 0xrrggbb, bg = 0xrrggbb }`. Runs without touching
-the layout, so it is the cheapest animation there is.
-group to become at the end, which then follows colorscheme changes
-
-### mochi.animate.hold_for_frame()
-
-```lua
-function mochi.animate.hold_for_frame(job: function)
-  -> held: boolean
-```
-
-Holds `job` for the next tick, when the clock is due to tick within a frame,
-so what changes between frames is drawn with the frame rather than on its
-own. Returns false when it is not: the caller runs `job` itself.
+the layout, so it is the cheapest animation there is. With `opts.link` it
+becomes that group at the end, and follows colorscheme changes from then on.
 
 ### mochi.animate.mix()
 
@@ -115,7 +106,7 @@ many as the main loop can run.
 function mochi.animate.tick(ms: number)
 ```
 
-Moves every animation forward.
+Moves every animation forward by `ms`, as the clock does: for `manual`.
 
 ### mochi.animate.tint()
 
@@ -143,13 +134,13 @@ Source: `lua/mochi/animate.lua`
 
 Fields:
 
-- `at`: `(fun(progress: number):number)?` - with `step`, the value at an eased progress
+- `at`: `fun(progress: number): number?` - with `step`, the value at an eased progress
 - `delay`: `number?` - ms
-- `done`: `fun()?`
+- `done`: `fun()?` - called when it ends
 - `duration`: `number?` - ms, 300 by default
 - `easing`: `(string|mochi.easing)?` - `out_cubic` by default
 - `loop`: `boolean?` - restart when finished
-- `next`: `(fun(running: number):number)?` - ms until the animation next looks different, for one that knows
+- `next`: `fun(running: number): number?` - ms until the animation next looks different, for one that knows
 - `step`: `number?` - with `at`, the smallest change worth a frame, so a slow animation sleeps between them
 - `update`: `fun(progress: number)` - called with the eased progress
 
@@ -164,24 +155,6 @@ Fields:
 - `duration`: `number?` - ms, 300 by default
 - `easing`: `(string|mochi.easing)?` - `out_cubic` by default
 - `step`: `number?` - the least change that shows, such as 1 for a value drawn in whole cells, so the clock can sleep until the value next crosses one
-
-## mochi.animation
-
-Source: `lua/mochi/animate.lua`
-
-Fields:
-
-- `ease`: `mochi.easing`
-- `elapsed`: `number`
-- `opts`: `mochi.animate.opts`
-
-## mochi.easing
-
-Source: `lua/mochi/animate.lua`
-
-```lua
----@alias mochi.easing fun(t: number): number
-```
 
 ## mochi.motion
 
@@ -218,17 +191,7 @@ Source: `lua/mochi/motion.lua`
 Fields:
 
 - `duration`: `number?` - ms the slide takes, 320 by default
-- `forward`: `(fun(from: any, to: any):boolean)?` - whether the new page comes in from the right, which it does by default
-
-## mochi.transition
-
-Source: `lua/mochi/view/motion.lua`
-
-ms for every prop, or the timing of each prop by name, by family (`margin`, `padding`, `inset`, `gap`) or `all`
-
-```lua
----@alias mochi.transition number|table<string, number|mochi.transition.timing|false>
-```
+- `forward`: `fun(from: any, to: any): boolean?` - whether the new page comes in from the right, which it does by default
 
 ## mochi.transition.box
 
@@ -251,3 +214,10 @@ Fields:
 - `delay`: `number?` - ms before it starts
 - `duration`: `number?` - ms, 200 by default
 - `easing`: `(string|mochi.easing)?` - `out_cubic` by default
+
+## Types
+
+The types named above.
+
+- `mochi.easing`: `fun(t: number): number` - progress from 0 to 1 eased, by name in `easing` or a function of your own
+- `mochi.transition`: `number|table<string, number|mochi.transition.timing|false>` - ms for every prop, or the timing of each prop by name, by family (`margin`, `padding`, `inset`, `gap`) or `all`

@@ -5,25 +5,23 @@
 One file per topic. Every class with its fields and functions, the full
 signatures and types, from the LuaCATS annotations in `lua/`.
 
-- [elements.md](elements.md): require("mochi"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.
-  Classes: `mochi`, `mochi.align`, `mochi.border`, `mochi.edges`, `mochi.element`, `mochi.element.typeof`, `mochi.factory.element.children`, `mochi.factory.element.fragment.props`, `mochi.factory.element.new`, `mochi.factory.element.props`, `mochi.factory.element.style`, `mochi.justify`, `mochi.length`, `mochi.node.props`, `mochi.track`
+- [elements.md](elements.md): require("mochi"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, the types of their values, and the global `Mochi`.
+  Classes: `mochi`, `mochi.align`, `mochi.border`, `mochi.canvas.context`, `mochi.canvas.props`, `mochi.edges`, `mochi.factory.element.children`, `mochi.factory.element.fragment.props`, `mochi.factory.element.props`, `mochi.factory.element.style`, `mochi.global`, `mochi.highlight`, `mochi.input.handle`, `mochi.input.props`, `mochi.justify`, `mochi.length`, `mochi.node.props`, `mochi.overflow`, `mochi.track`
 - [reactive.md](reactive.md): Signals, memos, effects, owners and scopes: what makes a view update.
-  Classes: `mochi.reactive`, `mochi.reactive.computation`, `mochi.reactive.owner`
-- [view.md](view.md): `Mochi.view`: drawing elements in a window, pressing, components, loaders and progress bars.
-  Classes: `mochi.view`, `mochi.view.border_preset`, `mochi.view.canvas`, `mochi.view.code`, `mochi.view.components`, `mochi.view.fixed`, `mochi.view.image`, `mochi.view.input`, `mochi.view.input.instance`, `mochi.view.loader`, `mochi.view.loader_def`, `mochi.view.loader_name`, `mochi.view.loader_pick`, `mochi.view.opts`, `mochi.view.presence`, `mochi.view.progress`
+  Classes: `mochi.reactive`, `mochi.signal`
+- [view.md](view.md): `Mochi.view`: drawing elements in a window, the cursor in it, and the props of `m.code`, `m.loader` and `m.progress`.
+  Classes: `mochi.view`, `mochi.view.code`, `mochi.view.loader`, `mochi.view.loader_name`, `mochi.view.loader_pick`, `mochi.view.opts`, `mochi.view.progress`
 - [window.md](window.md): `Mochi.window`: floats and splits, their options, backdrop and dimming, keys and events.
-  Classes: `mochi.window`, `mochi.window.Action`, `mochi.window.Action.fn`, `mochi.window.Action.spec`, `mochi.window.Backdrop`, `mochi.window.config`, `mochi.window.Dim`, `mochi.window.Event`, `mochi.window.Keys`
+  Classes: `mochi.window`, `mochi.window.Action`, `mochi.window.Action.fn`, `mochi.window.Action.spec`, `mochi.window.Backdrop`, `mochi.window.config`, `mochi.window.Event`, `mochi.window.Keys`
 - [animate.md](animate.md): `Mochi.animate`: animated values, frames, the clock and easings; the `transition` props and their presets in `m.motion`.
-  Classes: `mochi.animate`, `mochi.animate.opts`, `mochi.animate.value_opts`, `mochi.animation`, `mochi.easing`, `mochi.motion`, `mochi.motion.slide.opts`, `mochi.transition`, `mochi.transition.box`, `mochi.transition.timing`
+  Classes: `mochi.animate`, `mochi.animate.opts`, `mochi.animate.value_opts`, `mochi.easing`, `mochi.motion`, `mochi.motion.slide.opts`, `mochi.transition`, `mochi.transition.box`, `mochi.transition.timing`
 - [picker.md](picker.md): `Mochi.picker`: a fuzzy picker in a popup.
-  Classes: `mochi.picker`, `mochi.picker.core_opts`, `mochi.picker.entry`, `mochi.picker.found`, `mochi.picker.instance`, `mochi.picker.item`, `mochi.picker.key`, `mochi.picker.opts`, `mochi.picker.render`, `mochi.picker.row_context`, `mochi.picker.span`
+  Classes: `mochi.picker`, `mochi.picker.core_opts`, `mochi.picker.entry`, `mochi.picker.instance`, `mochi.picker.item`, `mochi.picker.key`, `mochi.picker.opts`, `mochi.picker.render`, `mochi.picker.row_context`, `mochi.picker.span`
 - [image.md](image.md): Images in views, and the backends that draw them.
   Classes: `mochi.image`, `mochi.image.backend`, `mochi.image.frame`, `mochi.image.props`
 - [layout.md](layout.md): `Mochi.layout`: windows arranged in boxes.
   Classes: `mochi.layout`, `mochi.layout.box`, `mochi.layout.config`, `mochi.layout.widget`, `mochi.layout.window`
-- [misc.md](misc.md): Setup and config, commands, logging, lists and utilities.
-  Classes: `mochi.canvas.context`, `mochi.canvas.props`, `mochi.cmd`, `mochi.config`, `mochi.highlight`, `mochi.input.cluster`, `mochi.input.handle`, `mochi.input.props`, `mochi.list`, `mochi.logger`, `mochi.overflow`, `mochi.palette`, `mochi.palette.opts`, `mochi.signal`, `mochi.util`
+- [misc.md](misc.md): Logging, lists with methods, colors from the colorscheme, and utilities.
+  Classes: `mochi.list`, `mochi.logger`, `mochi.palette`, `mochi.palette.opts`, `mochi.util`
 - [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
-  Classes: `mochi.devkit`, `mochi.devkit.part`, `mochi.devkit.screenshot.opts`, `mochi.devkit.screenshot.result`, `mochi.devkit.stress.timer`, `mochi.devkit.tree`, `mochi.devkit.tree.option`, `mochi.playground`, `mochi.playground.opts`
-- [internals.md](internals.md): What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
-  Classes: `mochi.core`, `mochi.core.children`, `mochi.core.engine`, `mochi.core.node`, `mochi.factory`, `mochi.factory.element`, `mochi.global`, `mochi.object`, `mochi.view.commands`, `mochi.view.hl`, `mochi.view.motion`, `mochi.view.motion.prop`, `mochi.view.mount`, `mochi.view.protocol`, `mochi.view.stats`
+  Classes: `mochi.devkit`, `mochi.devkit.screenshot.opts`, `mochi.devkit.screenshot.result`, `mochi.playground`, `mochi.playground.opts`

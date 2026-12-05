@@ -4,14 +4,86 @@
 
 What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
 
+## mochi.animation
+
+Source: `lua/mochi/animate.lua`
+
+Fields:
+
+- `ease`: `mochi.easing`
+- `elapsed`: `number`
+- `opts`: `mochi.animate.opts`
+
+## mochi.cmd
+
+Source: `lua/mochi/cmd.lua`
+
+### mochi.cmd.complete()
+
+```lua
+function mochi.cmd.complete(_: string, line: string)
+  -> string[]
+```
+
+### mochi.cmd.exec()
+
+```lua
+function mochi.cmd.exec(args: any)
+```
+
+### mochi.cmd.parse()
+
+```lua
+function mochi.cmd.parse(args: any)
+  -> string[]
+  2. string[]
+```
+
+### mochi.cmd.rec_complete()
+
+```lua
+function mochi.cmd.rec_complete(args: string[], options: string[], cmds: table<string, any>)
+  -> string[]
+```
+
+### mochi.cmd.setup()
+
+```lua
+function mochi.cmd.setup()
+```
+
+## mochi.config
+
+Source: `lua/mochi/config.lua`
+
+### mochi.config.merge()
+
+```lua
+function mochi.config.merge(...<T>)
+  -> <T>
+```
+
+Merges the values similar to vim.tbl_deep_extend with the **force** behavior,
+but the values can be any type
+
+### mochi.config.supports()
+
+```lua
+function mochi.config.supports(spec: string)
+  -> boolean
+```
+
+Whether the installed mochi.nvim release satisfies a vim.version.range spec.
+Can be called before loading the UI or the native engine.
+
 ## mochi.core
 
 Source: `lua/mochi/core/init.lua`
 
 Fields:
 
-- `create_engine`: `fun(width: integer):mochi.core.engine`
-- `grapheme_ends`: `fun(text: string):integer[]?`
+- `create_engine`: `fun(width: integer): mochi.core.engine`
+- `grapheme_ends`: `fun(text: string): integer[]?`
 
 ## mochi.core.children
 
@@ -28,16 +100,16 @@ Source: `lua/mochi/core/init.lua`
 
 Fields:
 
-- `child_position`: `fun(self: mochi.core.engine, id: integer, flatten: boolean):integer?`
-- `children`: `fun(self: mochi.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):mochi.core.children`
-- `commit`: `fun(self: mochi.core.engine, ops: any[], len: integer):table`
-- `describe`: `fun(self: mochi.core.engine, id: integer):mochi.core.node`
-- `node_at`: `fun(self: mochi.core.engine, row: integer, col: integer):integer?`
-- `node_count`: `fun(self: mochi.core.engine):integer`
-- `path_at`: `fun(self: mochi.core.engine, row: integer, col: integer):integer[]`
+- `child_position`: `fun(self: mochi.core.engine, id: integer, flatten: boolean): integer?`
+- `children`: `fun(self: mochi.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean): mochi.core.children`
+- `commit`: `fun(self: mochi.core.engine, ops: any[], len: integer): table`
+- `describe`: `fun(self: mochi.core.engine, id: integer): mochi.core.node`
+- `node_at`: `fun(self: mochi.core.engine, row: integer, col: integer): integer?`
+- `node_count`: `fun(self: mochi.core.engine): integer`
+- `path_at`: `fun(self: mochi.core.engine, row: integer, col: integer): integer[]`
 - `reset_frame`: `fun(self: mochi.core.engine)`
-- `snap`: `fun(self: mochi.core.engine, from_row: integer, from_col: integer, row: integer, col: integer, text?: boolean):integer?, integer?`
-- `visible_rect`: `fun(self: mochi.core.engine, id: integer):integer?, integer?, integer?, integer?, boolean?`
+- `snap`: `fun(self: mochi.core.engine, from_row: integer, from_col: integer, row: integer, col: integer, text?: boolean): integer?,` - integer?
+- `visible_rect`: `fun(self: mochi.core.engine, id: integer): integer?,` - integer?, integer?, integer?, boolean?
 
 ## mochi.core.node
 
@@ -69,6 +141,313 @@ Fields:
 - `x`: `integer?`
 - `y`: `integer?`
 
+## mochi.devkit.stress.timer
+
+Source: `lua/mochi/devkit/stress.lua`
+
+Fields:
+
+- `fn`: `fun()`
+- `ms`: `number|fun(): number`
+- `stopped`: `boolean?`
+- `waited`: `number` - ms since it last ran
+
+## mochi.devkit.tree
+
+Source: `lua/mochi/devkit/tree.lua`
+
+Fields:
+
+- `follow`: `boolean` - select the element under the view's cursor
+- `fps_steps`: `table` - Steps of the frame rate slider, the last one for no cap at all.
+- `geometry`: `boolean` - position and size on every row
+- `guides`: `boolean` - lines joining nested elements
+- `hl_names`: `boolean` - highlight groups on every row
+- `leftcol`: `integer?` - how far the marked window is scrolled sideways
+- `live`: `boolean` - refresh the tree as the view changes
+- `mark`: `boolean` - highlight the selected element in the view
+- `offsets`: `table<integer, integer>` - first child shown per parent
+- `options`: `mochi.devkit.tree.option[]` - What the options popup lists, in order.
+- `samples`: `{ at: number, ms: number }[]` - the last frames of the target, oldest first
+- `show_groups`: `boolean` - list the nodes components wrap content in
+- `timer`: `unknown` - Memory and running animations change without a commit of the target.
+
+### mochi.devkit.tree:activate()
+
+```lua
+mochi.devkit.tree:activate(row: table)
+```
+
+### mochi.devkit.tree:bind_events()
+
+```lua
+mochi.devkit.tree:bind_events()
+```
+
+### mochi.devkit.tree:bind_keys()
+
+```lua
+mochi.devkit.tree:bind_keys()
+```
+
+### mochi.devkit.tree:clear_marks()
+
+```lua
+mochi.devkit.tree:clear_marks()
+```
+
+### mochi.devkit.tree:close()
+
+```lua
+mochi.devkit.tree:close()
+```
+
+### mochi.devkit.tree:close_options()
+
+```lua
+mochi.devkit.tree:close_options()
+```
+
+### mochi.devkit.tree:collect()
+
+```lua
+mochi.devkit.tree:collect()
+  -> table
+```
+
+Rows for everything visible, walking only expanded nodes.
+
+### mochi.devkit.tree:follow_cursor()
+
+```lua
+mochi.devkit.tree:follow_cursor()
+```
+
+Opens the path to the node under the target's cursor and selects it.
+
+### mochi.devkit.tree.get()
+
+```lua
+function mochi.devkit.tree.get(target: mochi.view)
+  -> (mochi.devkit.tree)?
+```
+
+### mochi.devkit.tree:marks_of()
+
+```lua
+mochi.devkit.tree:marks_of(node: mochi.core.node)
+  -> [integer, integer, integer, string][]
+```
+
+The parts of `node` that are in the buffer: its margin, border, padding
+and content, each a box inside the one before.
+
+### mochi.devkit.tree:measure()
+
+```lua
+mochi.devkit.tree:measure()
+  -> table
+```
+
+Everything the performance pane shows, read now.
+
+No frames per second: a view draws only when something changes, and
+animations tick at the rate they are set to, so a count of frames says how
+busy the view was, not how fast mochi is. The time a frame takes does.
+
+### mochi.devkit.tree:new()
+
+```lua
+mochi.devkit.tree:new(target: mochi.view)
+```
+
+### mochi.devkit.tree:open_options()
+
+```lua
+mochi.devkit.tree:open_options()
+```
+
+A popup over the tree with every option and whether it is on.
+
+### mochi.devkit.tree:panel()
+
+```lua
+mochi.devkit.tree:panel()
+  -> mochi.element
+```
+
+### mochi.devkit.tree:phases()
+
+```lua
+mochi.devkit.tree:phases()
+  -> table
+```
+
+One bar, split into how long each phase of the last frame took.
+
+### mochi.devkit.tree:pulse()
+
+```lua
+mochi.devkit.tree:pulse()
+  -> mochi.element
+```
+
+The last frame's time, how many frames a second the slowest recent one
+would allow, that frame's time, and a sparkline of them.
+
+### mochi.devkit.tree:refresh()
+
+```lua
+mochi.devkit.tree:refresh()
+```
+
+Updates what changed. Rows only rerun when their own text differs.
+
+### mochi.devkit.tree:request_refresh()
+
+```lua
+mochi.devkit.tree:request_refresh()
+```
+
+Refreshes at most once per `REFRESH_MS`, however often the target commits.
+
+### mochi.devkit.tree:reveal()
+
+```lua
+mochi.devkit.tree:reveal(key: any)
+```
+
+Scrolls the inspector to a row.
+
+### mochi.devkit.tree:row()
+
+```lua
+mochi.devkit.tree:row(row: any)
+  -> mochi.element
+```
+
+### mochi.devkit.tree:sample()
+
+```lua
+mochi.devkit.tree:sample()
+```
+
+Remembers how long a frame of the target took. A commit that lays out
+nothing and writes nothing, which a busy view makes between its frames,
+takes no time worth showing: it would read as a frame of 0 ms.
+
+### mochi.devkit.tree:scroll_to()
+
+```lua
+mochi.devkit.tree:scroll_to(key: integer)
+```
+
+Scrolls the target so all of a node shows, or as much as fits from its
+top, centered when it has to move at all. The cursor stays in the
+inspector.
+
+### mochi.devkit.tree:select()
+
+```lua
+mochi.devkit.tree:select(key: integer)
+```
+
+### mochi.devkit.tree:set_option()
+
+```lua
+mochi.devkit.tree:set_option(key: string, enabled: boolean)
+```
+
+Changes an option and redraws what it affects.
+
+### mochi.devkit.tree:show_selection()
+
+```lua
+mochi.devkit.tree:show_selection()
+```
+
+Shows details for the selected node and marks it in the target.
+
+### mochi.devkit.tree:stats()
+
+```lua
+mochi.devkit.tree:stats()
+  -> mochi.element
+```
+
+### mochi.devkit.tree:target_marks()
+
+```lua
+mochi.devkit.tree:target_marks()
+  -> [integer, integer, integer, string][]
+```
+
+What is marked in the target, as `{ row, first_cell, end_cell, part }`
+from zero, where the part is "margin", "border", "padding" or "content".
+
+### mochi.devkit.tree.toggle()
+
+```lua
+function mochi.devkit.tree.toggle(target: mochi.view)
+  -> (mochi.devkit.tree)?
+```
+
+### mochi.devkit.tree:totals()
+
+```lua
+mochi.devkit.tree:totals()
+  -> mochi.element
+```
+
+Counts of what the target is made of.
+
+### mochi.devkit.tree:tree()
+
+```lua
+mochi.devkit.tree:tree()
+  -> mochi.element
+```
+
+### mochi.devkit.tree:update_perf()
+
+```lua
+mochi.devkit.tree:update_perf()
+```
+
+Redraws the performance pane when anything it shows has changed.
+
+### mochi.devkit.tree:update_winbar()
+
+```lua
+mochi.devkit.tree:update_winbar()
+```
+
+The tree's title, with the flags, stays put while the tree scrolls.
+
+## mochi.devkit.tree.option
+
+Source: `lua/mochi/devkit/tree.lua`
+
+Fields:
+
+- `default`: `boolean`
+- `desc`: `string`
+- `get`: `fun(): boolean?` - for an option kept elsewhere, its value
+- `key`: `string`
+- `label`: `string`
+- `set`: `fun(enabled: boolean)?`
+- `shortcut`: `string?`
+
+## mochi.element
+
+Source: `lua/mochi/element/init.lua`
+
+Fields:
+
+- `props`: `mochi.node.props`
+- `type`: `string` - basically a tag name or a function/class
+- `typeof`: `mochi.element.typeof` - more specific type of the element
+
 ## mochi.factory
 
 Source: `lua/mochi/factory/init.lua`
@@ -84,18 +463,22 @@ Source: `lua/mochi/factory/element.lua`
 ### mochi.factory.element.block()
 
 ```lua
-function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.factory.element.block(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
   -> mochi.element
 ```
+
+A box that starts on a new line and takes the full width, like a CSS block:
+`m.block("text")`, `m.block({ padding = 1, m.inline("a"), m.inline("b") })`.
 
 ### mochi.factory.element.button()
 
 ```lua
-function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.factory.element.button(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
   -> mochi.element
 ```
 
-A block as wide as its content that the cursor lands on.
+A block as wide as its content that the cursor lands on, pressed with
+`<CR>` or a click, which calls `on_press`.
 
 ### mochi.factory.element.component()
 
@@ -104,12 +487,18 @@ function mochi.factory.element.component(fn: fun(props?: <T>):any)
   -> fun(props?: <T>):any
 ```
 
+A component: `fn` runs once per place it is used, with the props given
+there, so signals it creates are state of that instance. Mounted by calling
+what it returns: `Row({ title = "a" })`.
+
 ### mochi.factory.element.flex()
 
 ```lua
-function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.factory.element.flex(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
   -> mochi.element
 ```
+
+A flex container, a row unless `direction = "column"`.
 
 ### mochi.factory.element.fragment()
 
@@ -118,19 +507,26 @@ function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.p
   -> mochi.element
 ```
 
+Children without a box of their own: they lay out as children of the parent.
+
 ### mochi.factory.element.grid()
 
 ```lua
-function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.factory.element.grid(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
   -> mochi.element
 ```
+
+A grid container, laid out by `columns` and `rows`.
 
 ### mochi.factory.element.inline()
 
 ```lua
-function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+function mochi.factory.element.inline(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
   -> mochi.element
 ```
+
+A run of text in the line, like a CSS inline span:
+`m.inline("text")`, `m.inline("text", "HlGroup")`.
 
 ### mochi.factory.element.newl()
 
@@ -141,34 +537,79 @@ function mochi.factory.element.newl()
 
 An empty row.
 
-## mochi.global
+## mochi.input.cluster
 
-Source: `lua/mochi/init.lua`
+Source: `lua/mochi/view/input.lua`
 
 Fields:
 
-- `animate`: `mochi.animate`
-- `devkit`: `mochi.devkit`
-- `image`: `mochi.image`
-- `layout`: `mochi.layout`
-- `list`: `fun(tbl?: table):mochi.list|mochi.list` - call it to make a list with methods
-- `log`: `mochi.logger`
-- `picker`: `fun(opts: mochi.picker.opts):mochi.picker.instance|mochi.picker` - call it to open a picker in windows of its own
-- `playground`: `mochi.playground`
-- `reactive`: `mochi.reactive`
-- `util`: `mochi.util`
-- `view`: `mochi.view`
-- `views`: `table<mochi.view, true>` - every view open, weakly
-- `window`: `mochi.window`
+- `byte_end`: `integer` - 0-indexed exclusive
+- `byte_start`: `integer` - 0-indexed inclusive
+- `text`: `string`
+- `width`: `integer` - display cells (>= 1)
 
-## mochi.object
+## mochi.picker.found
 
-Source: `lua/mochi/object.lua`
+Source: `lua/mochi/picker.lua`
+
+Fields:
+
+- `indices`: `integer[]?` - where the matches are in `items`, best first; all of them when nil
+- `items`: `any[]` - the items it searched
+- `query`: `string`
+
+## mochi.reactive.computation
+
+Source: `lua/mochi/reactive.lua`
+
+Fields:
+
+- `children`: `table<mochi.reactive.owner, boolean>?`
+- `cleanups`: `function[]?`
+- `context`: `table?`
+- `deps`: `table<table, boolean>`
+- `disposed`: `boolean?`
+- `fn`: `function`
+- `memo`: `boolean?`
+- `parent`: `mochi.reactive.owner?`
+- `stale`: `boolean?`
+- `subs`: `table<mochi.reactive.computation, integer>?`
+- `value`: `any?`
+
+## mochi.reactive.owner
+
+Source: `lua/mochi/reactive.lua`
+
+Fields:
+
+- `children`: `table<mochi.reactive.owner, boolean>?`
+- `cleanups`: `function[]?`
+- `context`: `table?`
+- `disposed`: `boolean?`
+- `parent`: `mochi.reactive.owner?`
+
+## mochi.view.border_preset
+
+Source: `lua/mochi/view/protocol.lua`
+
+Fields:
+
+- `chars`: `string` - top left, top, top right, right, bottom right, bottom, bottom left, left
+- `outside_background`: `boolean?` - drawn in the background outside the box, as a half border is
+- `sides`: `(("top"|"right"|"bottom"|"left")[])?` - the sides it draws unless told, all by default
+
+## mochi.view.canvas
+
+Source: `lua/mochi/view/canvas.lua`
+
+### mochi.view.canvas.context()
 
 ```lua
----@alias mochi.object
----| fun(type?: string): {}
+function mochi.view.canvas.context(width: integer, height: integer)
+  -> mochi.canvas.context
 ```
+
+Creates a reusable drawing context of `width` × `height` cells.
 
 ## mochi.view.commands
 
@@ -216,11 +657,6 @@ mochi.view.commands:resize(width: any)
 mochi.view.commands:set_border(id: any, preset?: string|mochi.view.border_preset|false, sides?: string[], hl_id: integer)
 ```
 
-```lua
-preset:
-   | false
-```
-
 ### mochi.view.commands:set_canvas()
 
 ```lua
@@ -252,10 +688,163 @@ mochi.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer
 
 A number makes that many equal tracks.
 
+## mochi.view.components
+
+Source: `lua/mochi/view/components.lua`
+
+Fields:
+
+- `loaders`: `table<string, mochi.view.loader_def>` - Animated marks for work in progress, each one cell wide. Some spin, others fill, grow, fade or bloom. Those marked `nerd_font` need a Nerd Font; `pick` draws from some of them.
+
+### mochi.view.components.bar()
+
 ```lua
-axis:
-   | "columns"
-   | "rows"
+function mochi.view.components.bar(value: number, width: integer)
+  -> string
+```
+
+The text of a bar, with eighths of a cell of precision.
+
+### mochi.view.components.code()
+
+```lua
+function mochi.view.components.code(props: string|fun():string|mochi.view.code, style?: mochi.factory.element.style)
+  -> mochi.element
+```
+
+Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+`display = "block"` for a block of code. Without a `lang`, or a parser for
+it, plain text in the `code` style.
+
+### mochi.view.components.highlight()
+
+```lua
+function mochi.view.components.highlight(text: string, lang: string)
+  -> { [1]: string, [2]: string? }[]
+```
+
+Highlights of `text` as tree-sitter colors it in a buffer: runs of
+`{ text, group }` in order, `group` nil where nothing is captured. Languages
+injected into it, such as a query in a string, get their own colors. With
+no parser for `lang`, one run of the whole text.
+
+### mochi.view.components.loader()
+
+```lua
+function mochi.view.components.loader(props?: mochi.view.loader)
+  -> unknown
+```
+
+An animated character that runs for as long as it is shown.
+
+### mochi.view.components.loader_names()
+
+```lua
+function mochi.view.components.loader_names(pick?: mochi.view.loader_pick)
+  -> string[]
+```
+
+Names of the loaders, in a stable order: all of them, or those `pick`
+allows.
+
+### mochi.view.components.loader_width()
+
+```lua
+function mochi.view.components.loader_width(loader: mochi.view.loader_def)
+  -> integer
+```
+
+How many cells the widest frame of a loader takes.
+
+### mochi.view.components.progress()
+
+```lua
+function mochi.view.components.progress(props: mochi.view.progress)
+  -> mochi.element
+```
+
+A bar that shows fractions of a cell, so it can move smoothly.
+
+## mochi.view.fixed
+
+Source: `lua/mochi/view/fixed.lua`
+
+Fields:
+
+- `spacer`: `integer?` - node that reserves the rows in the parent
+
+### mochi.view.fixed:dispose()
+
+```lua
+mochi.view.fixed:dispose()
+```
+
+### mochi.view.fixed:hide()
+
+```lua
+mochi.view.fixed:hide()
+```
+
+### mochi.view.fixed:new()
+
+```lua
+mochi.view.fixed:new(parent: mochi.view, spacer?: integer, content: any, style?: mochi.factory.element.style|false)
+```
+
+```lua
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+style:
+   | false
+```
+
+### mochi.view.fixed:place()
+
+```lua
+mochi.view.fixed:place()
+```
+
+Stacks the float below the fixed elements before it.
+
+### mochi.view.fixed:reposition()
+
+```lua
+mochi.view.fixed:reposition()
+```
+
+Follows the width of the window underneath.
+
+### mochi.view.fixed:show()
+
+```lua
+mochi.view.fixed:show()
+```
+
+### mochi.view.fixed:sync()
+
+```lua
+mochi.view.fixed:sync()
+```
+
+Keeps the float and the reserved rows as tall as the content.
+
+### mochi.view.fixed.winhighlight()
+
+```lua
+function mochi.view.fixed.winhighlight(parent: mochi.view, style?: mochi.factory.element.style|false)
+  -> string
+```
+
+```lua
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+--  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
+--  names `color` and `background` for `fg` and `bg`.
+style:
+   | false
 ```
 
 ## mochi.view.hl
@@ -320,6 +909,369 @@ function mochi.view.hl.sync_edge(group: string)
 ```
 
 Redraws the edge of a group whose colors just changed, such as an animated one.
+
+## mochi.view.image
+
+Source: `lua/mochi/view/init.lua`
+
+Fields:
+
+- `at`: `string?` - where it was placed, to tell when it moved
+- `data`: `string` - the bytes of a PNG
+- `height`: `integer` - cells
+- `placed`: `integer?` - the backend's id for it while it shows
+- `width`: `integer` - cells
+
+## mochi.view.input
+
+Source: `lua/mochi/view/input.lua`
+
+### mochi.view.input.mount()
+
+```lua
+function mochi.view.input.mount(view: mochi.view, parent: integer, before?: integer, props: mochi.input.props)
+```
+
+Mounts an `m.input` control node into `view`.
+
+## mochi.view.input.instance
+
+Source: `lua/mochi/view/input.lua`
+
+Fields:
+
+- `content_height`: `integer` - content height in rows
+- `content_width`: `integer` - content width in cells
+- `content_x`: `integer` - 0-indexed content start column
+- `engine_line`: `string` - latest full engine-painted line for `row`
+- `engine_marks`: `string?` - latest packed highlights for `row`
+- `row`: `integer?` - 0-indexed buffer row of content
+- `scroll_idx`: `integer` - 0-indexed cluster scroll offset
+
+### mochi.view.input.instance:active_hl()
+
+```lua
+mochi.view.input.instance:active_hl()
+  -> string?
+```
+
+Computes the active highlight group name for the input box when focused.
+
+### mochi.view.input.instance:apply_external_value()
+
+```lua
+mochi.view.input.instance:apply_external_value(new_val: string)
+```
+
+Updates the live buffer line when a controlled value changes externally.
+
+### mochi.view.input.instance:attach_focus_handlers()
+
+```lua
+mochi.view.input.instance:attach_focus_handlers()
+```
+
+Installs focus-scoped buffer autocmds and minimal keymaps.
+
+### mochi.view.input.instance:blur()
+
+```lua
+mochi.view.input.instance:blur(opts?: { cancel?: boolean, unmounting?: boolean, switching?: boolean, transfer?: boolean })
+```
+
+Blurs this input, restoring the row to normal rendered view text.
+
+### mochi.view.input.instance:col_to_cluster()
+
+```lua
+mochi.view.input.instance:col_to_cluster(clusters: mochi.input.cluster[], widths: integer[], rel_col: integer)
+  -> integer
+```
+
+Maps a 0-indexed cell column relative to `content_x` to a 0-indexed cluster index.
+
+### mochi.view.input.instance:cycle_focus()
+
+```lua
+mochi.view.input.instance:cycle_focus(delta: integer)
+```
+
+Moves focus to the next (`delta = 1`) or previous (`delta = -1`) enabled
+input in the same view.
+
+### mochi.view.input.instance:editor_config()
+
+```lua
+mochi.view.input.instance:editor_config()
+  -> table|nil
+```
+
+Positions the editor over the visible part of the content box.
+
+### mochi.view.input.instance:editor_cursor()
+
+```lua
+mochi.view.input.instance:editor_cursor()
+  -> integer
+```
+
+### mochi.view.input.instance:editor_position_at()
+
+```lua
+mochi.view.input.instance:editor_position_at(row: any, col: any)
+  -> integer
+```
+
+### mochi.view.input.instance:editor_value()
+
+```lua
+mochi.view.input.instance:editor_value()
+  -> string
+```
+
+### mochi.view.input.instance:enforce_line_invariant()
+
+```lua
+mochi.view.input.instance:enforce_line_invariant()
+  -> recovered_value: string?
+```
+
+Restores surrounding view lines after an edit crosses the input row.
+
+### mochi.view.input.instance:focus()
+
+```lua
+mochi.view.input.instance:focus(opts?: { row?: integer, col?: integer, cursor?: integer, insert?: boolean })
+```
+
+Focuses this input, entering real Neovim editing directly on its row.
+
+### mochi.view.input.instance:focus_editor()
+
+```lua
+mochi.view.input.instance:focus_editor(opts: any, transfer: any)
+```
+
+### mochi.view.input.instance:is_disabled()
+
+```lua
+mochi.view.input.instance:is_disabled()
+  -> boolean
+```
+
+### mochi.view.input.instance:limit_edit()
+
+```lua
+mochi.view.input.instance:limit_edit(text: any)
+  -> string|unknown
+  2. boolean
+  3. integer|nil
+```
+
+Enforces the limit on user edits while letting an existing value shrink.
+
+### mochi.view.input.instance:mask_char()
+
+```lua
+mochi.view.input.instance:mask_char()
+  -> string?
+```
+
+### mochi.view.input.instance:max_length()
+
+```lua
+mochi.view.input.instance:max_length()
+  -> integer?
+```
+
+### mochi.view.input.instance:measure_editor()
+
+```lua
+mochi.view.input.instance:measure_editor()
+  -> boolean
+```
+
+Gives the auto-height layout room for Neovim's actual wrap.
+
+### mochi.view.input.instance:move_editor_cursor()
+
+```lua
+mochi.view.input.instance:move_editor_cursor(opts: any)
+```
+
+### mochi.view.input.instance:move_editor_vertical()
+
+```lua
+mochi.view.input.instance:move_editor_vertical(delta: any)
+```
+
+Moves through display rows, then continues into the surrounding view.
+
+### mochi.view.input.instance:needs_editor()
+
+```lua
+mochi.view.input.instance:needs_editor(text: any)
+  -> boolean
+```
+
+Legacy redraw wraps concealed columns along with the visible input row.
+
+### mochi.view.input.instance:normalize()
+
+```lua
+mochi.view.input.instance:normalize(text: any)
+  -> string|unknown
+```
+
+### mochi.view.input.instance:on_cursor_moved()
+
+```lua
+mochi.view.input.instance:on_cursor_moved()
+  -> stayed: boolean
+```
+
+Called by `Mochi.view` on `CursorMoved` while this input is focused.
+Returns `true` if the cursor stayed on the input row (suppressing view snap),
+or blurs and returns `false` if the user moved onto another row in Normal mode.
+
+### mochi.view.input.instance:on_cursor_moved_insert()
+
+```lua
+mochi.view.input.instance:on_cursor_moved_insert()
+```
+
+Keeps Insert mode cursor pinned to `self.row` and updates horizontal scroll.
+
+### mochi.view.input.instance:place_cursor_at_col()
+
+```lua
+mochi.view.input.instance:place_cursor_at_col(col: integer, enter_insert?: boolean)
+```
+
+Positions the caret at a 0-indexed buffer column `col` (e.g. from mouse click).
+
+### mochi.view.input.instance:place_editor()
+
+```lua
+mochi.view.input.instance:place_editor()
+```
+
+### mochi.view.input.instance:read_value()
+
+```lua
+mochi.view.input.instance:read_value()
+  -> string
+```
+
+Reads the current value (tracking reactive dependencies when inside an effect).
+
+### mochi.view.input.instance:read_value_untracked()
+
+```lua
+mochi.view.input.instance:read_value_untracked()
+  -> string
+```
+
+Reads the current value without subscribing to reactive signals.
+
+### mochi.view.input.instance:refresh_rect()
+
+```lua
+mochi.view.input.instance:refresh_rect()
+  -> ok: boolean
+```
+
+Refreshes the content box from the engine's latest layout.
+
+### mochi.view.input.instance:render_decorations()
+
+```lua
+mochi.view.input.instance:render_decorations()
+```
+
+Draws prefix/suffix inline virt_text, horizontal-scroll/mask conceal extmarks,
+placeholder, and optional caret highlight for the focused input row.
+
+### mochi.view.input.instance:render_editor()
+
+```lua
+mochi.view.input.instance:render_editor()
+```
+
+### mochi.view.input.instance:replace_editor_value()
+
+```lua
+mochi.view.input.instance:replace_editor_value(text: any, pos: any)
+```
+
+### mochi.view.input.instance:schedule_overflow_editor()
+
+```lua
+mochi.view.input.instance:schedule_overflow_editor()
+```
+
+### mochi.view.input.instance:set_editor_cursor()
+
+```lua
+mochi.view.input.instance:set_editor_cursor(pos: any)
+```
+
+### mochi.view.input.instance:submit()
+
+```lua
+mochi.view.input.instance:submit()
+```
+
+Fires `on_submit` with the latest value (flushing any queued keystrokes).
+
+### mochi.view.input.instance:sync_editor()
+
+```lua
+mochi.view.input.instance:sync_editor()
+```
+
+### mochi.view.input.instance:sync_from_buffer()
+
+```lua
+mochi.view.input.instance:sync_from_buffer()
+```
+
+Reads the live buffer line for this focused input, enforces invariants and
+`max_length`, updates the backing signal / `on_change`, and refreshes extmarks.
+
+### mochi.view.input.instance:track_buffer_changes()
+
+```lua
+mochi.view.input.instance:track_buffer_changes(buf: any)
+```
+
+Tracks physical rows touched by native editing while the view buffer is live.
+
+### mochi.view.input.instance:update_editor()
+
+```lua
+mochi.view.input.instance:update_editor()
+```
+
+### mochi.view.input.instance:write_value()
+
+```lua
+mochi.view.input.instance:write_value(next_text: string)
+  -> string
+```
+
+Updates the backing signal (if writable) and fires `on_change`, returning the
+settled value afterwards.
+
+## mochi.view.loader_def
+
+Source: `lua/mochi/view/components.lua`
+
+Fields:
+
+- `frames`: `string[]`
+- `interval`: `integer` - ms per frame
+- `nerd_font`: `true?` - needs a Nerd Font to show
 
 ## mochi.view.motion
 
@@ -439,7 +1391,7 @@ Fields:
 - `bound`: `boolean?` - whether anything bound it
 - `ends`: `function[]` - called when it gets where it is going
 - `moving`: `boolean?` - whether `value` drives what is sent
-- `pending`: `any` - a keyword waiting for the content to be measured
+- `pending`: `any?` - a keyword waiting for the content to be measured
 - `scope`: `table?` - what owns `value` and the effect that sends it
 - `shown`: `any` - the value sent to the engine
 - `target`: `any` - the value bound to it
@@ -536,6 +1488,19 @@ function mochi.view.mount.unknown(tag: any)
 
 The error for an element mochi.nvim has no tag for.
 
+## mochi.view.presence
+
+Source: `lua/mochi/view/mount.lua`
+
+What `show` and `each` are mounting: whether what enters plays its
+`starting`, and the elements with a `leaving` to wait for before it goes.
+
+Fields:
+
+- `anchor`: `integer` - the group it mounts in, laid out already, to size `starting` against
+- `appear`: `boolean`
+- `leaving`: `mochi.view.motion[]`
+
 ## mochi.view.protocol
 
 Source: `lua/mochi/view/protocol.lua`
@@ -591,3 +1556,24 @@ Fields:
 - `layouts`: `integer` - nodes the last commit laid out, rather than keeping their cached layout
 - `lines`: `integer` - lines rewritten by the last commit
 - `paint`: `number` - ms
+
+## mochi.window.Dim
+
+Source: `lua/mochi/window/init.lua`
+
+Fields:
+
+- `border`: `boolean?` - whether the window has a border
+- `col`: `number` - column of the window (0-indexed)
+- `height`: `number` - height of the window, without borders
+- `row`: `number` - row of the window (0-indexed)
+- `width`: `number` - width of the window, without borders
+
+## Types
+
+The types named above.
+
+- `mochi.devkit.part`: `[string, string?]` - Text and its highlight, as the parts of one line.
+- `mochi.element.typeof`: `"function"|"fragment"|"element"`
+- `mochi.factory.element.new`: `fun(props?: mochi.factory.element.props, style?: mochi.factory.element.style|fun(): mochi.factory.element.style?): mochi.element`
+- `mochi.object`: `fun(type?: string): {}`

@@ -8,28 +8,14 @@ Signals, memos, effects, owners and scopes: what makes a view update.
 
 Source: `lua/mochi/reactive.lua`
 
-### mochi.reactive.after_flush()
-
-```lua
-function mochi.reactive.after_flush(job: function)
-```
-
-Queues `job` to run once after the next flush's effects.
-
-### mochi.reactive.current_owner()
-
-```lua
-function mochi.reactive.current_owner()
-  -> (mochi.reactive.owner)?
-```
-
-The owner of the code running now.
-
 ### mochi.reactive.dispose()
 
 ```lua
 function mochi.reactive.dispose(target: mochi.reactive.computation|mochi.reactive.owner)
 ```
+
+Stops an effect, or an owner from `scope` with everything it owns, and
+runs their cleanups.
 
 ### mochi.reactive.effect()
 
@@ -49,24 +35,14 @@ function mochi.reactive.flush()
 Runs everything pending now instead of waiting for the scheduled flush.
 What it commits is written before it returns, animations or not.
 
-### mochi.reactive.forced()
-
-```lua
-function mochi.reactive.forced()
-  -> boolean
-```
-
-Whether the flush running was asked for with `flush`, rather than
-scheduled: what it commits must not wait.
-
 ### mochi.reactive.inject()
 
 ```lua
-function mochi.reactive.inject(key: any, fallback: any)
-  -> unknown
+function mochi.reactive.inject(key: any, fallback?: any)
+  -> any
 ```
 
-Reads the nearest value set with `provide`.
+Reads the nearest value set with `provide`, or `fallback`.
 
 ### mochi.reactive.is_signal()
 
@@ -123,6 +99,8 @@ function mochi.reactive.signal(initial: <T>)
   -> fun(value?: <T>|fun(previous: <T>):<T>):<T>
 ```
 
+A value that whatever reads it follows: see `mochi.signal`.
+
 ### mochi.reactive.stats()
 
 ```lua
@@ -142,32 +120,8 @@ function mochi.reactive.untrack(fn: fun():<T>?)
 
 Runs `fn` without subscribing to what it reads.
 
-## mochi.reactive.computation
+## Types
 
-Source: `lua/mochi/reactive.lua`
+The types named above.
 
-Fields:
-
-- `children`: `table<mochi.reactive.owner, boolean>?`
-- `cleanups`: `function[]?`
-- `context`: `table?`
-- `deps`: `table<table, boolean>`
-- `disposed`: `boolean?`
-- `fn`: `function`
-- `memo`: `boolean?`
-- `parent`: `(mochi.reactive.owner)?`
-- `stale`: `boolean?`
-- `subs`: `table<mochi.reactive.computation, integer>?`
-- `value`: `any`
-
-## mochi.reactive.owner
-
-Source: `lua/mochi/reactive.lua`
-
-Fields:
-
-- `children`: `table<mochi.reactive.owner, boolean>?`
-- `cleanups`: `function[]?`
-- `context`: `table?`
-- `disposed`: `boolean?`
-- `parent`: `(mochi.reactive.owner)?`
+- `mochi.signal`: `fun(value?: T|fun(previous: T): T): T` - A signal: called with nothing it reads the value, and with a value, or a function of the one before, it writes it. For declaring one, as in `local name = m.signal(nil) ---@type mochi.signal<string?>`.

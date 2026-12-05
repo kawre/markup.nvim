@@ -17,15 +17,15 @@ Start with the skill, then the topic of the API you need.
 
 ## API
 
-- [docs/api/elements.md](docs/api/elements.md): require("mochi"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, and the types of their values.
+- [docs/api/elements.md](docs/api/elements.md): require("mochi"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, the types of their values, and the global `Mochi`.
 - [docs/api/reactive.md](docs/api/reactive.md): Signals, memos, effects, owners and scopes: what makes a view update.
-- [docs/api/view.md](docs/api/view.md): `Mochi.view`: drawing elements in a window, pressing, components, loaders and progress bars.
+- [docs/api/view.md](docs/api/view.md): `Mochi.view`: drawing elements in a window, the cursor in it, and the props of `m.code`, `m.loader` and `m.progress`.
 - [docs/api/window.md](docs/api/window.md): `Mochi.window`: floats and splits, their options, backdrop and dimming, keys and events.
 - [docs/api/animate.md](docs/api/animate.md): `Mochi.animate`: animated values, frames, the clock and easings; the `transition` props and their presets in `m.motion`.
 - [docs/api/picker.md](docs/api/picker.md): `Mochi.picker`: a fuzzy picker in a popup.
 - [docs/api/image.md](docs/api/image.md): Images in views, and the backends that draw them.
 - [docs/api/layout.md](docs/api/layout.md): `Mochi.layout`: windows arranged in boxes.
-- [docs/api/misc.md](docs/api/misc.md): Setup and config, commands, logging, lists and utilities.
+- [docs/api/misc.md](docs/api/misc.md): Logging, lists with methods, colors from the colorscheme, and utilities.
 - [docs/api/devkit.md](docs/api/devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
 - [docs/api/internals.md](docs/api/internals.md): What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
 

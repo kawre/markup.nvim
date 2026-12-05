@@ -19,6 +19,8 @@ function mochi.image.available()
   -> boolean
 ```
 
+Whether images can be shown: there is a backend.
+
 ### mochi.image.from_image_nvim()
 
 ```lua
@@ -37,16 +39,6 @@ function mochi.image.native()
 ```
 
 What Neovim itself has to show images, which only newer ones do.
-
-### mochi.image.png_size()
-
-```lua
-function mochi.image.png_size(data: string)
-  -> width: integer?
-  2. height: integer?
-```
-
-Pixels of a PNG, read from its header.
 
 ### mochi.image.resolve()
 
@@ -75,8 +67,8 @@ Source: `lua/mochi/image.lua`
 
 Fields:
 
-- `del`: `fun(id: integer):boolean`
-- `set`: `fun(data_or_id: string|integer, opts: table):integer`
+- `del`: `fun(id: integer): boolean` - takes the image away
+- `set`: `fun(data_or_id: string|integer, opts: table): integer` - shows the bytes of a PNG, or moves the image with that id, at `opts.row`, `col`, `width` and `height` in cells; returns its id
 
 ## mochi.image.frame
 
@@ -93,7 +85,7 @@ Source: `lua/mochi/view/mount.lua`
 
 Fields:
 
-- `alt`: `(string|fun():string|mochi.element|mochi.element)?` - shown where images cannot be drawn
-- `data`: `string|fun():string|mochi.image.frame[]|nil|mochi.image.frame[]` - the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
-- `height`: `(integer|fun():integer)?` - cells, following the proportions of the image when missing
-- `width`: `(integer|fun():integer)?` - cells
+- `alt`: `(string|mochi.element|fun(): (string|mochi.element)?)?` - shown where images cannot be drawn
+- `data`: `string|mochi.image.frame[]|fun(): string|mochi.image.frame[]|nil` - the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
+- `height`: `(integer|fun(): integer)?` - cells, following the proportions of the image when missing
+- `width`: `(integer|fun(): integer)?` - cells

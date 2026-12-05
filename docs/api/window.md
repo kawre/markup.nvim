@@ -8,18 +8,41 @@
 
 Source: `lua/mochi/window/init.lua`
 
+Fields:
+
+- `buf`: `number?` - the buffer it shows, while there is one
+- `id`: `number` - unique to this window object, kept while it closes and opens again
+- `opts`: `mochi.window.config` - what it was made with
+- `win`: `number?` - the Neovim window, while it is open
+
+### Mochi.window()
+
+```lua
+Mochi.window(opts?: table|mochi.window.config)
+  -> mochi.window
+```
+
+A window: `Mochi.window(opts)`. A float in the middle of the editor unless
+`position` says otherwise, shown at once unless `show = false`, with a
+scratch buffer of its own unless given `buf` or `file`.
+
 ### mochi.window:buf_valid()
 
 ```lua
 mochi.window:buf_valid()
-  -> unknown
+  -> boolean
 ```
+
+Whether its buffer still exists.
 
 ### mochi.window:close()
 
 ```lua
-mochi.window:close(opts?: { buf: boolean })
+mochi.window:close(opts?: { buf?: boolean })
 ```
+
+Closes the window, and wipes its scratch buffer unless `buf = false`.
+`show` opens it again.
 
 ### mochi.window:destroy()
 
@@ -27,18 +50,15 @@ mochi.window:close(opts?: { buf: boolean })
 mochi.window:destroy()
 ```
 
-### mochi.window:dim()
-
-```lua
-mochi.window:dim(parent?: mochi.window.Dim)
-  -> mochi.window.Dim
-```
+Closes it for good: its keys and events go with it.
 
 ### mochi.window:focus()
 
 ```lua
 mochi.window:focus()
 ```
+
+Makes it the current window.
 
 ### mochi.window:hide()
 
@@ -47,6 +67,8 @@ mochi.window:hide()
   -> mochi.window
 ```
 
+Closes the window and keeps its buffer, for `show` to bring back as it was.
+
 ### mochi.window:is_floating()
 
 ```lua
@@ -54,19 +76,25 @@ mochi.window:is_floating()
   -> boolean
 ```
 
+Whether it is open as a float.
+
 ### mochi.window:line()
 
 ```lua
-mochi.window:line(line: any)
+mochi.window:line(line: integer)
   -> string
 ```
+
+Line `line` of the buffer, from 1, or `""`.
 
 ### mochi.window:lines()
 
 ```lua
 mochi.window:lines(from?: number, to?: number)
-  -> table
+  -> string[]
 ```
+
+Lines of the buffer, all of them by default.
 
 ### mochi.window:map()
 
@@ -75,11 +103,8 @@ mochi.window:map(mode: string|string[], lhs: string, rhs: string|fun(self: mochi
   -> function
 ```
 
-### mochi.window:new()
-
-```lua
-mochi.window:new(opts?: table|mochi.window.config)
-```
+Maps a key in the window's buffer, kept when the buffer changes. `rhs` can
+be the name of one of `opts.actions`.
 
 ### mochi.window:on()
 
@@ -87,6 +112,10 @@ mochi.window:new(opts?: table|mochi.window.config)
 mochi.window:on(event: string|string[], cb: fun(self: mochi.window, ev: vim.api.keyset.create_autocmd.callback_args):boolean?, opts?: mochi.window.Event)
   -> unsubscribe: function
 ```
+
+Calls `cb` on an autocommand event, for the buffer with `opts.buf` or the
+window with `opts.win`, as long as the window lives; set again each time it
+opens. Returns a function that removes it.
 
 ### mochi.window:on_show()
 
@@ -103,11 +132,7 @@ Calls `listener` every time the window opens.
 mochi.window:redraw()
 ```
 
-### mochi.window:scratch()
-
-```lua
-mochi.window:scratch()
-```
+Draws the window now, rather than when Neovim next gets round to it.
 
 ### mochi.window:show()
 
@@ -116,12 +141,16 @@ mochi.window:show()
   -> mochi.window
 ```
 
+Opens the window, or applies `opts` again when it is open.
+
 ### mochi.window:size()
 
 ```lua
 mochi.window:size()
   -> { height: number, width: number }
 ```
+
+Its size in cells, the border included.
 
 ### mochi.window:text()
 
@@ -130,12 +159,16 @@ mochi.window:text(from?: number, to?: number)
   -> string
 ```
 
+The same lines as `lines`, joined by "\n".
+
 ### mochi.window:toggle()
 
 ```lua
 mochi.window:toggle()
   -> mochi.window
 ```
+
+Hides it when it shows, and shows it when it does not.
 
 ### mochi.window:undim()
 
@@ -149,14 +182,19 @@ another popup still over them, whichever order the popups close in.
 ### mochi.window:unmap()
 
 ```lua
-mochi.window:unmap(mode: any, lhs: any, opts: any)
+mochi.window:unmap(mode: string, lhs: string, opts?: vim.keymap.del.Opts)
 ```
+
+Removes a key set with `map`.
 
 ### mochi.window:update()
 
 ```lua
 mochi.window:update()
 ```
+
+Applies `opts` again, after changing them: buffer and window options, and
+for a float its size and place.
 
 ### mochi.window:valid()
 
@@ -165,12 +203,16 @@ mochi.window:valid()
   -> boolean
 ```
 
+Whether it is open and shows its own buffer.
+
 ### mochi.window:win_valid()
 
 ```lua
 mochi.window:win_valid()
-  -> unknown
+  -> boolean
 ```
+
+Whether its window is open.
 
 ## mochi.window.Action
 
@@ -178,24 +220,8 @@ Source: `lua/mochi/window/init.lua`
 
 Fields:
 
-- `action`: `mochi.window.Action.fn`
-- `desc`: `string?`
-
-## mochi.window.Action.fn
-
-Source: `lua/mochi/window/init.lua`
-
-```lua
----@alias mochi.window.Action.fn fun(self: mochi.window):(boolean|string?)
-```
-
-## mochi.window.Action.spec
-
-Source: `lua/mochi/window/init.lua`
-
-```lua
----@alias mochi.window.Action.spec mochi.window.Action|mochi.window.Action.fn
-```
+- `action`: `mochi.window.Action.fn` - what it does
+- `desc`: `string?` - description of the keys mapped to it
 
 ## mochi.window.Backdrop
 
@@ -203,78 +229,79 @@ Source: `lua/mochi/window/init.lua`
 
 Fields:
 
-- `bg`: `string?`
-- `blend`: `number?`
+- `bg`: `string?` - color, black by default
+- `blend`: `number?` - how see-through from 0 to 100, 60 by default
 - `transparent`: `boolean?` - defaults to true
-- `win`: `(mochi.window.config)?` - overrides the backdrop window config
+- `win`: `mochi.window.config?` - overrides the backdrop window config
 
 ## mochi.window.config
 
 Source: `lua/mochi/window/init.lua`
 
-Fields:
-
-- `actions`: `table<string, mochi.window.Action.spec>?` - Actions that can be used in key mappings
-- `b`: `table<string, any>?` - buffer local variables
-- `backdrop`: `(number|mochi.window.Backdrop|false)?` - Opacity of the backdrop (default: 60)
-- `bo`: `(vim.bo)?` - buffer options
-- `border`: `("bottom"|"double"|"hpad"|"left"|"none"|"right"|"rounded"|"shadow"|"single"|"solid"|"top"|"vpad"|string[]|false)?`
-- `buf`: `number?` - If set, use this buffer instead of creating a new one
-- `col`: `(number|fun(self: mochi.window):number)?` - Column of the window. Use <1 for relative column. (default: center)
-- `dim`: `(boolean|number)?` - Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
-- `enter`: `boolean?` - Enter the window after opening (default: false)
-- `file`: `string?` - If set, use this file instead of creating a new buffer
-- `fixbuf`: `boolean?` - don't allow other buffers to be opened in this window
-- `ft`: `string?` - filetype to use for treesitter/syntax highlighting. Won't override existing filetype
-- `height`: `(number|fun(self: mochi.window):number)?` - Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
-- `keys`: `table<string, string|fun(self: mochi.window)|mochi.window.Keys|false>?` - Key mappings
-- `max_height`: `number?` - Maximum height of the window
-- `max_width`: `number?` - Maximum width of the window
-- `min_height`: `number?` - Minimum height of the window
-- `min_width`: `number?` - Minimum width of the window
-- `minimal`: `boolean?` - Disable a bunch of options to make the window minimal (default: true)
-- `on_buf`: `fun(self: mochi.window)?` - Callback after opening the buffer
-- `on_close`: `fun(self: mochi.window)?` - Callback after closing the window
-- `on_win`: `fun(self: mochi.window)?` - Callback after opening the window
-- `position`: `("bottom"|"current"|"float"|"left"|"right"|"top")?`
-- `resize`: `boolean?` - Automatically resize the window when the editor is resized
-- `row`: `(number|fun(self: mochi.window):number)?` - Row of the window. Use <1 for relative row. (default: center)
-- `scratch_ft`: `string?` - filetype to use for scratch buffers
-- `show`: `boolean?` - Show the window immediately (default: true)
-- `style`: `string?` - merges with config from `mochi.window.styles[style]`
-- `text`: `(string|fun():string|string[]|string[])?` - Initial lines to set in the buffer
-- `w`: `table<string, any>?` - window local variables
-- `width`: `(number|fun(self: mochi.window):number)?` - Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
-- `wo`: `(vim.wo)?` - window options
-
-## mochi.window.Dim
-
-Source: `lua/mochi/window/init.lua`
+Also takes every field of `vim.api.keyset.win_config`.
 
 Fields:
 
-- `border`: `boolean?` - whether the window has a border
-- `col`: `number` - column of the window (0-indexed)
-- `height`: `number` - height of the window, without borders
-- `row`: `number` - row of the window (0-indexed)
-- `width`: `number` - width of the window, without borders
+- `actions`: `table<string, mochi.window.Action.spec>?` - named actions, for `keys` to name
+- `b`: `table<string, any>?` - buffer variables, as `vim.b`
+- `backdrop`: `(number|false|mochi.window.Backdrop)?` - a dark layer under a float: how see-through from 0 to 100, 60 by default, or its options
+- `bo`: `(vim.bo|{})?` - buffer options, as `vim.bo`
+- `border`: `("none"|"top"|"right"|"bottom"|"left"|"hpad"|"vpad"|"rounded"|"single"|"double"|"solid"|"shadow"|string[]|false)?` - as Neovim takes it, or one side alone; `hpad` and `vpad` are a blank column on each side or a blank row above and below
+- `buf`: `number?` - a buffer to show, instead of a scratch buffer of its own
+- `col`: `(number|fun(self:mochi.window):number)?` - column of a float: cells from the left, a fraction of the editor below 1, or cells from the right when negative; centered by default
+- `dim`: `(boolean|number)?` - dims everything under the window, floats included: `true`, or how dark from 0 to 1; over `backdrop`
+- `enter`: `boolean?` - make it the current window when it opens, true by default
+- `file`: `string?` - a file to show, instead of a scratch buffer of its own
+- `fixbuf`: `boolean?` - keep other buffers out of it, true by default
+- `ft`: `string?` - filetype to highlight the text as, for a buffer that has none
+- `height`: `(number|fun(self:mochi.window):number)?` - rows, a fraction of the editor below 1, or 0 for all of it: 0.9 for a float by default, 0.4 for a split
+- `keys`: `(table<string, false|string|fun(self: mochi.window)|mochi.window.Keys>)?` - keys of its buffer, by key; `q` closes it unless set to `false`
+- `max_height`: `number?` - the most rows it takes
+- `max_width`: `number?` - the most columns it takes
+- `min_height`: `number?` - the fewest rows it takes
+- `min_width`: `number?` - the fewest columns it takes
+- `minimal`: `boolean?` - no number column, sign column, cursorline, folds, wrap or `~` lines; true by default
+- `on_buf`: `fun(self: mochi.window)?` - called each time it opens, once its buffer is set up and before the window
+- `on_close`: `fun(self: mochi.window)?` - called once it has closed
+- `on_win`: `fun(self: mochi.window)?` - called each time it opens
+- `position`: `("float"|"bottom"|"top"|"left"|"right"|"current")?` - a float, a split along that side, or the current window; "float" by default
+- `resize`: `boolean?` - size it again when the editor changes size, true by default
+- `row`: `(number|fun(self:mochi.window):number)?` - row of a float: cells from the top, a fraction of the editor below 1, or cells from the bottom when negative; centered by default
+- `scratch_ft`: `string?` - filetype of its scratch buffer
+- `show`: `boolean?` - open at once, true by default; `show()` opens it later
+- `style`: `string?` - a preset of options to start from, as `"minimal"`; these options go over it
+- `text`: `(string|string[]|fun():(string[]|string))?` - lines its buffer starts with
+- `w`: `table<string, any>?` - window variables, as `vim.w`
+- `width`: `(number|fun(self:mochi.window):number)?` - columns, a fraction of the editor below 1, or 0 for all of it: 0.9 for a float by default, 0.4 for a split
+- `wo`: `(vim.wo|{})?` - window options, as `vim.wo`
 
 ## mochi.window.Event
 
 Source: `lua/mochi/window/init.lua`
 
+Also takes every field of `vim.api.keyset.create_autocmd`.
+
 Fields:
 
-- `buf`: `true?`
-- `callback`: `fun(self: mochi.window, ev: vim.api.keyset.create_autocmd.callback_args):boolean??`
-- `win`: `true?`
+- `buf`: `true?` - only for the window's buffer
+- `callback`: `(fun(self: mochi.window, ev:vim.api.keyset.create_autocmd.callback_args):boolean?)?` - return true to remove it
+- `win`: `true?` - only for the window
 
 ## mochi.window.Keys
 
 Source: `lua/mochi/window/init.lua`
 
+Also takes every field of `vim.api.keyset.keymap`.
+
 Fields:
 
-- `[1]`: `string?`
-- `[2]`: `(string|fun(self: mochi.window):string?|string[])?`
-- `mode`: `(string|string[])?`
+- `[1]`: `string?` - the key
+- `[2]`: `(string|string[]|fun(self: mochi.window): string?)?` - what it does: keys, the name of an action, or a function
+- `mode`: `(string|string[])?` - modes, normal by default
+
+## Types
+
+The types named above.
+
+- `mochi.window.Action.fn`: `fun(self: mochi.window):(boolean|string?)` - Runs for a key mapped to the action. Returning something stops the actions mapped after it; a string is what the key does then.
+- `mochi.window.Action.spec`: `mochi.window.Action|mochi.window.Action.fn` - An action, or its function alone.

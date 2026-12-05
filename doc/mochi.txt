@@ -123,6 +123,10 @@ mochi                                                                  *mochi*
 
     lua/mochi/init.lua
 
+`local m = require("mochi")`: the elements and what builds them. It also
+has the functions of `mochi.reactive` that components use: `signal`,
+`memo`, `effect`, `untrack`, `on_cleanup`, `provide` and `inject`.
+
 mochi.motion                                                    *mochi.motion*
     mochi.motion
     Presets of the `transition`, `starting` and `leaving` props: `collapse`
@@ -136,42 +140,54 @@ mochi.animated()                                            *mochi.animated()*
     See: `mochi.animate.value`
 
 mochi.block()                                                  *mochi.block()*
-    function mochi.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.block(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A box that starts on a new line and takes the full width, like a CSS block:
+    `m.block("text")`, `m.block({ padding = 1, m.inline("a"), m.inline("b") })`.
 
 mochi.button()                                                *mochi.button()*
-    function mochi.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.button(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
-    A block as wide as its content that the cursor lands on.
+    A block as wide as its content that the cursor lands on, pressed with
+    `<CR>` or a click, which calls `on_press`.
 
 mochi.canvas()                                                *mochi.canvas()*
     function mochi.canvas(props: mochi.canvas.props)
       -> mochi.element
-    A 2D cell surface drawn directly, independent of the layout engine.
-    See: `mochi.view.mount.canvas`
+    Cells drawn by `draw`, which runs again whenever a signal it reads changes
+    and lays nothing out: for games, plots and effects.
 
 mochi.code()                                                    *mochi.code()*
-    function mochi.code(...any)
-    Code, colored by tree-sitter when given a `lang`.
-    See: `mochi.view.components.code`
+    function mochi.code(props: string|fun():string|mochi.view.code, style?: mochi.factory.element.style)
+      -> mochi.element
+    Code, colored by tree-sitter when given a `lang`, as Neovim colors it in a
+    buffer. Lines break at each "\n". Inline, as HTML `code` is: give it
+    `display = "block"` for a block of code. Without a `lang`, or a parser for
+    it, plain text in the `code` style.
 
 mochi.component()                                          *mochi.component()*
     function mochi.component(fn: fun(props?: <T>):any)
       -> fun(props?: <T>):any
+    A component: `fn` runs once per place it is used, with the props given
+    there, so signals it creates are state of that instance. Mounted by calling
+    what it returns: `Row({ title = "a" })`.
 
 mochi.each()                                                    *mochi.each()*
     function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key?: fun(item: <T>): any })
       -> mochi.element
-    Mounts a row per key. Read item() and index() in dynamic children or props
-    to follow replacements and reorders while keeping row-local state.
+    A keyed list: `render` runs once per key, and only the rows whose key comes
+    or goes mount or unmount. Read `item()` and `index()` inside functions to
+    follow replacements and reorders while keeping row-local state.
 
 mochi.flex()                                                    *mochi.flex()*
-    function mochi.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.flex(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A flex container, a row unless `direction = "column"`.
 
 mochi.fragment()                                            *mochi.fragment()*
     function mochi.fragment(props?: mochi.factory.element.fragment.props)
       -> mochi.element
+    Children without a box of their own: they lay out as children of the parent.
 
 mochi.frames()                                                *mochi.frames()*
     function mochi.frames(values: <T>[], opts?: { interval?: number })
@@ -180,30 +196,32 @@ mochi.frames()                                                *mochi.frames()*
     See: `mochi.animate.frames`
 
 mochi.grid()                                                    *mochi.grid()*
-    function mochi.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.grid(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A grid container, laid out by `columns` and `rows`.
 
 mochi.image()                                                  *mochi.image()*
     function mochi.image(props: mochi.image.props)
       -> mochi.element
     An image, drawn over its box in the layout.
-    See: `mochi.view.mount.image`
 
 mochi.inline()                                                *mochi.inline()*
-    function mochi.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.inline(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A run of text in the line, like a CSS inline span:
+    `m.inline("text")`, `m.inline("text", "HlGroup")`.
 
 mochi.input()                                                  *mochi.input()*
     function mochi.input(props?: mochi.input.props, style?: mochi.factory.element.style)
       -> mochi.element
-    A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
-    See: `mochi.view.mount.input`
+    A text input, edited with Vim's own keys once it is pressed (`<CR>` or a
+    click). `value` takes a signal that holds what is typed. Use
+    `white_space = "pre-wrap"` for several lines.
 
 mochi.loader()                                                *mochi.loader()*
     function mochi.loader(props?: mochi.view.loader)
       -> mochi.element
     An animated mark for work in progress, a random one unless named.
-    See: `mochi.view.components.loader`
 
 mochi.newl()                                                    *mochi.newl()*
     function mochi.newl()
@@ -214,13 +232,11 @@ mochi.progress()                                            *mochi.progress()*
     function mochi.progress(props: mochi.view.progress)
       -> mochi.element
     A bar with eighths of a cell of precision.
-    See: `mochi.view.components.progress`
 
 mochi.show()                                                    *mochi.show()*
     function mochi.show(when: fun():any, content: any, fallback?: any)
       -> mochi.element
     Renders `content` while `when()` is truthy, and `fallback` otherwise.
-    See: `mochi.view.mount.show`
 
 mochi.use_key()                                              *mochi.use_key()*
     function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string })
@@ -236,6 +252,8 @@ mochi.align                                                      *mochi.align*
 
     lua/mochi/factory/element.lua
 
+where a child sits in its space, or fills it
+
 >lua
     mochi.align = "start"|"end"|"center"|"stretch"
 <
@@ -245,16 +263,30 @@ mochi.animate                                                  *mochi.animate*
 
     lua/mochi/animate.lua
 
+mochi.animate.easing                                    *mochi.animate.easing*
+    table<string, mochi.easing>
+    easings by name: `linear`, `out_quad`, `out_cubic`, `out_quint`, `in_out_cubic`, `out_back`
+
+mochi.animate.enabled                                  *mochi.animate.enabled*
+    boolean
+    false for reduced motion: everything jumps to its end
+
+mochi.animate.fps                                          *mochi.animate.fps*
+    number
+    frames a second animations move at, 60 by default; change it with `set_fps`
+
+mochi.animate.manual                                    *mochi.animate.manual*
+    boolean
+    the clock stands still until `tick` is called, for tests
+
+mochi.animate.vrr                                          *mochi.animate.vrr*
+    boolean
+    tick only when an animation can change, rather than `fps` times a second; true by default
+
 mochi.animate.color()                                  *mochi.animate.color()*
     function mochi.animate.color(group: string, attribute: "bg"|"fg")
       -> integer?
     A color from a highlight, as a number.
-
->lua
-    attribute:
-       | "fg"
-       | "bg"
-<
 
 mochi.animate.count()                                  *mochi.animate.count()*
     function mochi.animate.count()
@@ -276,15 +308,8 @@ mochi.animate.highlight()                          *mochi.animate.highlight()*
       -> name: string
     A new highlight that animates from `from` to `to`, which are tables of
     colors in the form `{ fg = 0xrrggbb, bg = 0xrrggbb }`. Runs without touching
-    the layout, so it is the cheapest animation there is.
-    group to become at the end, which then follows colorscheme changes
-
-mochi.animate.hold_for_frame()                *mochi.animate.hold_for_frame()*
-    function mochi.animate.hold_for_frame(job: function)
-      -> held: boolean
-    Holds `job` for the next tick, when the clock is due to tick within a frame,
-    so what changes between frames is drawn with the frame rather than on its
-    own. Returns false when it is not: the caller runs `job` itself.
+    the layout, so it is the cheapest animation there is. With `opts.link` it
+    becomes that group at the end, and follows colorscheme changes from then on.
 
 mochi.animate.mix()                                      *mochi.animate.mix()*
     function mochi.animate.mix(from: integer, to: integer, t: number)
@@ -308,7 +333,7 @@ mochi.animate.set_fps()                              *mochi.animate.set_fps()*
 
 mochi.animate.tick()                                    *mochi.animate.tick()*
     function mochi.animate.tick(ms: number)
-    Moves every animation forward.
+    Moves every animation forward by `ms`, as the clock does: for `manual`.
 
 mochi.animate.tint()                                    *mochi.animate.tint()*
     function mochi.animate.tint(from: table, to: table, progress: fun():number, opts?: { base?: table })
@@ -328,7 +353,7 @@ mochi.animate.opts                                        *mochi.animate.opts*
     lua/mochi/animate.lua
 
 mochi.animate.opts.at                                  *mochi.animate.opts.at*
-    (fun(progress: number):number)?
+    fun(progress: number): number?
     with `step`, the value at an eased progress
 
 mochi.animate.opts.delay                            *mochi.animate.opts.delay*
@@ -337,6 +362,7 @@ mochi.animate.opts.delay                            *mochi.animate.opts.delay*
 
 mochi.animate.opts.done                              *mochi.animate.opts.done*
     fun()?
+    called when it ends
 
 mochi.animate.opts.duration                      *mochi.animate.opts.duration*
     number?
@@ -351,7 +377,7 @@ mochi.animate.opts.loop                              *mochi.animate.opts.loop*
     restart when finished
 
 mochi.animate.opts.next                              *mochi.animate.opts.next*
-    (fun(running: number):number)?
+    fun(running: number): number?
     ms until the animation next looks different, for one that knows
 
 mochi.animate.opts.step                              *mochi.animate.opts.step*
@@ -406,6 +432,8 @@ mochi.border                                                    *mochi.border*
 
     lua/mochi/factory/element.lua
 
+a preset, or the 8 characters of one: top left, top, top right, right, bottom right, bottom, bottom left, left
+
 >lua
     mochi.border = "single"|"rounded"|"double"|"heavy"|"half"|"none"|{ chars: string }
 <
@@ -423,10 +451,6 @@ mochi.canvas.context.width                        *mochi.canvas.context.width*
     integer
     content width in cells
 
-mochi.canvas.context:begin()                    *mochi.canvas.context:begin()*
-    mochi.canvas.context:begin()
-    Forgets the styles of the last draw, before the next one.
-
 mochi.canvas.context:clear()                    *mochi.canvas.context:clear()*
     mochi.canvas.context:clear(char?: string, style?: mochi.factory.element.style)
     Fills the whole canvas with `char` (a blank by default) and optional `style`.
@@ -436,12 +460,6 @@ mochi.canvas.context:fill()                      *mochi.canvas.context:fill()*
     Fills a rectangle at `(x, y)` of size `width` × `height` with `char` (blank
     by default) and optional `style`.
 
-mochi.canvas.context:flush()                    *mochi.canvas.context:flush()*
-    mochi.canvas.context:flush(commands: mochi.view.commands, id: integer)
-    Packs the canvas surface into a single `set_canvas` engine command: each
-    row as the runs of cells it drew, so what is between them shows through,
-    and their highlights, which take nothing from around the canvas.
-
 mochi.canvas.context:line()                      *mochi.canvas.context:line()*
     mochi.canvas.context:line(x0: integer, y0: integer, x1: integer, y1: integer, char?: string, style?: mochi.factory.element.style)
     Draws a line from `(x0, y0)` to `(x1, y1)` using Bresenham's algorithm.
@@ -449,20 +467,6 @@ mochi.canvas.context:line()                      *mochi.canvas.context:line()*
 mochi.canvas.context:rect()                      *mochi.canvas.context:rect()*
     mochi.canvas.context:rect(x: integer, y: integer, width: integer, height: integer, border?: string|mochi.border, style?: mochi.factory.element.style)
     Draws an outlined rectangle at `(x, y)` of size `width` × `height`.
-
->lua
-    border:
-       | "single"
-       | "rounded"
-       | "double"
-       | "heavy"
-       | "half"
-       | "none"
-<
-
-mochi.canvas.context:resize()                  *mochi.canvas.context:resize()*
-    mochi.canvas.context:resize(width: integer, height: integer)
-    Resizes the backing grid, resetting all cells when the dimensions change.
 
 mochi.canvas.context:set()                        *mochi.canvas.context:set()*
     mochi.canvas.context:set(x: integer, y: integer, char?: string, style?: mochi.factory.element.style)
@@ -479,258 +483,17 @@ mochi.canvas.props                                        *mochi.canvas.props*
 
     lua/mochi/view/mount.lua
 
-mochi.canvas.props.align                            *mochi.canvas.props.align*
-    (fun():mochi.align|mochi.align)?
-
-mochi.canvas.props.align_content            *mochi.canvas.props.align_content*
-    (fun():(mochi.justify)?|mochi.justify)?
-    where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
-
-mochi.canvas.props.align_self                  *mochi.canvas.props.align_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
-
-mochi.canvas.props.auto_flow                    *mochi.canvas.props.auto_flow*
-    ("column"|"row"|fun():"column"|"row")?
-
-mochi.canvas.props.basis                            *mochi.canvas.props.basis*
-    (fun():mochi.length|mochi.length)?
-
-mochi.canvas.props.border                          *mochi.canvas.props.border*
-    (fun():mochi.border|false|mochi.border|false)?
-    drawn inside the box, around the padding
-
-mochi.canvas.props.border_sides              *mochi.canvas.props.border_sides*
-    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
-    the sides to draw, all by default
-
-mochi.canvas.props.border_style              *mochi.canvas.props.border_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    highlight of the border
-
-mochi.canvas.props.bottom                          *mochi.canvas.props.bottom*
-    (integer|fun():integer)?
-
-mochi.canvas.props.children                      *mochi.canvas.props.children*
-    (mochi.factory.element.children)?
-    What an element shows: text, a number, an element, a list of them, or a
-    function giving any of those, read again whenever a signal it reads changes.
-    Elements and lists are a plain `table` here, so that completion inside the
-    props of an element offers only props.
-
-mochi.canvas.props.click                            *mochi.canvas.props.click*
-    ("double"|"single"|false)?
-    which click of the mouse presses it, single by default
-
-mochi.canvas.props.column                          *mochi.canvas.props.column*
-    (integer|fun():integer)?
-    grid column to start in
-
-mochi.canvas.props.column_gap                  *mochi.canvas.props.column_gap*
-    (integer|fun():integer)?
-
-mochi.canvas.props.column_span                *mochi.canvas.props.column_span*
-    (integer|fun():integer)?
-
-mochi.canvas.props.columns                        *mochi.canvas.props.columns*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
-    grid columns, or how many equal ones
-
-mochi.canvas.props.direction                    *mochi.canvas.props.direction*
-    ("column"|"row"|fun():"column"|"row")?
-    Flex and grid
-
 mochi.canvas.props.display                        *mochi.canvas.props.display*
-    ("block"|"inline")?
+    ("inline"|"block")?
     `inline` (the default) sits in a line, as an inline-block; `block` takes lines of its own
 
 mochi.canvas.props.draw                              *mochi.canvas.props.draw*
     fun(ctx: mochi.canvas.context)?
     called inside a reactive effect to paint the surface; redrawing runs no layout
 
-mochi.canvas.props.gap                                *mochi.canvas.props.gap*
-    (integer|fun():integer|integer[]|integer[])?
-    between children, or `{ rows, columns }`
-
-mochi.canvas.props.grow                              *mochi.canvas.props.grow*
-    (number|fun():number)?
-
-mochi.canvas.props.height                          *mochi.canvas.props.height*
-    (fun():mochi.length|mochi.length)?
-    as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
-
-mochi.canvas.props.inert                            *mochi.canvas.props.inert*
-    (boolean|fun():boolean)?
-    the element and all in it take no cursor: no snapping onto them, no hover, no press
-
-mochi.canvas.props.inset                            *mochi.canvas.props.inset*
-    (fun():mochi.edges|mochi.edges)?
-    shorthand for `top`, `right`, `bottom` and `left`
-
-mochi.canvas.props.interactive                *mochi.canvas.props.interactive*
-    (boolean|fun():boolean)?
-    a place the cursor can land, without `on_press`
-
-mochi.canvas.props.justify                        *mochi.canvas.props.justify*
-    (fun():(mochi.justify)?|mochi.justify)?
-    where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
-
-mochi.canvas.props.justify_items            *mochi.canvas.props.justify_items*
-    (fun():mochi.align|mochi.align)?
-
-mochi.canvas.props.justify_self              *mochi.canvas.props.justify_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
-
-mochi.canvas.props.leaving                        *mochi.canvas.props.leaving*
-    (table|fun(box: mochi.transition.box):table)?
-    the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
-
-mochi.canvas.props.left                              *mochi.canvas.props.left*
-    (integer|fun():integer)?
-
-mochi.canvas.props.margin                          *mochi.canvas.props.margin*
-    (fun():mochi.edges|mochi.edges)?
-    vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
-
-mochi.canvas.props.margin_bottom            *mochi.canvas.props.margin_bottom*
-    (integer|fun():integer)?
-
-mochi.canvas.props.margin_left                *mochi.canvas.props.margin_left*
-    (integer|fun():integer)?
-
-mochi.canvas.props.margin_right              *mochi.canvas.props.margin_right*
-    (integer|fun():integer)?
-
-mochi.canvas.props.margin_top                  *mochi.canvas.props.margin_top*
-    (integer|fun():integer)?
-
-mochi.canvas.props.max_height                  *mochi.canvas.props.max_height*
-    (fun():mochi.length|mochi.length)?
-
-mochi.canvas.props.max_width                    *mochi.canvas.props.max_width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.canvas.props.min_height                  *mochi.canvas.props.min_height*
-    (fun():mochi.length|mochi.length)?
-
-mochi.canvas.props.min_width                    *mochi.canvas.props.min_width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.canvas.props.on_hover                      *mochi.canvas.props.on_hover*
-    fun(hovered: boolean)?
-    called as the cursor comes onto the element and leaves it
-
-mochi.canvas.props.on_press                      *mochi.canvas.props.on_press*
-    fun()?
-    called on <CR>, or on a click, which makes the element a place the cursor can land
-
-mochi.canvas.props.on_transition_end    *mochi.canvas.props.on_transition_end*
-    fun(prop: string)?
-    called when a prop that moves gets there
-
-mochi.canvas.props.order                            *mochi.canvas.props.order*
-    (integer|fun():integer)?
-
-mochi.canvas.props.overflow                      *mochi.canvas.props.overflow*
-    (fun():mochi.overflow|mochi.overflow)?
-    sets `overflow_x` and `overflow_y`, as in CSS
-
-mochi.canvas.props.overflow_x                  *mochi.canvas.props.overflow_x*
-    (fun():mochi.overflow|mochi.overflow)?
-    cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
-
-mochi.canvas.props.overflow_y                  *mochi.canvas.props.overflow_y*
-    (fun():mochi.overflow|mochi.overflow)?
-    cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
-
-mochi.canvas.props.overlay                        *mochi.canvas.props.overlay*
-    boolean?
-    with `fixed`, float over the content rather than pushing it down
-
-mochi.canvas.props.padding                        *mochi.canvas.props.padding*
-    (fun():mochi.edges|mochi.edges)?
-
-mochi.canvas.props.padding_bottom          *mochi.canvas.props.padding_bottom*
-    (integer|fun():integer)?
-
-mochi.canvas.props.padding_left              *mochi.canvas.props.padding_left*
-    (integer|fun():integer)?
-
-mochi.canvas.props.padding_right            *mochi.canvas.props.padding_right*
-    (integer|fun():integer)?
-
-mochi.canvas.props.padding_top                *mochi.canvas.props.padding_top*
-    (integer|fun():integer)?
-
-mochi.canvas.props.position                      *mochi.canvas.props.position*
-    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
-    `fixed` pins the element above the view, in a float of its own
-
 mochi.canvas.props.retain                          *mochi.canvas.props.retain*
     boolean?
     keep previous cells between redraws instead of clearing first
-
-mochi.canvas.props.reverse                        *mochi.canvas.props.reverse*
-    (boolean|fun():boolean)?
-
-mochi.canvas.props.right                            *mochi.canvas.props.right*
-    (integer|fun():integer)?
-
-mochi.canvas.props.row                                *mochi.canvas.props.row*
-    (integer|fun():integer)?
-    grid row to start in
-
-mochi.canvas.props.row_gap                        *mochi.canvas.props.row_gap*
-    (integer|fun():integer)?
-
-mochi.canvas.props.row_span                      *mochi.canvas.props.row_span*
-    (integer|fun():integer)?
-
-mochi.canvas.props.rows                              *mochi.canvas.props.rows*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
-    grid rows, or how many equal ones
-
-mochi.canvas.props.shrink                          *mochi.canvas.props.shrink*
-    (number|fun():number)?
-
-mochi.canvas.props.snap                              *mochi.canvas.props.snap*
-    (boolean|fun():boolean)?
-    with `false`, a view with `snap = "text"` moves the cursor
-
-mochi.canvas.props.spacing                        *mochi.canvas.props.spacing*
-    (integer|fun():integer)?
-    the least gap between children
-
-mochi.canvas.props.starting                      *mochi.canvas.props.starting*
-    (table|fun(space: mochi.transition.box):table)?
-    the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
-
-mochi.canvas.props.style                            *mochi.canvas.props.style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    highlight group, or attributes of one, or a function giving either
-
-mochi.canvas.props.text_overflow            *mochi.canvas.props.text_overflow*
-    (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
-    as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
-
-mochi.canvas.props.top                                *mochi.canvas.props.top*
-    (integer|fun():integer)?
-
-mochi.canvas.props.transition                  *mochi.canvas.props.transition*
-    (mochi.transition)?
-    how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
-
-mochi.canvas.props.white_space                *mochi.canvas.props.white_space*
-    ("normal"|"nowrap"|fun():"normal"|"nowrap")?
-    whether text wraps, inherited
-
-mochi.canvas.props.width                            *mochi.canvas.props.width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.canvas.props.wrap                              *mochi.canvas.props.wrap*
-    (boolean|fun():boolean)?
-
-mochi.canvas.props.z                                    *mochi.canvas.props.z*
-    (integer|fun():integer)?
 
 ==============================================================================
 mochi.cmd                                                          *mochi.cmd*
@@ -779,10 +542,10 @@ mochi.core                                                        *mochi.core*
     lua/mochi/core/init.lua
 
 mochi.core.create_engine                            *mochi.core.create_engine*
-    fun(width: integer):mochi.core.engine
+    fun(width: integer): mochi.core.engine
 
 mochi.core.grapheme_ends                            *mochi.core.grapheme_ends*
-    fun(text: string):integer[]?
+    fun(text: string): integer[]?
 
 ==============================================================================
 mochi.core.children                                      *mochi.core.children*
@@ -802,34 +565,36 @@ mochi.core.engine                                          *mochi.core.engine*
     lua/mochi/core/init.lua
 
 mochi.core.engine.child_position            *mochi.core.engine.child_position*
-    fun(self: mochi.core.engine, id: integer, flatten: boolean):integer?
+    fun(self: mochi.core.engine, id: integer, flatten: boolean): integer?
 
 mochi.core.engine.children                        *mochi.core.engine.children*
-    fun(self: mochi.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean):mochi.core.children
+    fun(self: mochi.core.engine, id: integer, offset: integer, limit: integer, flatten: boolean): mochi.core.children
 
 mochi.core.engine.commit                            *mochi.core.engine.commit*
-    fun(self: mochi.core.engine, ops: any[], len: integer):table
+    fun(self: mochi.core.engine, ops: any[], len: integer): table
 
 mochi.core.engine.describe                        *mochi.core.engine.describe*
-    fun(self: mochi.core.engine, id: integer):mochi.core.node
+    fun(self: mochi.core.engine, id: integer): mochi.core.node
 
 mochi.core.engine.node_at                          *mochi.core.engine.node_at*
-    fun(self: mochi.core.engine, row: integer, col: integer):integer?
+    fun(self: mochi.core.engine, row: integer, col: integer): integer?
 
 mochi.core.engine.node_count                    *mochi.core.engine.node_count*
-    fun(self: mochi.core.engine):integer
+    fun(self: mochi.core.engine): integer
 
 mochi.core.engine.path_at                          *mochi.core.engine.path_at*
-    fun(self: mochi.core.engine, row: integer, col: integer):integer[]
+    fun(self: mochi.core.engine, row: integer, col: integer): integer[]
 
 mochi.core.engine.reset_frame                  *mochi.core.engine.reset_frame*
     fun(self: mochi.core.engine)
 
 mochi.core.engine.snap                                *mochi.core.engine.snap*
-    fun(self: mochi.core.engine, from_row: integer, from_col: integer, row: integer, col: integer, text?: boolean):integer?, integer?
+    fun(self: mochi.core.engine, from_row: integer, from_col: integer, row: integer, col: integer, text?: boolean): integer?,
+    integer?
 
 mochi.core.engine.visible_rect                *mochi.core.engine.visible_rect*
-    fun(self: mochi.core.engine, id: integer):integer?, integer?, integer?, integer?, boolean?
+    fun(self: mochi.core.engine, id: integer): integer?,
+    integer?, integer?, integer?, boolean?
 
 ==============================================================================
 mochi.core.node                                              *mochi.core.node*
@@ -922,15 +687,12 @@ mochi.devkit.screenshot()                          *mochi.devkit.screenshot()*
     Runs a script in a child Neovim, the way a terminal shows it, and writes
     what its screen shows as a page, and as a PNG when a browser is installed.
 
-mochi.devkit.tree()                                      *mochi.devkit.tree()*
-    function mochi.devkit.tree()
-      -> mochi.devkit.tree
-    The inspector. Loaded on first use, because it needs the native core.
-
 ==============================================================================
 mochi.devkit.part                                          *mochi.devkit.part*
 
     lua/mochi/devkit/tree.lua
+
+Text and its highlight, as the parts of one line.
 
 >lua
     mochi.devkit.part = [string, string?]
@@ -975,7 +737,7 @@ mochi.devkit.screenshot.opts.out            *mochi.devkit.screenshot.opts.out*
     where to write the page (`.html`), a temporary file when not given
 
 mochi.devkit.screenshot.opts.png            *mochi.devkit.screenshot.opts.png*
-    (boolean|string)?
+    (string|boolean)?
     also write a PNG, through a headless Chromium or Firefox: a path, or `true` for `out` with `.png`
 
 mochi.devkit.screenshot.opts.script      *mochi.devkit.screenshot.opts.script*
@@ -1016,7 +778,7 @@ mochi.devkit.stress.timer.fn                    *mochi.devkit.stress.timer.fn*
     fun()
 
 mochi.devkit.stress.timer.ms                    *mochi.devkit.stress.timer.ms*
-    number|fun():number
+    number|fun(): number
 
 mochi.devkit.stress.timer.stopped          *mochi.devkit.stress.timer.stopped*
     boolean?
@@ -1232,7 +994,7 @@ mochi.devkit.tree.option.desc                  *mochi.devkit.tree.option.desc*
     string
 
 mochi.devkit.tree.option.get                    *mochi.devkit.tree.option.get*
-    (fun():boolean)?
+    fun(): boolean?
     for an option kept elsewhere, its value
 
 mochi.devkit.tree.option.key                    *mochi.devkit.tree.option.key*
@@ -1251,6 +1013,8 @@ mochi.devkit.tree.option.shortcut          *mochi.devkit.tree.option.shortcut*
 mochi.easing                                                    *mochi.easing*
 
     lua/mochi/animate.lua
+
+progress from 0 to 1 eased, by name in `easing` or a function of your own
 
 >lua
     mochi.easing = fun(t: number): number
@@ -1274,8 +1038,6 @@ mochi.element                                                  *mochi.element*
 
 mochi.element.props                                      *mochi.element.props*
     mochi.node.props
-    Props every element takes. When a prop accepts a value or a function, the
-    function is read again whenever a signal it reads changes.
 
 mochi.element.type                                        *mochi.element.type*
     string
@@ -1310,33 +1072,44 @@ mochi.factory.element
     lua/mochi/factory/element.lua
 
 mochi.factory.element.block()                  *mochi.factory.element.block()*
-    function mochi.factory.element.block(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.factory.element.block(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A box that starts on a new line and takes the full width, like a CSS block:
+    `m.block("text")`, `m.block({ padding = 1, m.inline("a"), m.inline("b") })`.
 
 mochi.factory.element.button()                *mochi.factory.element.button()*
-    function mochi.factory.element.button(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.factory.element.button(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
-    A block as wide as its content that the cursor lands on.
+    A block as wide as its content that the cursor lands on, pressed with
+    `<CR>` or a click, which calls `on_press`.
 
 mochi.factory.element.component()          *mochi.factory.element.component()*
     function mochi.factory.element.component(fn: fun(props?: <T>):any)
       -> fun(props?: <T>):any
+    A component: `fn` runs once per place it is used, with the props given
+    there, so signals it creates are state of that instance. Mounted by calling
+    what it returns: `Row({ title = "a" })`.
 
 mochi.factory.element.flex()                    *mochi.factory.element.flex()*
-    function mochi.factory.element.flex(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.factory.element.flex(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A flex container, a row unless `direction = "column"`.
 
 mochi.factory.element.fragment()            *mochi.factory.element.fragment()*
     function mochi.factory.element.fragment(props?: mochi.factory.element.fragment.props)
       -> mochi.element
+    Children without a box of their own: they lay out as children of the parent.
 
 mochi.factory.element.grid()                    *mochi.factory.element.grid()*
-    function mochi.factory.element.grid(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.factory.element.grid(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A grid container, laid out by `columns` and `rows`.
 
 mochi.factory.element.inline()                *mochi.factory.element.inline()*
-    function mochi.factory.element.inline(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
+    function mochi.factory.element.inline(props?: mochi.factory.element.props, style?: mochi.factory.element.style)
       -> mochi.element
+    A run of text in the line, like a CSS inline span:
+    `m.inline("text")`, `m.inline("text", "HlGroup")`.
 
 mochi.factory.element.newl()                    *mochi.factory.element.newl()*
     function mochi.factory.element.newl()
@@ -1348,6 +1121,8 @@ mochi.factory.element.children                *mochi.factory.element.children*
 
     lua/mochi/factory/element.lua
 
+What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
+
 >lua
     mochi.factory.element.children = number|string|table|fun(): any
 <
@@ -1356,6 +1131,8 @@ mochi.factory.element.children                *mochi.factory.element.children*
 mochi.factory.element.fragment.props    *mochi.factory.element.fragment.props*
 
     lua/mochi/factory/element.lua
+
+Children, or a table with them in its list part.
 
 >lua
     mochi.factory.element.fragment.props = | { children?: mochi.factory.element.children }
@@ -1375,6 +1152,8 @@ mochi.factory.element.new                          *mochi.factory.element.new*
 mochi.factory.element.props                      *mochi.factory.element.props*
 
     lua/mochi/factory/element.lua
+
+Children, or a table of props with the children in its list part: `m.block("text")`, `m.block({ padding = 1, "text" })`.
 
 >lua
     mochi.factory.element.props = | { children?: mochi.factory.element.children }
@@ -1398,47 +1177,60 @@ mochi.global                                                    *mochi.global*
 
     lua/mochi/init.lua
 
+The global `Mochi`, which `require("mochi")` sets. Each module loads the
+first time it is read: `Mochi.window(opts)`, `Mochi.view(win)`.
+
 mochi.global.animate                                    *mochi.global.animate*
     mochi.animate
+    animations, the clock and easings
 
 mochi.global.devkit                                      *mochi.global.devkit*
     mochi.devkit
+    the inspector and screenshots of a UI
 
 mochi.global.image                                        *mochi.global.image*
     mochi.image
+    the backend that draws images, and how big they are
 
 mochi.global.layout                                      *mochi.global.layout*
     mochi.layout
+    windows laid out in boxes: `Mochi.layout(opts)`
 
 mochi.global.list                                          *mochi.global.list*
-    fun(tbl?: table):mochi.list|mochi.list
+    mochi.list|fun(tbl?: table): mochi.list
     call it to make a list with methods
 
 mochi.global.log                                            *mochi.global.log*
     mochi.logger
+    notifications for the user: `Mochi.log(...)`
 
 mochi.global.picker                                      *mochi.global.picker*
-    fun(opts: mochi.picker.opts):mochi.picker.instance|mochi.picker
+    mochi.picker|fun(opts: mochi.picker.opts): mochi.picker.instance
     call it to open a picker in windows of its own
 
 mochi.global.playground                              *mochi.global.playground*
     mochi.playground
+    a file and a live preview of it, side by side
 
 mochi.global.reactive                                  *mochi.global.reactive*
     mochi.reactive
+    signals, effects, scopes and `flush`
 
 mochi.global.util                                          *mochi.global.util*
     mochi.util
+    colors from the colorscheme, highlight groups, throttling
 
 mochi.global.view                                          *mochi.global.view*
     mochi.view
+    what draws elements into a window: `Mochi.view(win, opts)`
 
 mochi.global.views                                        *mochi.global.views*
     table<mochi.view, true>
-    every view open, weakly
+    every view open, as keys: `Mochi.view` adds one, `view:destroy()` takes it away. Weak, so a view nothing else holds can still be collected
 
 mochi.global.window                                      *mochi.global.window*
     mochi.window
+    floats and splits: `Mochi.window(opts)`
 
 ==============================================================================
 mochi.highlight                                              *mochi.highlight*
@@ -1469,6 +1261,7 @@ mochi.image.backend                                      *mochi.image.backend*
 mochi.image.available()                              *mochi.image.available()*
     function mochi.image.available()
       -> boolean
+    Whether images can be shown: there is a backend.
 
 mochi.image.from_image_nvim()                  *mochi.image.from_image_nvim()*
     function mochi.image.from_image_nvim()
@@ -1480,12 +1273,6 @@ mochi.image.native()                                    *mochi.image.native()*
     function mochi.image.native()
       -> (mochi.image.backend)?
     What Neovim itself has to show images, which only newer ones do.
-
-mochi.image.png_size()                                *mochi.image.png_size()*
-    function mochi.image.png_size(data: string)
-      -> width: integer?
-      2. height: integer?
-    Pixels of a PNG, read from its header.
 
 mochi.image.resolve()                                  *mochi.image.resolve()*
     function mochi.image.resolve()
@@ -1506,10 +1293,12 @@ mochi.image.backend
     lua/mochi/image.lua
 
 mochi.image.backend.del                              *mochi.image.backend.del*
-    fun(id: integer):boolean
+    fun(id: integer): boolean
+    takes the image away
 
 mochi.image.backend.set                              *mochi.image.backend.set*
-    fun(data_or_id: string|integer, opts: table):integer
+    fun(data_or_id: string|integer, opts: table): integer
+    shows the bytes of a PNG, or moves the image with that id, at `opts.row`, `col`, `width` and `height` in cells; returns its id
 
 ==============================================================================
 mochi.image.frame                                          *mochi.image.frame*
@@ -1530,19 +1319,19 @@ mochi.image.props                                          *mochi.image.props*
     lua/mochi/view/mount.lua
 
 mochi.image.props.alt                                  *mochi.image.props.alt*
-    (string|fun():string|mochi.element|mochi.element)?
+    (string|mochi.element|fun(): (string|mochi.element)?)?
     shown where images cannot be drawn
 
 mochi.image.props.data                                *mochi.image.props.data*
-    string|fun():string|mochi.image.frame[]|nil|mochi.image.frame[]
+    string|mochi.image.frame[]|fun(): string|mochi.image.frame[]|nil
     the bytes of a PNG, or a list of frames that play in a loop like a GIF, or a function giving either once they are there
 
 mochi.image.props.height                            *mochi.image.props.height*
-    (integer|fun():integer)?
+    (integer|fun(): integer)?
     cells, following the proportions of the image when missing
 
 mochi.image.props.width                              *mochi.image.props.width*
-    (integer|fun():integer)?
+    (integer|fun(): integer)?
     cells
 
 ==============================================================================
@@ -1572,358 +1361,119 @@ mochi.input.handle                                        *mochi.input.handle*
 
 mochi.input.handle.blur                              *mochi.input.handle.blur*
     fun()
-    blur this input
+    takes the focus away
 
 mochi.input.handle.cursor                          *mochi.input.handle.cursor*
-    fun():integer
-    0-indexed character/grapheme offset of the caret
+    fun(): integer
+    where the cursor is, in characters from 0
 
 mochi.input.handle.focus                            *mochi.input.handle.focus*
-    fun(opts?: { insert: boolean, cursor: integer })
-    focus this input
+    fun(opts?: { insert?: boolean, cursor?: integer })
+    gives it the focus, in Insert mode unless `insert = false`; `cursor` puts the cursor there
 
 mochi.input.handle.is_focused                  *mochi.input.handle.is_focused*
-    fun():boolean
-    whether this input currently has focus
+    fun(): boolean
+    whether it has the focus
 
 mochi.input.handle.set_cursor                  *mochi.input.handle.set_cursor*
     fun(pos: integer)
-    move the caret to a 0-indexed grapheme offset
+    moves the cursor, in characters from 0
 
 mochi.input.handle.value                            *mochi.input.handle.value*
-    fun(next?: string):string
-    read or programmatically set the value
+    fun(next?: string): string
+    reads the text, or sets it
 
 ==============================================================================
 mochi.input.props                                          *mochi.input.props*
 
     lua/mochi/view/input.lua
 
-mochi.input.props.align                              *mochi.input.props.align*
-    (fun():mochi.align|mochi.align)?
-
-mochi.input.props.align_content              *mochi.input.props.align_content*
-    (fun():(mochi.justify)?|mochi.justify)?
-    where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
-
-mochi.input.props.align_self                    *mochi.input.props.align_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
-
-mochi.input.props.auto_flow                      *mochi.input.props.auto_flow*
-    ("column"|"row"|fun():"column"|"row")?
-
 mochi.input.props.auto_focus                    *mochi.input.props.auto_focus*
     boolean?
-    focus the input automatically when it mounts
-
-mochi.input.props.basis                              *mochi.input.props.basis*
-    (fun():mochi.length|mochi.length)?
-
-mochi.input.props.border                            *mochi.input.props.border*
-    (fun():mochi.border|false|mochi.border|false)?
-    drawn inside the box, around the padding
-
-mochi.input.props.border_sides                *mochi.input.props.border_sides*
-    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
-    the sides to draw, all by default
-
-mochi.input.props.border_style                *mochi.input.props.border_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    highlight of the border
-
-mochi.input.props.bottom                            *mochi.input.props.bottom*
-    (integer|fun():integer)?
-
-mochi.input.props.children                        *mochi.input.props.children*
-    (mochi.factory.element.children)?
-    What an element shows: text, a number, an element, a list of them, or a
-    function giving any of those, read again whenever a signal it reads changes.
-    Elements and lists are a plain `table` here, so that completion inside the
-    props of an element offers only props.
-
-mochi.input.props.click                              *mochi.input.props.click*
-    ("double"|"single"|false)?
-    which click of the mouse presses it, single by default
-
-mochi.input.props.column                            *mochi.input.props.column*
-    (integer|fun():integer)?
-    grid column to start in
-
-mochi.input.props.column_gap                    *mochi.input.props.column_gap*
-    (integer|fun():integer)?
-
-mochi.input.props.column_span                  *mochi.input.props.column_span*
-    (integer|fun():integer)?
-
-mochi.input.props.columns                          *mochi.input.props.columns*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
-    grid columns, or how many equal ones
+    take the focus when it mounts
 
 mochi.input.props.cursor_style                *mochi.input.props.cursor_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    optional highlight applied at the caret cell while focused
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
+    style of the cell under the cursor while it has the focus
 
 mochi.input.props.default_value              *mochi.input.props.default_value*
     string?
-    initial value for uncontrolled inputs
-
-mochi.input.props.direction                      *mochi.input.props.direction*
-    ("column"|"row"|fun():"column"|"row")?
-    Flex and grid
+    the text to start with, for an input without `value`
 
 mochi.input.props.disabled                        *mochi.input.props.disabled*
-    (boolean|fun():boolean)?
-    prevents focusing/editing and applies `disabled_style`
+    (boolean|fun(): boolean)?
+    no focus and no typing, in `disabled_style`
 
 mochi.input.props.disabled_style            *mochi.input.props.disabled_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    style when disabled (default `"MochiInputDisabled"`)
-
-mochi.input.props.display                          *mochi.input.props.display*
-    ("block"|"flex"|"grid"|"inline")?
-    overrides the tag's layout mode when the element mounts
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
+    style while disabled, `"MochiInputDisabled"` by default
 
 mochi.input.props.esc                                  *mochi.input.props.esc*
-    ("blur"|"normal")?
-    what `<Esc>` does in Insert mode: `"normal"` (default) enters Normal mode inside the input so Vim motions/operators work (a second `<Esc>` blurs); `"blur"` blurs immediately
+    ("normal"|"blur")?
+    what `<Esc>` does in Insert mode: `"normal"`, by default, goes to Normal mode inside the input, for Vim motions and operators, and a second `<Esc>` leaves it; `"blur"` leaves it at once
 
 mochi.input.props.focus_border_style    *mochi.input.props.focus_border_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    border highlight applied while focused
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
+    style of the border while it has the focus
 
 mochi.input.props.focus_style                  *mochi.input.props.focus_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    style applied to the input while focused
-
-mochi.input.props.gap                                  *mochi.input.props.gap*
-    (integer|fun():integer|integer[]|integer[])?
-    between children, or `{ rows, columns }`
-
-mochi.input.props.grow                                *mochi.input.props.grow*
-    (number|fun():number)?
-
-mochi.input.props.height                            *mochi.input.props.height*
-    (fun():mochi.length|mochi.length)?
-    as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
-
-mochi.input.props.inert                              *mochi.input.props.inert*
-    (boolean|fun():boolean)?
-    the element and all in it take no cursor: no snapping onto them, no hover, no press
-
-mochi.input.props.inset                              *mochi.input.props.inset*
-    (fun():mochi.edges|mochi.edges)?
-    shorthand for `top`, `right`, `bottom` and `left`
-
-mochi.input.props.interactive                  *mochi.input.props.interactive*
-    (boolean|fun():boolean)?
-    a place the cursor can land, without `on_press`
-
-mochi.input.props.justify                          *mochi.input.props.justify*
-    (fun():(mochi.justify)?|mochi.justify)?
-    where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
-
-mochi.input.props.justify_items              *mochi.input.props.justify_items*
-    (fun():mochi.align|mochi.align)?
-
-mochi.input.props.justify_self                *mochi.input.props.justify_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
-
-mochi.input.props.leaving                          *mochi.input.props.leaving*
-    (table|fun(box: mochi.transition.box):table)?
-    the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
-
-mochi.input.props.left                                *mochi.input.props.left*
-    (integer|fun():integer)?
-
-mochi.input.props.margin                            *mochi.input.props.margin*
-    (fun():mochi.edges|mochi.edges)?
-    vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
-
-mochi.input.props.margin_bottom              *mochi.input.props.margin_bottom*
-    (integer|fun():integer)?
-
-mochi.input.props.margin_left                  *mochi.input.props.margin_left*
-    (integer|fun():integer)?
-
-mochi.input.props.margin_right                *mochi.input.props.margin_right*
-    (integer|fun():integer)?
-
-mochi.input.props.margin_top                    *mochi.input.props.margin_top*
-    (integer|fun():integer)?
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
+    style while it has the focus
 
 mochi.input.props.mask                                *mochi.input.props.mask*
-    (boolean|string|fun():boolean|string)?
-    `true` masks with `"•"`, or a custom single-character mask string
-
-mochi.input.props.max_height                    *mochi.input.props.max_height*
-    (fun():mochi.length|mochi.length)?
+    (boolean|string|fun(): (boolean|string))?
+    hides what is typed: `true` shows each character as `"•"`, a string as that character
 
 mochi.input.props.max_length                    *mochi.input.props.max_length*
-    (integer|fun():integer?)?
-    maximum number of characters/graphemes allowed
-
-mochi.input.props.max_width                      *mochi.input.props.max_width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.input.props.min_height                    *mochi.input.props.min_height*
-    (fun():mochi.length|mochi.length)?
-
-mochi.input.props.min_width                      *mochi.input.props.min_width*
-    (fun():mochi.length|mochi.length)?
+    (integer|fun(): integer?)?
+    the most characters it takes, each as many code points as it shows as one
 
 mochi.input.props.on_blur                          *mochi.input.props.on_blur*
     fun()?
-    called when the input loses focus
+    called when it loses the focus
 
 mochi.input.props.on_cancel                      *mochi.input.props.on_cancel*
     fun(value: string)?
-    called when blurred via `<Esc>` or `<C-c>`
+    called when `<Esc>` or `<C-c>` leaves it
 
 mochi.input.props.on_change                      *mochi.input.props.on_change*
     fun(value: string)?
-    called whenever user edits change the value
+    called with the text after each edit
 
 mochi.input.props.on_focus                        *mochi.input.props.on_focus*
     fun()?
-    called when the input gains focus
-
-mochi.input.props.on_hover                        *mochi.input.props.on_hover*
-    fun(hovered: boolean)?
-    called as the cursor comes onto the element and leaves it
-
-mochi.input.props.on_press                        *mochi.input.props.on_press*
-    fun()?
-    called on <CR>, or on a click, which makes the element a place the cursor can land
+    called when it takes the focus
 
 mochi.input.props.on_submit                      *mochi.input.props.on_submit*
     fun(value: string)?
     called on `<CR>`, or on `<C-CR>` while typing in a wrapped input
 
-mochi.input.props.on_transition_end      *mochi.input.props.on_transition_end*
-    fun(prop: string)?
-    called when a prop that moves gets there
-
-mochi.input.props.order                              *mochi.input.props.order*
-    (integer|fun():integer)?
-
-mochi.input.props.overflow                        *mochi.input.props.overflow*
-    (fun():mochi.overflow|mochi.overflow)?
-    sets `overflow_x` and `overflow_y`, as in CSS
-
-mochi.input.props.overflow_x                    *mochi.input.props.overflow_x*
-    (fun():mochi.overflow|mochi.overflow)?
-    cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
-
-mochi.input.props.overflow_y                    *mochi.input.props.overflow_y*
-    (fun():mochi.overflow|mochi.overflow)?
-    cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
-
-mochi.input.props.overlay                          *mochi.input.props.overlay*
-    boolean?
-    with `fixed`, float over the content rather than pushing it down
-
-mochi.input.props.padding                          *mochi.input.props.padding*
-    (fun():mochi.edges|mochi.edges)?
-
-mochi.input.props.padding_bottom            *mochi.input.props.padding_bottom*
-    (integer|fun():integer)?
-
-mochi.input.props.padding_left                *mochi.input.props.padding_left*
-    (integer|fun():integer)?
-
-mochi.input.props.padding_right              *mochi.input.props.padding_right*
-    (integer|fun():integer)?
-
-mochi.input.props.padding_top                  *mochi.input.props.padding_top*
-    (integer|fun():integer)?
-
 mochi.input.props.placeholder                  *mochi.input.props.placeholder*
-    (string|fun():string)?
+    (string|fun(): string)?
     shown when the input is empty
 
 mochi.input.props.placeholder_style      *mochi.input.props.placeholder_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    style for placeholder text (default `"MochiInputPlaceholder"`)
-
-mochi.input.props.position                        *mochi.input.props.position*
-    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
-    `fixed` pins the element above the view, in a float of its own
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
+    style of the placeholder, `"MochiInputPlaceholder"` by default
 
 mochi.input.props.ref                                  *mochi.input.props.ref*
     fun(handle: mochi.input.handle)?
-    receives an imperative handle on mount
-
-mochi.input.props.reverse                          *mochi.input.props.reverse*
-    (boolean|fun():boolean)?
-
-mochi.input.props.right                              *mochi.input.props.right*
-    (integer|fun():integer)?
-
-mochi.input.props.row                                  *mochi.input.props.row*
-    (integer|fun():integer)?
-    grid row to start in
-
-mochi.input.props.row_gap                          *mochi.input.props.row_gap*
-    (integer|fun():integer)?
-
-mochi.input.props.row_span                        *mochi.input.props.row_span*
-    (integer|fun():integer)?
-
-mochi.input.props.rows                                *mochi.input.props.rows*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
-    grid rows, or how many equal ones
-
-mochi.input.props.shrink                            *mochi.input.props.shrink*
-    (number|fun():number)?
-
-mochi.input.props.snap                                *mochi.input.props.snap*
-    (boolean|fun():boolean)?
-    with `false`, a view with `snap = "text"` moves the cursor
-
-mochi.input.props.spacing                          *mochi.input.props.spacing*
-    (integer|fun():integer)?
-    the least gap between children
-
-mochi.input.props.starting                        *mochi.input.props.starting*
-    (table|fun(space: mochi.transition.box):table)?
-    the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
-
-mochi.input.props.style                              *mochi.input.props.style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    highlight group, or attributes of one, or a function giving either
-
-mochi.input.props.text_overflow              *mochi.input.props.text_overflow*
-    (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
-    as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
-
-mochi.input.props.top                                  *mochi.input.props.top*
-    (integer|fun():integer)?
-
-mochi.input.props.transition                    *mochi.input.props.transition*
-    (mochi.transition)?
-    how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
+    called on mount with a handle to focus it, read and set its value and move its cursor from code
 
 mochi.input.props.value                              *mochi.input.props.value*
-    (string|fun():string|fun(value?: string):string)?
-    controlled signal, controlled getter, or initial string value
+    (string|(fun(): string)|(fun(value?: string): string))?
+    a signal that holds what is typed and changes the input when set, a function to read it from, or the text to start with
 
 mochi.input.props.white_space                  *mochi.input.props.white_space*
-    ("normal"|"nowrap"|"pre-wrap"|fun():"normal"|"nowrap")?
-    use "pre-wrap" for word wrapping and preserved line breaks
-
-mochi.input.props.width                              *mochi.input.props.width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.input.props.wrap                                *mochi.input.props.wrap*
-    (boolean|fun():boolean)?
-
-mochi.input.props.z                                      *mochi.input.props.z*
-    (integer|fun():integer)?
+    ("normal"|"nowrap"|"pre-wrap"|fun(): "normal"|"nowrap")?
+    `"pre-wrap"` for several lines: the text wraps and keeps its line breaks
 
 ==============================================================================
 mochi.justify                                                  *mochi.justify*
 
     lua/mochi/factory/element.lua
+
+where free space goes: `between`, `around` and `evenly` as CSS `space-between`, `space-around` and `space-evenly`
 
 >lua
     mochi.justify = "start"|"end"|"center"|"between"|"around"|"evenly"|"stretch"
@@ -1934,189 +1484,82 @@ mochi.layout                                                    *mochi.layout*
 
     lua/mochi/layout.lua
 
+mochi.layout.closed                                      *mochi.layout.closed*
+    boolean?
+    whether it has closed
+
+mochi.layout.opts                                          *mochi.layout.opts*
+    mochi.layout.config
+    what it was made with
+
+mochi.layout.root                                          *mochi.layout.root*
+    mochi.window
+    the window of the outermost box, its border and title
+
+mochi.layout.wins                                          *mochi.layout.wins*
+    table<string, mochi.window|{enabled?:boolean, layout?:boolean}>
+    the windows it lays out, by name
+
+Mochi.layout()                                                *Mochi.layout()*
+    Mochi.layout(opts: mochi.layout.config)
+      -> mochi.layout
+    Windows laid out in boxes: `Mochi.layout(opts)`. Each `win` in `layout`
+    names one of `wins`.
+
 mochi.layout:close()                                    *mochi.layout:close()*
     mochi.layout:close(opts?: { wins?: boolean })
-    Close the layout
+    Closes the layout and the windows of its boxes, and its own windows
+    unless `wins = false`, which go back to their own options.
 
 mochi.layout:each()                                      *mochi.layout:each()*
     mochi.layout:each(cb: fun(widget: mochi.layout.widget, parent?: mochi.layout.box), opts?: { wins?: boolean, boxes?: boolean, box?: mochi.layout.box })
+    Calls `cb` for every window and box in `layout`, or in `opts.box`, with
+    the box around it. `wins = false` or `boxes = false` leaves those out.
 
 mochi.layout:hide()                                      *mochi.layout:hide()*
     mochi.layout:hide()
+    Hides its windows without closing them, for `show` to bring back.
 
 mochi.layout:is_enabled()                          *mochi.layout:is_enabled()*
     mochi.layout:is_enabled(w: string)
       -> boolean
-    Check if the window has been used in the layout
+    Whether the window by that name has a place in the layout now.
 
 mochi.layout:is_hidden()                            *mochi.layout:is_hidden()*
     mochi.layout:is_hidden(win: string)
-      -> unknown
-    Check if a window is hidden
-
-mochi.layout:new()                                        *mochi.layout:new()*
-    mochi.layout:new(opts: mochi.layout.config)
+      -> boolean
+    Whether the window by that name is left out of the layout: see `toggle`.
 
 mochi.layout:show()                                      *mochi.layout:show()*
     mochi.layout:show()
-    Show the layout
+    Opens the layout, or brings it back after `hide`, laid out for the
+    editor as it is now.
 
 mochi.layout:toggle()                                  *mochi.layout:toggle()*
     mochi.layout:toggle(win: string, enable?: boolean, on_update?: fun(enabled: boolean))
-    Toggle a window
+    Takes the window by that name out of the layout, or puts it back, and lays
+    the rest out again. `enable` says which, the other of what it is by default.
 
 mochi.layout:valid()                                    *mochi.layout:valid()*
     mochi.layout:valid()
       -> boolean
-    Check if layout is valid (visible)
+    Whether it is open.
 
 ==============================================================================
 mochi.layout.box                                            *mochi.layout.box*
 
     lua/mochi/layout.lua
 
+Windows and boxes side by side or one above the other, in a window of its
+own when it has a border or a title.
+
 mochi.layout.box.[number]                          *mochi.layout.box.[number]*
-    mochi.layout.box|mochi.layout.window
+    mochi.layout.window | mochi.layout.box
     children
 
-mochi.layout.box.actions                            *mochi.layout.box.actions*
-    table<string, mochi.window.Action.spec>?
-    Actions that can be used in key mappings
-
-mochi.layout.box.b                                        *mochi.layout.box.b*
-    table<string, any>?
-    buffer local variables
-
-mochi.layout.box.backdrop                          *mochi.layout.box.backdrop*
-    (number|mochi.window.Backdrop|false)?
-    Opacity of the backdrop (default: 60)
-
-mochi.layout.box.bo                                      *mochi.layout.box.bo*
-    (vim.bo)?
-    buffer options
-
-mochi.layout.box.border                              *mochi.layout.box.border*
-    ("bottom"|"double"|"hpad"|"left"|"none"|"right"|"rounded"|"shadow"|"single"|"solid"|"top"|"vpad"|string[]|false)?
-
 mochi.layout.box.box                                    *mochi.layout.box.box*
-    "horizontal"|"vertical"
-
-mochi.layout.box.buf                                    *mochi.layout.box.buf*
-    number?
-    If set, use this buffer instead of creating a new one
-
-mochi.layout.box.col                                    *mochi.layout.box.col*
-    (number|fun(self: mochi.window):number)?
-    Column of the window. Use <1 for relative column. (default: center)
-
-mochi.layout.box.depth                                *mochi.layout.box.depth*
-    number?
-
-mochi.layout.box.dim                                    *mochi.layout.box.dim*
-    (boolean|number)?
-    Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
-
-mochi.layout.box.enter                                *mochi.layout.box.enter*
-    boolean?
-    Enter the window after opening (default: false)
-
-mochi.layout.box.file                                  *mochi.layout.box.file*
-    string?
-    If set, use this file instead of creating a new buffer
-
-mochi.layout.box.fixbuf                              *mochi.layout.box.fixbuf*
-    boolean?
-    don't allow other buffers to be opened in this window
-
-mochi.layout.box.ft                                      *mochi.layout.box.ft*
-    string?
-    filetype to use for treesitter/syntax highlighting. Won't override existing filetype
-
-mochi.layout.box.height                              *mochi.layout.box.height*
-    (number|fun(self: mochi.window):number)?
-    Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
-
-mochi.layout.box.id                                      *mochi.layout.box.id*
-    number?
-
-mochi.layout.box.keys                                  *mochi.layout.box.keys*
-    table<string, string|fun(self: mochi.window)|mochi.window.Keys|false>?
-    Key mappings
-
-mochi.layout.box.max_height                      *mochi.layout.box.max_height*
-    number?
-    Maximum height of the window
-
-mochi.layout.box.max_width                        *mochi.layout.box.max_width*
-    number?
-    Maximum width of the window
-
-mochi.layout.box.min_height                      *mochi.layout.box.min_height*
-    number?
-    Minimum height of the window
-
-mochi.layout.box.min_width                        *mochi.layout.box.min_width*
-    number?
-    Minimum width of the window
-
-mochi.layout.box.minimal                            *mochi.layout.box.minimal*
-    boolean?
-    Disable a bunch of options to make the window minimal (default: true)
-
-mochi.layout.box.on_buf                              *mochi.layout.box.on_buf*
-    fun(self: mochi.window)?
-    Callback after opening the buffer
-
-mochi.layout.box.on_close                          *mochi.layout.box.on_close*
-    fun(self: mochi.window)?
-    Callback after closing the window
-
-mochi.layout.box.on_win                              *mochi.layout.box.on_win*
-    fun(self: mochi.window)?
-    Callback after opening the window
-
-mochi.layout.box.position                          *mochi.layout.box.position*
-    ("bottom"|"current"|"float"|"left"|"right"|"top")?
-
-mochi.layout.box.resize                              *mochi.layout.box.resize*
-    boolean?
-    Automatically resize the window when the editor is resized
-
-mochi.layout.box.row                                    *mochi.layout.box.row*
-    (number|fun(self: mochi.window):number)?
-    Row of the window. Use <1 for relative row. (default: center)
-
-mochi.layout.box.scratch_ft                      *mochi.layout.box.scratch_ft*
-    string?
-    filetype to use for scratch buffers
-
-mochi.layout.box.show                                  *mochi.layout.box.show*
-    boolean?
-    Show the window immediately (default: true)
-
-mochi.layout.box.style                                *mochi.layout.box.style*
-    string?
-    merges with config from `mochi.window.styles[style]`
-
-mochi.layout.box.text                                  *mochi.layout.box.text*
-    (string|fun():string|string[]|string[])?
-    Initial lines to set in the buffer
-
-mochi.layout.box.w                                        *mochi.layout.box.w*
-    table<string, any>?
-    window local variables
-
-mochi.layout.box.width                                *mochi.layout.box.width*
-    (number|fun(self: mochi.window):number)?
-    Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
-
-mochi.layout.box.win                                    *mochi.layout.box.win*
-    string
-    layout window name
-
-mochi.layout.box.wo                                      *mochi.layout.box.wo*
-    (vim.wo)?
-    window options
+    "horizontal" | "vertical"
+    which way its children go
 
 ==============================================================================
 mochi.layout.config                                      *mochi.layout.config*
@@ -2137,9 +1580,11 @@ mochi.layout.config.layout                        *mochi.layout.config.layout*
 
 mochi.layout.config.on_update                  *mochi.layout.config.on_update*
     fun(layout: mochi.layout)?
+    after every time it lays the windows out
 
 mochi.layout.config.on_update_pre          *mochi.layout.config.on_update_pre*
     fun(layout: mochi.layout)?
+    before every time it lays the windows out
 
 mochi.layout.config.show                            *mochi.layout.config.show*
     boolean?
@@ -2154,6 +1599,8 @@ mochi.layout.widget                                      *mochi.layout.widget*
 
     lua/mochi/layout.lua
 
+a window or a box of a layout
+
 >lua
     mochi.layout.widget = mochi.layout.window | mochi.layout.box
 <
@@ -2163,138 +1610,12 @@ mochi.layout.window                                      *mochi.layout.window*
 
     lua/mochi/layout.lua
 
-mochi.layout.window.actions                      *mochi.layout.window.actions*
-    table<string, mochi.window.Action.spec>?
-    Actions that can be used in key mappings
-
-mochi.layout.window.b                                  *mochi.layout.window.b*
-    table<string, any>?
-    buffer local variables
-
-mochi.layout.window.backdrop                    *mochi.layout.window.backdrop*
-    (number|mochi.window.Backdrop|false)?
-    Opacity of the backdrop (default: 60)
-
-mochi.layout.window.bo                                *mochi.layout.window.bo*
-    (vim.bo)?
-    buffer options
-
-mochi.layout.window.border                        *mochi.layout.window.border*
-    ("bottom"|"double"|"hpad"|"left"|"none"|"right"|"rounded"|"shadow"|"single"|"solid"|"top"|"vpad"|string[]|false)?
-
-mochi.layout.window.buf                              *mochi.layout.window.buf*
-    number?
-    If set, use this buffer instead of creating a new one
-
-mochi.layout.window.col                              *mochi.layout.window.col*
-    (number|fun(self: mochi.window):number)?
-    Column of the window. Use <1 for relative column. (default: center)
-
-mochi.layout.window.depth                          *mochi.layout.window.depth*
-    number?
-
-mochi.layout.window.dim                              *mochi.layout.window.dim*
-    (boolean|number)?
-    Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
-
-mochi.layout.window.enter                          *mochi.layout.window.enter*
-    boolean?
-    Enter the window after opening (default: false)
-
-mochi.layout.window.file                            *mochi.layout.window.file*
-    string?
-    If set, use this file instead of creating a new buffer
-
-mochi.layout.window.fixbuf                        *mochi.layout.window.fixbuf*
-    boolean?
-    don't allow other buffers to be opened in this window
-
-mochi.layout.window.ft                                *mochi.layout.window.ft*
-    string?
-    filetype to use for treesitter/syntax highlighting. Won't override existing filetype
-
-mochi.layout.window.height                        *mochi.layout.window.height*
-    (number|fun(self: mochi.window):number)?
-    Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
-
-mochi.layout.window.keys                            *mochi.layout.window.keys*
-    table<string, string|fun(self: mochi.window)|mochi.window.Keys|false>?
-    Key mappings
-
-mochi.layout.window.max_height                *mochi.layout.window.max_height*
-    number?
-    Maximum height of the window
-
-mochi.layout.window.max_width                  *mochi.layout.window.max_width*
-    number?
-    Maximum width of the window
-
-mochi.layout.window.min_height                *mochi.layout.window.min_height*
-    number?
-    Minimum height of the window
-
-mochi.layout.window.min_width                  *mochi.layout.window.min_width*
-    number?
-    Minimum width of the window
-
-mochi.layout.window.minimal                      *mochi.layout.window.minimal*
-    boolean?
-    Disable a bunch of options to make the window minimal (default: true)
-
-mochi.layout.window.on_buf                        *mochi.layout.window.on_buf*
-    fun(self: mochi.window)?
-    Callback after opening the buffer
-
-mochi.layout.window.on_close                    *mochi.layout.window.on_close*
-    fun(self: mochi.window)?
-    Callback after closing the window
-
-mochi.layout.window.on_win                        *mochi.layout.window.on_win*
-    fun(self: mochi.window)?
-    Callback after opening the window
-
-mochi.layout.window.position                    *mochi.layout.window.position*
-    ("bottom"|"current"|"float"|"left"|"right"|"top")?
-
-mochi.layout.window.resize                        *mochi.layout.window.resize*
-    boolean?
-    Automatically resize the window when the editor is resized
-
-mochi.layout.window.row                              *mochi.layout.window.row*
-    (number|fun(self: mochi.window):number)?
-    Row of the window. Use <1 for relative row. (default: center)
-
-mochi.layout.window.scratch_ft                *mochi.layout.window.scratch_ft*
-    string?
-    filetype to use for scratch buffers
-
-mochi.layout.window.show                            *mochi.layout.window.show*
-    boolean?
-    Show the window immediately (default: true)
-
-mochi.layout.window.style                          *mochi.layout.window.style*
-    string?
-    merges with config from `mochi.window.styles[style]`
-
-mochi.layout.window.text                            *mochi.layout.window.text*
-    (string|fun():string|string[]|string[])?
-    Initial lines to set in the buffer
-
-mochi.layout.window.w                                  *mochi.layout.window.w*
-    table<string, any>?
-    window local variables
-
-mochi.layout.window.width                          *mochi.layout.window.width*
-    (number|fun(self: mochi.window):number)?
-    Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
+A window in a box, sized and placed by the window options it takes:
+`width` and `height` in cells or as a fraction of the box, 0 for all of it.
 
 mochi.layout.window.win                              *mochi.layout.window.win*
     string
     layout window name
-
-mochi.layout.window.wo                                *mochi.layout.window.wo*
-    (vim.wo)?
-    window options
 
 ==============================================================================
 mochi.length                                                    *mochi.length*
@@ -2313,7 +1634,7 @@ mochi.list                                                        *mochi.list*
     lua/mochi/list.lua
 
 A list with methods, for building children from data:
-`Mochi.list(items):map(function(item, i) return m.text(item) end)`.
+`Mochi.list(items):map(function(item, i) return m.block(item) end)`.
 Every method that returns a list returns a new one, and leaves this one as
 it was. The functions of Lua's `table` library work on it as methods too:
 `list:insert(v)`, `list:concat(", ")`, `list:sort()`.
@@ -2322,24 +1643,10 @@ change rebuilds all of them, and rows lose their state. For a list that
 changes, use `m.each(get_items, render, { key = ... })`, which mounts each key
 once and only adds, removes or moves the rows that changed.
 
-mochi.list.concat()                                      *mochi.list.concat()*
-    function mochi.list.concat(list: table, sep?: string, i?: integer, j?: integer)
-      -> string
-    Given a list where all elements are strings or numbers, returns the string `list[i]..sep..list[i+1] ··· sep..list[j]`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.concat"])
-
 mochi.list:contains()                                  *mochi.list:contains()*
     mochi.list:contains(value: any)
       -> boolean
     Whether the list holds `value`.
-
-mochi.list.create()                                      *mochi.list.create()*
-    function mochi.list.create(nseq: integer, nrec?: integer)
-      -> table
-    Creates a new empty table, preallocating memory. This preallocation may help performance and save memory when you know in advance how many elements the table will have. Parameter `nseq` is a hint for how many elements the table will have as a sequence. Optional parameter `nrec` is a hint for how many other elements the table will have; its default is zero.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.create"])
 
 mochi.list:every()                                        *mochi.list:every()*
     mochi.list:every(fn: fun(item: any, i: integer):boolean?)
@@ -2363,33 +1670,6 @@ mochi.list:find()                                          *mochi.list:find()*
       2. i: integer?
     The first item `fn` returns true for, and its index.
 
-mochi.list.foreach()                                    *mochi.list.foreach()*
-    function mochi.list.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
-      -> <T>|nil
-    Executes the given f over all elements of table. For each element, f is called with the index and respective value as arguments. If f returns a non-nil value, then the loop is broken, and this value is returned as the final value of foreach.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreach"])
-
-mochi.list.foreachi()                                  *mochi.list.foreachi()*
-    function mochi.list.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
-      -> <T>|nil
-    Executes the given f over the numerical indices of table. For each index, f is called with the index and respective value as arguments. Indices are visited in sequential order, from 1 to n, where n is the size of the table. If f returns a non-nil value, then the loop is broken and this value is returned as the result of foreachi.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreachi"])
-
-mochi.list.getn()                                          *mochi.list.getn()*
-    function mochi.list.getn(list: <T>[])
-      -> integer
-    Returns the number of elements in the table. This function is equivalent to `#list`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.getn"])
-
-mochi.list.insert()                                      *mochi.list.insert()*
-    function mochi.list.insert(list: table, pos: integer, value: any)
-    Inserts element `value` at position `pos` in `list`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.insert"])
-
 mochi.list.is()                                              *mochi.list.is()*
     function mochi.list.is(value: any)
       -> boolean
@@ -2401,55 +1681,15 @@ mochi.list:map()                                            *mochi.list:map()*
     A new list of what `fn` returns for each item. A `nil` it returns leaves a
     hole, which renders as nothing.
 
-mochi.list.maxn()                                          *mochi.list.maxn()*
-    function mochi.list.maxn(table: table)
-      -> integer
-    Returns the largest positive numerical index of the given table, or zero if the table has no positive numerical indices.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.maxn"])
-
-mochi.list.move()                                          *mochi.list.move()*
-    function mochi.list.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
-      -> a2: table
-    Moves elements from table `a1` to table `a2`.
->lua
-    a2[t],··· =
-    a1[f],···,a1[e]
-    return a2
-<
-
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.move"])
-
 mochi.list.new()                                            *mochi.list.new()*
     function mochi.list.new(tbl?: table)
       -> mochi.list
     Makes `tbl` a list, in place, or an empty list without one.
 
-mochi.list.pack()                                          *mochi.list.pack()*
-    function mochi.list.pack(...any)
-      -> table
-    Returns a new table with all arguments stored into keys `1`, `2`, etc. and with a field `"n"` with the total number of arguments.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.pack"])
-
-mochi.list.remove()                                      *mochi.list.remove()*
-    function mochi.list.remove(list: table, pos?: integer)
-      -> any
-    Removes from `list` the element at position `pos`, returning the value of the removed element.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.remove"])
-
 mochi.list:some()                                          *mochi.list:some()*
     mochi.list:some(fn: fun(item: any, i: integer):boolean?)
       -> boolean
     Whether `fn` returns true for any item. False for an empty list.
-
-mochi.list.sort()                                          *mochi.list.sort()*
-    function mochi.list.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
-    Sorts list elements in a given order, *in-place*, from `list[1]` to `list[#list]`.
-
-    [View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.sort"])
 
 mochi.list:unpack()                                      *mochi.list:unpack()*
     mochi.list:unpack(i?: integer, j?: integer)
@@ -2461,8 +1701,29 @@ mochi.logger                                                    *mochi.logger*
 
     lua/mochi/log.lua
 
-mochi.logger.inspect()                                *mochi.logger.inspect()*
-    function mochi.logger.inspect(...any)
+Notifications for the user: `Mochi.log(...)` at the info level, or
+`Mochi.log.warn(...)` and so on. Values that are not strings are shown
+inspected.
+
+mochi.logger.debug                                        *mochi.logger.debug*
+    fun(...)
+    only with debugging on
+
+mochi.logger.error                                        *mochi.logger.error*
+    fun(...)
+    an error
+
+mochi.logger.info                                          *mochi.logger.info*
+    fun(...)
+    the same as `Mochi.log(...)`
+
+mochi.logger.trace                                        *mochi.logger.trace*
+    fun(...)
+    only with debugging on
+
+mochi.logger.warn                                          *mochi.logger.warn*
+    fun(...)
+    a warning
 
 ==============================================================================
 mochi.motion
@@ -2495,7 +1756,7 @@ mochi.motion.slide.opts.duration            *mochi.motion.slide.opts.duration*
     ms the slide takes, 320 by default
 
 mochi.motion.slide.opts.forward              *mochi.motion.slide.opts.forward*
-    (fun(from: any, to: any):boolean)?
+    fun(from: any, to: any): boolean?
     whether the new page comes in from the right, which it does by default
 
 ==============================================================================
@@ -2503,140 +1764,158 @@ mochi.node.props                                            *mochi.node.props*
 
     lua/mochi/factory/element.lua
 
-Props every element takes. When a prop accepts a value or a function, the
-function is read again whenever a signal it reads changes.
+Props every element takes. A prop also takes a function giving its value,
+read again whenever a signal it reads changes; the types below leave that
+out. Read once, when the element mounts: `display`, `position = "fixed"`,
+`overlay`, `click`, `transition`, `starting` and `leaving`.
 
 mochi.node.props.align                                *mochi.node.props.align*
-    (fun():mochi.align|mochi.align)?
+    mochi.align?
+    CSS `align-items`: where children sit across a line, or in their grid row, `"stretch"` by default
 
 mochi.node.props.align_content                *mochi.node.props.align_content*
-    (fun():(mochi.justify)?|mochi.justify)?
+    mochi.justify?
     where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 
 mochi.node.props.align_self                      *mochi.node.props.align_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
+    (mochi.align|"auto")?
+    `align` of the parent, for this child alone
 
 mochi.node.props.auto_flow                        *mochi.node.props.auto_flow*
-    ("column"|"row"|fun():"column"|"row")?
+    ("row"|"column")?
+    CSS `grid-auto-flow`: grid children fill rows, or columns
 
 mochi.node.props.basis                                *mochi.node.props.basis*
-    (fun():mochi.length|mochi.length)?
+    mochi.length?
+    CSS `flex-basis`: its size along the line before growing or shrinking
 
 mochi.node.props.border                              *mochi.node.props.border*
-    (fun():mochi.border|false|mochi.border|false)?
+    (mochi.border|false)?
     drawn inside the box, around the padding
 
 mochi.node.props.border_sides                  *mochi.node.props.border_sides*
-    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
+    (("top"|"right"|"bottom"|"left")[])?
     the sides to draw, all by default
 
 mochi.node.props.border_style                  *mochi.node.props.border_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
+    mochi.factory.element.style?
     highlight of the border
 
 mochi.node.props.bottom                              *mochi.node.props.bottom*
-    (integer|fun():integer)?
+    integer?
+    cells from the bottom of what it is placed against, with `position`
 
 mochi.node.props.children                          *mochi.node.props.children*
-    (mochi.factory.element.children)?
-    What an element shows: text, a number, an element, a list of them, or a
-    function giving any of those, read again whenever a signal it reads changes.
-    Elements and lists are a plain `table` here, so that completion inside the
-    props of an element offers only props.
+    mochi.factory.element.children?
+    what it shows; the list part of the props is the same
 
 mochi.node.props.click                                *mochi.node.props.click*
-    ("double"|"single"|false)?
+    ("single"|"double"|false)?
     which click of the mouse presses it, single by default
 
 mochi.node.props.column                              *mochi.node.props.column*
-    (integer|fun():integer)?
+    integer?
     grid column to start in
 
 mochi.node.props.column_gap                      *mochi.node.props.column_gap*
-    (integer|fun():integer)?
+    integer?
+    over `gap`, the space between children side by side, as CSS `column-gap`
 
 mochi.node.props.column_span                    *mochi.node.props.column_span*
-    (integer|fun():integer)?
+    integer?
+    grid columns it takes, 1 by default
 
 mochi.node.props.columns                            *mochi.node.props.columns*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
+    (integer|mochi.track[])?
     grid columns, or how many equal ones
 
 mochi.node.props.direction                        *mochi.node.props.direction*
-    ("column"|"row"|fun():"column"|"row")?
-    Flex and grid
+    ("row"|"column")?
+    CSS `flex-direction`, `"row"` by default
 
 mochi.node.props.display                            *mochi.node.props.display*
-    ("block"|"flex"|"grid"|"inline")?
+    ("block"|"inline"|"flex"|"grid")?
     overrides the tag's layout mode when the element mounts
 
 mochi.node.props.gap                                    *mochi.node.props.gap*
-    (integer|fun():integer|integer[]|integer[])?
+    (integer|integer[])?
     between children, or `{ rows, columns }`
 
 mochi.node.props.grow                                  *mochi.node.props.grow*
-    (number|fun():number)?
+    number?
+    CSS `flex-grow`: its share of the free space along the line
 
 mochi.node.props.height                              *mochi.node.props.height*
-    (fun():mochi.length|mochi.length)?
+    mochi.length?
     as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
 
 mochi.node.props.inert                                *mochi.node.props.inert*
-    (boolean|fun():boolean)?
+    boolean?
     the element and all in it take no cursor: no snapping onto them, no hover, no press
 
 mochi.node.props.inset                                *mochi.node.props.inset*
-    (fun():mochi.edges|mochi.edges)?
+    mochi.edges?
     shorthand for `top`, `right`, `bottom` and `left`
 
 mochi.node.props.interactive                    *mochi.node.props.interactive*
-    (boolean|fun():boolean)?
+    boolean?
     a place the cursor can land, without `on_press`
 
 mochi.node.props.justify                            *mochi.node.props.justify*
-    (fun():(mochi.justify)?|mochi.justify)?
+    mochi.justify?
     where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 
 mochi.node.props.justify_items                *mochi.node.props.justify_items*
-    (fun():mochi.align|mochi.align)?
+    mochi.align?
+    where grid children sit in their column, `"stretch"` by default
 
 mochi.node.props.justify_self                  *mochi.node.props.justify_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
+    (mochi.align|"auto")?
+    `justify_items` of the parent, for this child alone
 
 mochi.node.props.leaving                            *mochi.node.props.leaving*
-    (table|fun(box: mochi.transition.box):table)?
+    (table|fun(box: mochi.transition.box): table)?
     the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
 
 mochi.node.props.left                                  *mochi.node.props.left*
-    (integer|fun():integer)?
+    integer?
+    cells from the left of what it is placed against, with `position`
 
 mochi.node.props.margin                              *mochi.node.props.margin*
-    (fun():mochi.edges|mochi.edges)?
+    mochi.edges?
     vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
 
 mochi.node.props.margin_bottom                *mochi.node.props.margin_bottom*
-    (integer|fun():integer)?
+    integer?
+    over `margin`, for one side
 
 mochi.node.props.margin_left                    *mochi.node.props.margin_left*
-    (integer|fun():integer)?
+    integer?
+    over `margin`, for one side
 
 mochi.node.props.margin_right                  *mochi.node.props.margin_right*
-    (integer|fun():integer)?
+    integer?
+    over `margin`, for one side
 
 mochi.node.props.margin_top                      *mochi.node.props.margin_top*
-    (integer|fun():integer)?
+    integer?
+    over `margin`, for one side
 
 mochi.node.props.max_height                      *mochi.node.props.max_height*
-    (fun():mochi.length|mochi.length)?
+    mochi.length?
+    the most it is tall, as CSS `max-height`
 
 mochi.node.props.max_width                        *mochi.node.props.max_width*
-    (fun():mochi.length|mochi.length)?
+    mochi.length?
+    the most it is wide, as CSS `max-width`
 
 mochi.node.props.min_height                      *mochi.node.props.min_height*
-    (fun():mochi.length|mochi.length)?
+    mochi.length?
+    the least it is tall: unlike `height`, it grows with the content
 
 mochi.node.props.min_width                        *mochi.node.props.min_width*
-    (fun():mochi.length|mochi.length)?
+    mochi.length?
+    the least it is wide, as CSS `min-width`
 
 mochi.node.props.on_hover                          *mochi.node.props.on_hover*
     fun(hovered: boolean)?
@@ -2651,18 +1930,19 @@ mochi.node.props.on_transition_end        *mochi.node.props.on_transition_end*
     called when a prop that moves gets there
 
 mochi.node.props.order                                *mochi.node.props.order*
-    (integer|fun():integer)?
+    integer?
+    CSS `order`: lower comes first among flex and grid children
 
 mochi.node.props.overflow                          *mochi.node.props.overflow*
-    (fun():mochi.overflow|mochi.overflow)?
+    mochi.overflow?
     sets `overflow_x` and `overflow_y`, as in CSS
 
 mochi.node.props.overflow_x                      *mochi.node.props.overflow_x*
-    (fun():mochi.overflow|mochi.overflow)?
+    mochi.overflow?
     cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
 
 mochi.node.props.overflow_y                      *mochi.node.props.overflow_y*
-    (fun():mochi.overflow|mochi.overflow)?
+    mochi.overflow?
     cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
 
 mochi.node.props.overlay                            *mochi.node.props.overlay*
@@ -2670,86 +1950,100 @@ mochi.node.props.overlay                            *mochi.node.props.overlay*
     with `fixed`, float over the content rather than pushing it down
 
 mochi.node.props.padding                            *mochi.node.props.padding*
-    (fun():mochi.edges|mochi.edges)?
+    mochi.edges?
+    space inside the border, around the content
 
 mochi.node.props.padding_bottom              *mochi.node.props.padding_bottom*
-    (integer|fun():integer)?
+    integer?
+    over `padding`, for one side
 
 mochi.node.props.padding_left                  *mochi.node.props.padding_left*
-    (integer|fun():integer)?
+    integer?
+    over `padding`, for one side
 
 mochi.node.props.padding_right                *mochi.node.props.padding_right*
-    (integer|fun():integer)?
+    integer?
+    over `padding`, for one side
 
 mochi.node.props.padding_top                    *mochi.node.props.padding_top*
-    (integer|fun():integer)?
+    integer?
+    over `padding`, for one side
 
 mochi.node.props.position                          *mochi.node.props.position*
-    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
+    ("static"|"relative"|"absolute"|"fixed"|fun(): ("static"|"relative"|"absolute")?)?
     `fixed` pins the element above the view, in a float of its own
 
 mochi.node.props.reverse                            *mochi.node.props.reverse*
-    (boolean|fun():boolean)?
+    boolean?
+    lay the children out from the end, as `row-reverse` and `column-reverse`
 
 mochi.node.props.right                                *mochi.node.props.right*
-    (integer|fun():integer)?
+    integer?
+    cells from the right of what it is placed against, with `position`
 
 mochi.node.props.row                                    *mochi.node.props.row*
-    (integer|fun():integer)?
+    integer?
     grid row to start in
 
 mochi.node.props.row_gap                            *mochi.node.props.row_gap*
-    (integer|fun():integer)?
+    integer?
+    over `gap`, the space between children one above the other, as CSS `row-gap`
 
 mochi.node.props.row_span                          *mochi.node.props.row_span*
-    (integer|fun():integer)?
+    integer?
+    grid rows it takes, 1 by default
 
 mochi.node.props.rows                                  *mochi.node.props.rows*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
+    (integer|mochi.track[])?
     grid rows, or how many equal ones
 
 mochi.node.props.shrink                              *mochi.node.props.shrink*
-    (number|fun():number)?
+    number?
+    CSS `flex-shrink`: its share of what is too much, 1 by default
 
 mochi.node.props.snap                                  *mochi.node.props.snap*
-    (boolean|fun():boolean)?
-    with `false`, a view with `snap = "text"` moves the cursor
+    boolean?
+    with `false`, a view with `snap = "text"` moves the cursor past the text in here, such as labels and decoration. Inherited, so `true` inside brings it back. Interactive nodes are always a place to land.
 
 mochi.node.props.spacing                            *mochi.node.props.spacing*
-    (integer|fun():integer)?
+    integer?
     the least gap between children
 
 mochi.node.props.starting                          *mochi.node.props.starting*
-    (table|fun(space: mochi.transition.box):table)?
+    (table|fun(space: mochi.transition.box): table)?
     the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
 
 mochi.node.props.style                                *mochi.node.props.style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
+    mochi.factory.element.style?
     highlight group, or attributes of one, or a function giving either
 
 mochi.node.props.text_overflow                *mochi.node.props.text_overflow*
-    (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
+    ("clip"|"ellipsis"|string)?
     as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 
 mochi.node.props.top                                    *mochi.node.props.top*
-    (integer|fun():integer)?
+    integer?
+    cells from the top of what it is placed against, with `position`
 
 mochi.node.props.transition                      *mochi.node.props.transition*
-    (mochi.transition)?
+    mochi.transition?
     how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 
 mochi.node.props.white_space                    *mochi.node.props.white_space*
-    ("normal"|"nowrap"|fun():"normal"|"nowrap")?
+    ("normal"|"nowrap")?
     whether text wraps, inherited
 
 mochi.node.props.width                                *mochi.node.props.width*
-    (fun():mochi.length|mochi.length)?
+    mochi.length?
+    as in CSS, `"auto"` by default: a block fills the line, an inline fits its content
 
 mochi.node.props.wrap                                  *mochi.node.props.wrap*
-    (boolean|fun():boolean)?
+    boolean?
+    flex children go on to a new line when they do not fit, as `flex-wrap: wrap`
 
 mochi.node.props.z                                        *mochi.node.props.z*
-    (integer|fun():integer)?
+    integer?
+    CSS `z-index`: higher draws over lower
 
 ==============================================================================
 mochi.object                                                    *mochi.object*
@@ -2776,6 +2070,8 @@ mochi.palette                                                  *mochi.palette*
 
     lua/mochi/util.lua
 
+Colors mixed from the colorscheme, each `#rrggbb`.
+
 mochi.palette.accent                                    *mochi.palette.accent*
     string
     titles, the selection, the main key
@@ -2790,6 +2086,7 @@ mochi.palette.border                                    *mochi.palette.border*
 
 mochi.palette.err                                          *mochi.palette.err*
     string
+    errors, from `DiagnosticError`
 
 mochi.palette.faint                                      *mochi.palette.faint*
     string
@@ -2797,6 +2094,7 @@ mochi.palette.faint                                      *mochi.palette.faint*
 
 mochi.palette.info                                        *mochi.palette.info*
     string
+    information, from `DiagnosticInfo`
 
 mochi.palette.muted                                      *mochi.palette.muted*
     string
@@ -2804,6 +2102,7 @@ mochi.palette.muted                                      *mochi.palette.muted*
 
 mochi.palette.ok                                            *mochi.palette.ok*
     string
+    success, from `DiagnosticOk`
 
 mochi.palette.raised                                    *mochi.palette.raised*
     string
@@ -2819,6 +2118,7 @@ mochi.palette.text                                        *mochi.palette.text*
 
 mochi.palette.warn                                        *mochi.palette.warn*
     string
+    warnings, from `DiagnosticWarn`
 
 ==============================================================================
 mochi.palette.opts                                        *mochi.palette.opts*
@@ -2854,6 +2154,7 @@ mochi.picker.new()                                        *mochi.picker.new()*
 mochi.picker.open()                                      *mochi.picker.open()*
     function mochi.picker.open(opts: mochi.picker.opts)
       -> mochi.picker.instance
+    A picker in a popup, with the prompt and the list: `Mochi.picker(opts)`.
 
 mochi.picker.row()                                        *mochi.picker.row()*
     function mochi.picker.row(entry: mochi.picker.entry, ctx: mochi.picker.row_context)
@@ -2871,7 +2172,7 @@ mochi.picker.core_opts.auto_close          *mochi.picker.core_opts.auto_close*
     close when the focus moves to a window that is not the picker's, true by default
 
 mochi.picker.core_opts.click                    *mochi.picker.core_opts.click*
-    ("double"|"single"|false)?
+    ("single"|"double"|false)?
     which click picks a row, single by default
 
 mochi.picker.core_opts.close_on_select
@@ -2884,15 +2185,15 @@ mochi.picker.core_opts.empty                    *mochi.picker.core_opts.empty*
     shown when nothing matches
 
 mochi.picker.core_opts.esc                        *mochi.picker.core_opts.esc*
-    ("close"|"normal")?
+    ("normal"|"close")?
     what <Esc> does while typing, "normal" by default
 
 mochi.picker.core_opts.filter                  *mochi.picker.core_opts.filter*
-    fun(items: any[], query: string):mochi.picker.entry[]?
+    fun(items: any[], query: string): mochi.picker.entry[]?
     matches, best first, fuzzy by `label` by default; signals it reads filter again when they change
 
 mochi.picker.core_opts.items                    *mochi.picker.core_opts.items*
-    any[]|fun():any[]
+    any[]|fun(): any[]
     read in an effect, so a signal can change them
 
 mochi.picker.core_opts.keys                      *mochi.picker.core_opts.keys*
@@ -2916,7 +2217,8 @@ mochi.picker.core_opts.on_select            *mochi.picker.core_opts.on_select*
     with the item's `value`, or the item when it has none
 
 mochi.picker.core_opts.render                  *mochi.picker.core_opts.render*
-    (mochi.picker.render)?
+    mochi.picker.render?
+    how rows and the empty list look
 
 ==============================================================================
 mochi.picker.entry                                        *mochi.picker.entry*
@@ -2956,40 +2258,45 @@ mochi.picker.instance.close                      *mochi.picker.instance.close*
     fun(self?: mochi.picker.instance)
     closes it, as `picker.close()` or `picker:close()`
 
+mochi.picker.instance.closed                    *mochi.picker.instance.closed*
+    boolean
+    whether it has closed
+
 mochi.picker.instance.filtered                *mochi.picker.instance.filtered*
-    fun():mochi.picker.entry[]
+    fun(): mochi.picker.entry[]
     what matches now
 
 mochi.picker.instance.offset                    *mochi.picker.instance.offset*
-    fun(value?: integer):integer
+    fun(value?: integer): integer
     rows scrolled past
 
+mochi.picker.instance.opts                        *mochi.picker.instance.opts*
+    mochi.picker.core_opts
+    what it was made with
+
+mochi.picker.instance.query                      *mochi.picker.instance.query*
+    fun(value?: string): string
+    what is typed, or set from code
+
 mochi.picker.instance.rows                        *mochi.picker.instance.rows*
-    fun(value?: integer):integer
+    fun(value?: integer): integer
     rows the list shows
 
 mochi.picker.instance.selected                *mochi.picker.instance.selected*
-    fun(value?: integer):integer
+    fun(value?: integer): integer
     the row selected, from one
 
 mochi.picker.instance.view                        *mochi.picker.instance.view*
-    mochi.view
-    The list shows where the selection is by itself, so its cursor is hidden.
+    mochi.view?
+    draws the list, once it has one
 
 mochi.picker.instance.width                      *mochi.picker.instance.width*
-    fun(value?: integer):integer
+    fun(value?: integer): integer
     cells the list has
 
 mochi.picker.instance:align()                  *mochi.picker.instance:align()*
     mochi.picker.instance:align(where: "bottom"|"middle"|"top")
     Puts the selection at the top, middle or bottom of the list.
-
->lua
-    where:
-       | "top"
-       | "middle"
-       | "bottom"
-<
 
 mochi.picker.instance:attach_input()    *mochi.picker.instance:attach_input()*
     mochi.picker.instance:attach_input(buf: integer, win?: integer)
@@ -2998,17 +2305,6 @@ mochi.picker.instance:attach_input()    *mochi.picker.instance:attach_input()*
 mochi.picker.instance:attach_list()      *mochi.picker.instance:attach_list()*
     mochi.picker.instance:attach_list(win: mochi.window)
     Draws the list into `win`, a `mochi.window`.
-
-mochi.picker.instance:bind()                    *mochi.picker.instance:bind()*
-    mochi.picker.instance:bind(buf: integer, kind: "input"|"list"|"other")
-    Puts the picker's keys on `buf`, for `kind` of window.
-
->lua
-    kind:
-       | "input"
-       | "list"
-       | "other"
-<
 
 mochi.picker.instance:confirm()              *mochi.picker.instance:confirm()*
     mochi.picker.instance:confirm()
@@ -3032,11 +2328,6 @@ mochi.picker.instance:element()              *mochi.picker.instance:element()*
     draws the two rows it moves between, and scrolling by one adds a row and
     takes one away, rather than every row being made again.
 
-mochi.picker.instance:everything()        *mochi.picker.instance:everything()*
-    mochi.picker.instance:everything(items: any[])
-      -> table
-    Every item as an entry, for a query that matches all of them.
-
 mochi.picker.instance:focus_input()      *mochi.picker.instance:focus_input()*
     mochi.picker.instance:focus_input()
     Starts typing: in the input, or as `on_focus_input` says.
@@ -3045,111 +2336,38 @@ mochi.picker.instance:focus_list()        *mochi.picker.instance:focus_list()*
     mochi.picker.instance:focus_list()
     Takes the focus to the list, where the cursor follows the selection.
 
-mochi.picker.instance:follow_cursor()  *mochi.picker.instance:follow_cursor()*
-    mochi.picker.instance:follow_cursor()
-    Selects the row the list's cursor is on, while the list has the focus:
-    whatever moved the cursor, a click or a motion of Vim's own, moved the
-    selection too.
-
 mochi.picker.instance:items()                  *mochi.picker.instance:items()*
     mochi.picker.instance:items()
       -> any[]
     The items, read now.
 
-mochi.picker.instance:keys()                    *mochi.picker.instance:keys()*
-    mochi.picker.instance:keys(kind: "input"|"list"|"other")
-      -> table
-    Every key the picker answers, as `{ mode, lhs, action }` by mode and lhs,
-    for `kind` of window: the input, the list, or another that is part of it.
-
->lua
-    kind:
-       | "input"
-       | "list"
-       | "other"
-<
-
-mochi.picker.instance:margin()                *mochi.picker.instance:margin()*
-    mochi.picker.instance:margin()
-      -> unknown
-    Rows kept between the selection and the edges of the list, as
-    'scrolloff' keeps them around the cursor.
-
-mochi.picker.instance:matcher_for()      *mochi.picker.instance:matcher_for()*
-    mochi.picker.instance:matcher_for(items: any[])
-      -> unknown
-    The engine's matcher for `items`, made again when they change.
-
-mochi.picker.instance:max_offset()        *mochi.picker.instance:max_offset()*
-    mochi.picker.instance:max_offset()
-      -> integer
-    The furthest the list scrolls: its last row at the bottom.
-
-mochi.picker.instance:measure()              *mochi.picker.instance:measure()*
-    mochi.picker.instance:measure()
-    The size the list has, read from its window.
-
 mochi.picker.instance:move()                    *mochi.picker.instance:move()*
-    mochi.picker.instance:move(by: any)
+    mochi.picker.instance:move(by: integer)
     Moves by `by` rows, going round past either end, counts too.
 
-mochi.picker.instance:native_entries()
-                                      *mochi.picker.instance:native_entries()*
-    mochi.picker.instance:native_entries()
-      -> table
-    What the engine found, as entries, best first.
-
 mochi.picker.instance:on_cleanup()        *mochi.picker.instance:on_cleanup()*
-    mochi.picker.instance:on_cleanup(fn: any)
+    mochi.picker.instance:on_cleanup(fn: fun())
     Runs `fn` when the picker closes, for the windows a layout made.
 
 mochi.picker.instance:own()                      *mochi.picker.instance:own()*
-    mochi.picker.instance:own(win: any)
+    mochi.picker.instance:own(win?: integer)
     Makes `win` part of the picker: moving to any other window closes it.
 
 mochi.picker.instance:page()                    *mochi.picker.instance:page()*
-    mochi.picker.instance:page(by: any)
+    mochi.picker.instance:page(by: integer)
     Scrolls and moves together, as <C-d> and <C-f> do in a buffer.
-
-mochi.picker.instance:place_cursor()    *mochi.picker.instance:place_cursor()*
-    mochi.picker.instance:place_cursor()
-    Keeps the list's cursor on the selection, for when it has the focus.
-
-mochi.picker.instance:positions()          *mochi.picker.instance:positions()*
-    mochi.picker.instance:positions(entry: mochi.picker.entry)
-      -> integer[]?
-    The characters of `entry` the query matched, from zero, worked out only
-    for the rows that show.
 
 mochi.picker.instance:reveal()                *mochi.picker.instance:reveal()*
     mochi.picker.instance:reveal()
     Scrolls just enough for the selection to show, its margin with it.
 
 mochi.picker.instance:scroll()                *mochi.picker.instance:scroll()*
-    mochi.picker.instance:scroll(by: any)
+    mochi.picker.instance:scroll(by: integer)
     Scrolls the list by `by` rows, keeping the selection inside what shows.
 
-mochi.picker.instance:scrollbar()          *mochi.picker.instance:scrollbar()*
-    mochi.picker.instance:scrollbar(count: any, height: any)
-      -> mochi.element
-    A column as tall as the list, with a thumb for the part that shows.
-
-mochi.picker.instance:search()                *mochi.picker.instance:search()*
-    mochi.picker.instance:search(query: string)
-    Starts matching `query` in the engine. What it finds comes in `found`, at
-    once for a short list, from a thread for a long one.
-
 mochi.picker.instance:select()                *mochi.picker.instance:select()*
-    mochi.picker.instance:select(index: any)
+    mochi.picker.instance:select(index: integer)
     Selects row `index`, kept inside the list, and shows it.
-
-mochi.picker.instance:stop_polling()    *mochi.picker.instance:stop_polling()*
-    mochi.picker.instance:stop_polling()
-
-mochi.picker.instance:sync()                    *mochi.picker.instance:sync()*
-    mochi.picker.instance:sync()
-    Neovim holds back TextChangedI while keys are still queued, as when typing
-    fast or pasting, so whatever acts on the query reads it first.
 
 mochi.picker.instance:to_top()                *mochi.picker.instance:to_top()*
     mochi.picker.instance:to_top()
@@ -3178,11 +2396,14 @@ mochi.picker.item.suffix                            *mochi.picker.item.suffix*
 
 mochi.picker.item.value                              *mochi.picker.item.value*
     any
+    given to `on_select`, the item itself when nil
 
 ==============================================================================
 mochi.picker.key                                            *mochi.picker.key*
 
     lua/mochi/picker.lua
+
+A key: what it does, or that with the modes it is for; `false` takes a default key away.
 
 >lua
     mochi.picker.key = fun(picker: mochi.picker.instance)|{ [1]: fun(picker: mochi.picker.instance), mode?: string|string[] }|false
@@ -3193,75 +2414,25 @@ mochi.picker.opts                                          *mochi.picker.opts*
 
     lua/mochi/picker.lua
 
-mochi.picker.opts.auto_close                    *mochi.picker.opts.auto_close*
-    boolean?
-    close when the focus moves to a window that is not the picker's, true by default
-
-mochi.picker.opts.click                              *mochi.picker.opts.click*
-    ("double"|"single"|false)?
-    which click picks a row, single by default
-
-mochi.picker.opts.close_on_select          *mochi.picker.opts.close_on_select*
-    boolean?
-    close once something is picked, true by default
-
 mochi.picker.opts.count                              *mochi.picker.opts.count*
     boolean?
     show how many match, true by default
-
-mochi.picker.opts.empty                              *mochi.picker.opts.empty*
-    string?
-    shown when nothing matches
-
-mochi.picker.opts.esc                                  *mochi.picker.opts.esc*
-    ("close"|"normal")?
-    what <Esc> does while typing, "normal" by default
-
-mochi.picker.opts.filter                            *mochi.picker.opts.filter*
-    fun(items: any[], query: string):mochi.picker.entry[]?
-    matches, best first, fuzzy by `label` by default; signals it reads filter again when they change
 
 mochi.picker.opts.height                            *mochi.picker.opts.height*
     number?
     rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
 
-mochi.picker.opts.items                              *mochi.picker.opts.items*
-    any[]|fun():any[]
-    read in an effect, so a signal can change them
-
-mochi.picker.opts.keys                                *mochi.picker.opts.keys*
-    table<string, mochi.picker.key>?
-    more keys, or `false` to take one away; normal mode unless `mode` says otherwise
-
 mochi.picker.opts.layout                            *mochi.picker.opts.layout*
-    ("bottom"|"float"|"left"|"right"|"top"|fun(picker: mochi.picker.instance))?
+    ("float"|"right"|"left"|"bottom"|"top"|fun(picker: mochi.picker.instance))?
     where it goes, or a function that makes its windows and attaches them
-
-mochi.picker.opts.on_close                        *mochi.picker.opts.on_close*
-    fun()?
-    when it closes without anything picked
-
-mochi.picker.opts.on_focus_input            *mochi.picker.opts.on_focus_input*
-    fun(picker: mochi.picker.instance)?
-    how to start typing, for an input that is not always there
-
-mochi.picker.opts.on_input_leave            *mochi.picker.opts.on_input_leave*
-    fun(picker: mochi.picker.instance)?
-    when typing ends, however it ends: for an input that only shows while typing
-
-mochi.picker.opts.on_select                      *mochi.picker.opts.on_select*
-    fun(value: any, item: any)
-    with the item's `value`, or the item when it has none
 
 mochi.picker.opts.prompt                            *mochi.picker.opts.prompt*
     string?
     before the query, "> " by default
 
-mochi.picker.opts.render                            *mochi.picker.opts.render*
-    (mochi.picker.render)?
-
 mochi.picker.opts.title                              *mochi.picker.opts.title*
     string?
+    on the border
 
 mochi.picker.opts.width                              *mochi.picker.opts.width*
     number?
@@ -3273,11 +2444,11 @@ mochi.picker.render                                      *mochi.picker.render*
     lua/mochi/picker.lua
 
 mochi.picker.render.empty                          *mochi.picker.render.empty*
-    (fun(picker: mochi.picker.instance):mochi.element)?
+    fun(picker: mochi.picker.instance): mochi.element?
     shown when nothing matches
 
 mochi.picker.render.row                              *mochi.picker.render.row*
-    (fun(entry: mochi.picker.entry, ctx: mochi.picker.row_context):mochi.element)?
+    fun(entry: mochi.picker.entry, ctx: mochi.picker.row_context): mochi.element?
     a row of the list, for items of any shape
 
 ==============================================================================
@@ -3291,6 +2462,7 @@ mochi.picker.row_context.index                *mochi.picker.row_context.index*
 
 mochi.picker.row_context.picker              *mochi.picker.row_context.picker*
     mochi.picker.instance
+    the picker it is in
 
 mochi.picker.row_context.selected          *mochi.picker.row_context.selected*
     boolean
@@ -3323,7 +2495,7 @@ mochi.playground.file                                  *mochi.playground.file*
     the playground file the tab shows, which `run` runs
 
 mochi.playground.preview                            *mochi.playground.preview*
-    (mochi.view)?
+    mochi.view?
     the view below the file, for it to render into
 
 mochi.playground.shown                                *mochi.playground.shown*
@@ -3359,17 +2531,10 @@ mochi.reactive                                                *mochi.reactive*
 
     lua/mochi/reactive.lua
 
-mochi.reactive.after_flush()                    *mochi.reactive.after_flush()*
-    function mochi.reactive.after_flush(job: function)
-    Queues `job` to run once after the next flush's effects.
-
-mochi.reactive.current_owner()                *mochi.reactive.current_owner()*
-    function mochi.reactive.current_owner()
-      -> (mochi.reactive.owner)?
-    The owner of the code running now.
-
 mochi.reactive.dispose()                            *mochi.reactive.dispose()*
     function mochi.reactive.dispose(target: mochi.reactive.computation|mochi.reactive.owner)
+    Stops an effect, or an owner from `scope` with everything it owns, and
+    runs their cleanups.
 
 mochi.reactive.effect()                              *mochi.reactive.effect()*
     function mochi.reactive.effect(fn: function)
@@ -3381,16 +2546,10 @@ mochi.reactive.flush()                                *mochi.reactive.flush()*
     Runs everything pending now instead of waiting for the scheduled flush.
     What it commits is written before it returns, animations or not.
 
-mochi.reactive.forced()                              *mochi.reactive.forced()*
-    function mochi.reactive.forced()
-      -> boolean
-    Whether the flush running was asked for with `flush`, rather than
-    scheduled: what it commits must not wait.
-
 mochi.reactive.inject()                              *mochi.reactive.inject()*
-    function mochi.reactive.inject(key: any, fallback: any)
-      -> unknown
-    Reads the nearest value set with `provide`.
+    function mochi.reactive.inject(key: any, fallback?: any)
+      -> any
+    Reads the nearest value set with `provide`, or `fallback`.
 
 mochi.reactive.is_signal()                        *mochi.reactive.is_signal()*
     function mochi.reactive.is_signal(value: any)
@@ -3423,6 +2582,7 @@ mochi.reactive.scope()                                *mochi.reactive.scope()*
 mochi.reactive.signal()                              *mochi.reactive.signal()*
     function mochi.reactive.signal(initial: <T>)
       -> fun(value?: <T>|fun(previous: <T>):<T>):<T>
+    A value that whatever reads it follows: see `mochi.signal`.
 
 mochi.reactive.stats()                                *mochi.reactive.stats()*
     function mochi.reactive.stats()
@@ -3462,7 +2622,7 @@ mochi.reactive.computation.memo              *mochi.reactive.computation.memo*
     boolean?
 
 mochi.reactive.computation.parent          *mochi.reactive.computation.parent*
-    (mochi.reactive.owner)?
+    mochi.reactive.owner?
 
 mochi.reactive.computation.stale            *mochi.reactive.computation.stale*
     boolean?
@@ -3471,7 +2631,7 @@ mochi.reactive.computation.subs              *mochi.reactive.computation.subs*
     table<mochi.reactive.computation, integer>?
 
 mochi.reactive.computation.value            *mochi.reactive.computation.value*
-    any
+    any?
 
 ==============================================================================
 mochi.reactive.owner                                    *mochi.reactive.owner*
@@ -3491,12 +2651,14 @@ mochi.reactive.owner.disposed                  *mochi.reactive.owner.disposed*
     boolean?
 
 mochi.reactive.owner.parent                      *mochi.reactive.owner.parent*
-    (mochi.reactive.owner)?
+    mochi.reactive.owner?
 
 ==============================================================================
 mochi.signal                                                    *mochi.signal*
 
     lua/mochi/reactive.lua
+
+A signal: called with nothing it reads the value, and with a value, or a function of the one before, it writes it. For declaring one, as in `local name = m.signal(nil) ---@type mochi.signal<string?>`.
 
 >lua
     mochi.signal = fun(value?: T|fun(previous: T): T): T
@@ -3565,26 +2727,18 @@ mochi.util                                                        *mochi.util*
 mochi.util.blend()                                        *mochi.util.blend()*
     function mochi.util.blend(fg: string, bg: string, alpha: number)
       -> string
-
-mochi.util.bo()                                              *mochi.util.bo()*
-    function mochi.util.bo(buf: number, bo: table|vim.bo)
-    Set buffer-local options.
+    Mixes two `#rrggbb` colors: `alpha` of `fg` over `bg`.
 
 mochi.util.color()                                        *mochi.util.color()*
     function mochi.util.color(group: string|string[], prop?: string)
-      -> string
+      -> string?
+    A color of a highlight group as `#rrggbb`, from the first of `group` that
+    has it, or nil.
 
 mochi.util.is_transparent()                      *mochi.util.is_transparent()*
     function mochi.util.is_transparent()
       -> boolean
     Check if the colorscheme is transparent.
-
-mochi.util.keycode()                                    *mochi.util.keycode()*
-    function mochi.util.keycode(str: string)
-
-mochi.util.normkey()                                    *mochi.util.normkey()*
-    function mochi.util.normkey(key: string)
-      -> string
 
 mochi.util.palette()                                    *mochi.util.palette()*
     function mochi.util.palette(opts?: mochi.palette.opts)
@@ -3638,41 +2792,20 @@ mochi.util.throttle()                                  *mochi.util.throttle()*
     asked for, with the last ask always answered: for what fires many times in a
     row, such as each step of dragging a window's edge.
 
-mochi.util.wo()                                              *mochi.util.wo()*
-    function mochi.util.wo(win: number, bo: table|vim.bo)
-
 ==============================================================================
 mochi.view                                                        *mochi.view*
 
     lua/mochi/view/init.lua
 
-mochi.view.CONTEXT                                        *mochi.view.CONTEXT*
-    string
-    Context key that holds the view of the current component.
+mochi.view.win                                                *mochi.view.win*
+    mochi.window
+    the window it draws into
 
-mochi.view.RESIZE_MS                                    *mochi.view.RESIZE_MS*
-    integer
-    When Neovim last drew the screen. It draws once its queue of events runs dry,
-    which a busy enough UI never lets happen: frames would keep coming and none
-    would show. Views then ask for the screen themselves.
-    How often a window being resized, as when dragging its edge, is laid out
-    again: at once, then at most once in this many ms, and once more at the end.
-
-mochi.view.committing                                  *mochi.view.committing*
-    boolean?
-    whether the listeners after a commit are running
-
-mochi.view.devtool                                        *mochi.view.devtool*
-    boolean?
-    a view of the devkit's own, which `find` passes over
-
-mochi.view.images                                          *mochi.view.images*
-    table<integer, mochi.view.image>
-    by the id of their element
-
-mochi.view.owner                                            *mochi.view.owner*
-    (mochi.reactive.owner)?
-    what the last `render` mounted
+Mochi.view()                                                    *Mochi.view()*
+    Mochi.view(win: mochi.window, opts?: mochi.view.opts)
+      -> mochi.view
+    A view that draws into `win`: `Mochi.view(win, opts)`. It shows nothing
+    until `render`.
 
 mochi.view:after_commit()                          *mochi.view:after_commit()*
     mochi.view:after_commit(listener: function)
@@ -3684,19 +2817,10 @@ mochi.view:click()                                        *mochi.view:click()*
     Presses what is under the mouse, which `mouse` from `getmousepos()` points at,
     if it takes this kind of click.
 
->lua
-    kind:
-       | "single"
-       | "double"
-<
-
 mochi.view:columns()                                    *mochi.view:columns()*
     mochi.view:columns()
       -> integer
     Width of the window. Reading it tracks resizes.
-
-mochi.view.commit_job()                              *mochi.view.commit_job()*
-    function mochi.view.commit_job()
 
 mochi.view:destroy()                                    *mochi.view:destroy()*
     mochi.view:destroy()
@@ -3726,9 +2850,6 @@ mochi.view:hold_cursor()                            *mochi.view:hold_cursor()*
     onto what passes by, and nothing is hovered. `at` is where it waits, its
     `{ row, col }` as `nvim_win_get_cursor` gives it, where it is by default.
     Returns a function that lets it go, which snaps it to the nearest node.
-
-mochi.view:new()                                            *mochi.view:new()*
-    mochi.view:new(win: mochi.window, opts?: mochi.view.opts)
 
 mochi.view:node_at_cursor()                      *mochi.view:node_at_cursor()*
     mochi.view:node_at_cursor()
@@ -3770,6 +2891,8 @@ mochi.view:snap_cursor()                            *mochi.view:snap_cursor()*
 
 mochi.view:unmount()                                    *mochi.view:unmount()*
     mochi.view:unmount()
+    Takes down what `render` mounted, and leaves the view empty and ready for
+    the next `render`.
 
 mochi.view:width()                                        *mochi.view:width()*
     mochi.view:width()
@@ -3791,7 +2914,7 @@ mochi.view.border_preset.outside_background
     drawn in the background outside the box, as a half border is
 
 mochi.view.border_preset.sides                *mochi.view.border_preset.sides*
-    ("bottom"|"left"|"right"|"top")[]?
+    (("top"|"right"|"bottom"|"left")[])?
     the sides it draws unless told, all by default
 
 ==============================================================================
@@ -3810,257 +2933,12 @@ mochi.view.code                                              *mochi.view.code*
     lua/mochi/view/components.lua
 
 mochi.view.code.[integer]                          *mochi.view.code.[integer]*
-    string|fun():string
+    string|fun(): string
     the code
-
-mochi.view.code.align                                  *mochi.view.code.align*
-    (fun():mochi.align|mochi.align)?
-
-mochi.view.code.align_content                  *mochi.view.code.align_content*
-    (fun():(mochi.justify)?|mochi.justify)?
-    where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
-
-mochi.view.code.align_self                        *mochi.view.code.align_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
-
-mochi.view.code.auto_flow                          *mochi.view.code.auto_flow*
-    ("column"|"row"|fun():"column"|"row")?
-
-mochi.view.code.basis                                  *mochi.view.code.basis*
-    (fun():mochi.length|mochi.length)?
-
-mochi.view.code.border                                *mochi.view.code.border*
-    (fun():mochi.border|false|mochi.border|false)?
-    drawn inside the box, around the padding
-
-mochi.view.code.border_sides                    *mochi.view.code.border_sides*
-    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
-    the sides to draw, all by default
-
-mochi.view.code.border_style                    *mochi.view.code.border_style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    highlight of the border
-
-mochi.view.code.bottom                                *mochi.view.code.bottom*
-    (integer|fun():integer)?
-
-mochi.view.code.children                            *mochi.view.code.children*
-    (mochi.factory.element.children)?
-    What an element shows: text, a number, an element, a list of them, or a
-    function giving any of those, read again whenever a signal it reads changes.
-    Elements and lists are a plain `table` here, so that completion inside the
-    props of an element offers only props.
-
-mochi.view.code.click                                  *mochi.view.code.click*
-    ("double"|"single"|false)?
-    which click of the mouse presses it, single by default
-
-mochi.view.code.column                                *mochi.view.code.column*
-    (integer|fun():integer)?
-    grid column to start in
-
-mochi.view.code.column_gap                        *mochi.view.code.column_gap*
-    (integer|fun():integer)?
-
-mochi.view.code.column_span                      *mochi.view.code.column_span*
-    (integer|fun():integer)?
-
-mochi.view.code.columns                              *mochi.view.code.columns*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
-    grid columns, or how many equal ones
-
-mochi.view.code.direction                          *mochi.view.code.direction*
-    ("column"|"row"|fun():"column"|"row")?
-    Flex and grid
-
-mochi.view.code.display                              *mochi.view.code.display*
-    ("block"|"flex"|"grid"|"inline")?
-    overrides the tag's layout mode when the element mounts
-
-mochi.view.code.gap                                      *mochi.view.code.gap*
-    (integer|fun():integer|integer[]|integer[])?
-    between children, or `{ rows, columns }`
-
-mochi.view.code.grow                                    *mochi.view.code.grow*
-    (number|fun():number)?
-
-mochi.view.code.height                                *mochi.view.code.height*
-    (fun():mochi.length|mochi.length)?
-    as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
-
-mochi.view.code.inert                                  *mochi.view.code.inert*
-    (boolean|fun():boolean)?
-    the element and all in it take no cursor: no snapping onto them, no hover, no press
-
-mochi.view.code.inset                                  *mochi.view.code.inset*
-    (fun():mochi.edges|mochi.edges)?
-    shorthand for `top`, `right`, `bottom` and `left`
-
-mochi.view.code.interactive                      *mochi.view.code.interactive*
-    (boolean|fun():boolean)?
-    a place the cursor can land, without `on_press`
-
-mochi.view.code.justify                              *mochi.view.code.justify*
-    (fun():(mochi.justify)?|mochi.justify)?
-    where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
-
-mochi.view.code.justify_items                  *mochi.view.code.justify_items*
-    (fun():mochi.align|mochi.align)?
-
-mochi.view.code.justify_self                    *mochi.view.code.justify_self*
-    ("auto"|fun():"auto"|mochi.align|mochi.align)?
 
 mochi.view.code.lang                                    *mochi.view.code.lang*
     string?
     tree-sitter language or filetype to color the code as, none for plain `code`
-
-mochi.view.code.leaving                              *mochi.view.code.leaving*
-    (table|fun(box: mochi.transition.box):table)?
-    the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
-
-mochi.view.code.left                                    *mochi.view.code.left*
-    (integer|fun():integer)?
-
-mochi.view.code.margin                                *mochi.view.code.margin*
-    (fun():mochi.edges|mochi.edges)?
-    vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
-
-mochi.view.code.margin_bottom                  *mochi.view.code.margin_bottom*
-    (integer|fun():integer)?
-
-mochi.view.code.margin_left                      *mochi.view.code.margin_left*
-    (integer|fun():integer)?
-
-mochi.view.code.margin_right                    *mochi.view.code.margin_right*
-    (integer|fun():integer)?
-
-mochi.view.code.margin_top                        *mochi.view.code.margin_top*
-    (integer|fun():integer)?
-
-mochi.view.code.max_height                        *mochi.view.code.max_height*
-    (fun():mochi.length|mochi.length)?
-
-mochi.view.code.max_width                          *mochi.view.code.max_width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.view.code.min_height                        *mochi.view.code.min_height*
-    (fun():mochi.length|mochi.length)?
-
-mochi.view.code.min_width                          *mochi.view.code.min_width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.view.code.on_hover                            *mochi.view.code.on_hover*
-    fun(hovered: boolean)?
-    called as the cursor comes onto the element and leaves it
-
-mochi.view.code.on_press                            *mochi.view.code.on_press*
-    fun()?
-    called on <CR>, or on a click, which makes the element a place the cursor can land
-
-mochi.view.code.on_transition_end          *mochi.view.code.on_transition_end*
-    fun(prop: string)?
-    called when a prop that moves gets there
-
-mochi.view.code.order                                  *mochi.view.code.order*
-    (integer|fun():integer)?
-
-mochi.view.code.overflow                            *mochi.view.code.overflow*
-    (fun():mochi.overflow|mochi.overflow)?
-    sets `overflow_x` and `overflow_y`, as in CSS
-
-mochi.view.code.overflow_x                        *mochi.view.code.overflow_x*
-    (fun():mochi.overflow|mochi.overflow)?
-    cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
-
-mochi.view.code.overflow_y                        *mochi.view.code.overflow_y*
-    (fun():mochi.overflow|mochi.overflow)?
-    cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
-
-mochi.view.code.overlay                              *mochi.view.code.overlay*
-    boolean?
-    with `fixed`, float over the content rather than pushing it down
-
-mochi.view.code.padding                              *mochi.view.code.padding*
-    (fun():mochi.edges|mochi.edges)?
-
-mochi.view.code.padding_bottom                *mochi.view.code.padding_bottom*
-    (integer|fun():integer)?
-
-mochi.view.code.padding_left                    *mochi.view.code.padding_left*
-    (integer|fun():integer)?
-
-mochi.view.code.padding_right                  *mochi.view.code.padding_right*
-    (integer|fun():integer)?
-
-mochi.view.code.padding_top                      *mochi.view.code.padding_top*
-    (integer|fun():integer)?
-
-mochi.view.code.position                            *mochi.view.code.position*
-    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
-    `fixed` pins the element above the view, in a float of its own
-
-mochi.view.code.reverse                              *mochi.view.code.reverse*
-    (boolean|fun():boolean)?
-
-mochi.view.code.right                                  *mochi.view.code.right*
-    (integer|fun():integer)?
-
-mochi.view.code.row                                      *mochi.view.code.row*
-    (integer|fun():integer)?
-    grid row to start in
-
-mochi.view.code.row_gap                              *mochi.view.code.row_gap*
-    (integer|fun():integer)?
-
-mochi.view.code.row_span                            *mochi.view.code.row_span*
-    (integer|fun():integer)?
-
-mochi.view.code.rows                                    *mochi.view.code.rows*
-    (integer|fun():integer|mochi.track[]|mochi.track[])?
-    grid rows, or how many equal ones
-
-mochi.view.code.shrink                                *mochi.view.code.shrink*
-    (number|fun():number)?
-
-mochi.view.code.snap                                    *mochi.view.code.snap*
-    (boolean|fun():boolean)?
-    with `false`, a view with `snap = "text"` moves the cursor
-
-mochi.view.code.spacing                              *mochi.view.code.spacing*
-    (integer|fun():integer)?
-    the least gap between children
-
-mochi.view.code.starting                            *mochi.view.code.starting*
-    (table|fun(space: mochi.transition.box):table)?
-    the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
-
-mochi.view.code.style                                  *mochi.view.code.style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    highlight group, or attributes of one, or a function giving either
-
-mochi.view.code.text_overflow                  *mochi.view.code.text_overflow*
-    (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
-    as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
-
-mochi.view.code.top                                      *mochi.view.code.top*
-    (integer|fun():integer)?
-
-mochi.view.code.transition                        *mochi.view.code.transition*
-    (mochi.transition)?
-    how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
-
-mochi.view.code.white_space                      *mochi.view.code.white_space*
-    ("normal"|"nowrap"|fun():"normal"|"nowrap")?
-    whether text wraps, inherited
-
-mochi.view.code.width                                  *mochi.view.code.width*
-    (fun():mochi.length|mochi.length)?
-
-mochi.view.code.wrap                                    *mochi.view.code.wrap*
-    (boolean|fun():boolean)?
-
-mochi.view.code.z                                          *mochi.view.code.z*
-    (integer|fun():integer)?
 
 ==============================================================================
 mochi.view.commands                                      *mochi.view.commands*
@@ -4087,10 +2965,6 @@ mochi.view.commands:resize()                    *mochi.view.commands:resize()*
 
 mochi.view.commands:set_border()            *mochi.view.commands:set_border()*
     mochi.view.commands:set_border(id: any, preset?: string|mochi.view.border_preset|false, sides?: string[], hl_id: integer)
->lua
-    preset:
-       | false
-<
 
 mochi.view.commands:set_canvas()            *mochi.view.commands:set_canvas()*
     mochi.view.commands:set_canvas(id: any, width: any, height: any, count: any, runs: { count: integer[], ranges: string[], starts: integer[], texts: string[], widths: integer[], cells: string[] })
@@ -4108,12 +2982,6 @@ mochi.view.commands:set_text()                *mochi.view.commands:set_text()*
 mochi.view.commands:set_tracks()            *mochi.view.commands:set_tracks()*
     mochi.view.commands:set_tracks(id: any, axis: "columns"|"rows", tracks?: integer|(string|integer)[])
     A number makes that many equal tracks.
-
->lua
-    axis:
-       | "columns"
-       | "rows"
-<
 
 ==============================================================================
 mochi.view.components                                  *mochi.view.components*
@@ -4184,7 +3052,7 @@ mochi.view.fixed:hide()                              *mochi.view.fixed:hide()*
     mochi.view.fixed:hide()
 
 mochi.view.fixed:new()                                *mochi.view.fixed:new()*
-    mochi.view.fixed:new(parent: mochi.view, spacer?: integer, content: any, style?: fun():(mochi.factory.element.style)?|mochi.factory.element.style|false)
+    mochi.view.fixed:new(parent: mochi.view, spacer?: integer, content: any, style?: mochi.factory.element.style|false)
 >lua
     --  Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
     --  names `color` and `background` for `fg` and `bg`.
@@ -4548,17 +3416,16 @@ mochi.view.loader.interval                        *mochi.view.loader.interval*
     ms per frame
 
 mochi.view.loader.name                                *mochi.view.loader.name*
-    (mochi.view.loader_name)?
-    one of `loaders`, a random one by default
+    mochi.view.loader_name?
+    which loader, a random one by default
 
 mochi.view.loader.pick                                *mochi.view.loader.pick*
-    (mochi.view.loader_pick)?
+    mochi.view.loader_pick?
     which loaders the random one is drawn from
 
 mochi.view.loader.style                              *mochi.view.loader.style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
-    Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
-    names `color` and `background` for `fg` and `bg`.
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
+    color of the mark
 
 ==============================================================================
 mochi.view.loader_def                                  *mochi.view.loader_def*
@@ -4580,6 +3447,8 @@ mochi.view.loader_def.nerd_font              *mochi.view.loader_def.nerd_font*
 mochi.view.loader_name                                *mochi.view.loader_name*
 
     lua/mochi/view/components.lua
+
+The loaders `m.loader` can draw.
 
 >lua
     mochi.view.loader_name = | "bloom"
@@ -4701,7 +3570,7 @@ mochi.view.motion.prop.moving                  *mochi.view.motion.prop.moving*
     whether `value` drives what is sent
 
 mochi.view.motion.prop.pending                *mochi.view.motion.prop.pending*
-    any
+    any?
     a keyword waiting for the content to be measured
 
 mochi.view.motion.prop.scope                    *mochi.view.motion.prop.scope*
@@ -4787,15 +3656,15 @@ mochi.view.opts                                              *mochi.view.opts*
 
 mochi.view.opts.hide_cursor                      *mochi.view.opts.hide_cursor*
     boolean?
-    hide the cursor in normal mode while in this window,
+    hide the cursor in normal mode while in this window, for views that show where it is by themselves
 
 mochi.view.opts.press_key                          *mochi.view.opts.press_key*
     (string|string[]|false)?
-    the keys that press what is under the
+    the keys that press what is under the cursor, as a click does: `<CR>` unless set. Over anything without `on_press` they do what they always do. `false` binds none.
 
 mochi.view.opts.snap                                    *mochi.view.opts.snap*
     (boolean|"text")?
-    keep the cursor on interactive nodes, like a menu,
+    keep the cursor on interactive nodes, like a menu, or with `"text"` on those and on text, like a document. Text under an element with `snap = false` is passed over. Up and down keep to the column, and sideways crosses to the box beside it, such as the next card of a grid; a cursor on no node moves onto the nearest one in sight after every frame.
 
 ==============================================================================
 mochi.view.presence                                      *mochi.view.presence*
@@ -4821,19 +3690,20 @@ mochi.view.progress                                      *mochi.view.progress*
     lua/mochi/view/components.lua
 
 mochi.view.progress.style                          *mochi.view.progress.style*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
     color of the bar
 
 mochi.view.progress.track                          *mochi.view.progress.track*
-    (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
+    (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
     background behind it
 
 mochi.view.progress.value                          *mochi.view.progress.value*
-    number|fun():number
+    number|fun(): number
     from 0 to 1
 
 mochi.view.progress.width                          *mochi.view.progress.width*
-    integer|fun():integer
+    integer|fun(): integer
+    cells
 
 ==============================================================================
 mochi.view.protocol                                      *mochi.view.protocol*
@@ -4913,49 +3783,79 @@ mochi.window                                                    *mochi.window*
 
     lua/mochi/window/init.lua
 
+mochi.window.buf                                            *mochi.window.buf*
+    number?
+    the buffer it shows, while there is one
+
+mochi.window.id                                              *mochi.window.id*
+    number
+    unique to this window object, kept while it closes and opens again
+
+mochi.window.opts                                          *mochi.window.opts*
+    mochi.window.config
+    what it was made with
+
+mochi.window.win                                            *mochi.window.win*
+    number?
+    the Neovim window, while it is open
+
+Mochi.window()                                                *Mochi.window()*
+    Mochi.window(opts?: table|mochi.window.config)
+      -> mochi.window
+    A window: `Mochi.window(opts)`. A float in the middle of the editor unless
+    `position` says otherwise, shown at once unless `show = false`, with a
+    scratch buffer of its own unless given `buf` or `file`.
+
 mochi.window:buf_valid()                            *mochi.window:buf_valid()*
     mochi.window:buf_valid()
-      -> unknown
+      -> boolean
+    Whether its buffer still exists.
 
 mochi.window:close()                                    *mochi.window:close()*
-    mochi.window:close(opts?: { buf: boolean })
+    mochi.window:close(opts?: { buf?: boolean })
+    Closes the window, and wipes its scratch buffer unless `buf = false`.
+    `show` opens it again.
 
 mochi.window:destroy()                                *mochi.window:destroy()*
     mochi.window:destroy()
-
-mochi.window:dim()                                        *mochi.window:dim()*
-    mochi.window:dim(parent?: mochi.window.Dim)
-      -> mochi.window.Dim
+    Closes it for good: its keys and events go with it.
 
 mochi.window:focus()                                    *mochi.window:focus()*
     mochi.window:focus()
+    Makes it the current window.
 
 mochi.window:hide()                                      *mochi.window:hide()*
     mochi.window:hide()
       -> mochi.window
+    Closes the window and keeps its buffer, for `show` to bring back as it was.
 
 mochi.window:is_floating()                        *mochi.window:is_floating()*
     mochi.window:is_floating()
       -> boolean
+    Whether it is open as a float.
 
 mochi.window:line()                                      *mochi.window:line()*
-    mochi.window:line(line: any)
+    mochi.window:line(line: integer)
       -> string
+    Line `line` of the buffer, from 1, or `""`.
 
 mochi.window:lines()                                    *mochi.window:lines()*
     mochi.window:lines(from?: number, to?: number)
-      -> table
+      -> string[]
+    Lines of the buffer, all of them by default.
 
 mochi.window:map()                                        *mochi.window:map()*
     mochi.window:map(mode: string|string[], lhs: string, rhs: string|fun(self: mochi.window):string?|string[], opts?: vim.api.keyset.keymap)
       -> function
-
-mochi.window:new()                                        *mochi.window:new()*
-    mochi.window:new(opts?: table|mochi.window.config)
+    Maps a key in the window's buffer, kept when the buffer changes. `rhs` can
+    be the name of one of `opts.actions`.
 
 mochi.window:on()                                          *mochi.window:on()*
     mochi.window:on(event: string|string[], cb: fun(self: mochi.window, ev: vim.api.keyset.create_autocmd.callback_args):boolean?, opts?: mochi.window.Event)
       -> unsubscribe: function
+    Calls `cb` on an autocommand event, for the buffer with `opts.buf` or the
+    window with `opts.win`, as long as the window lives; set again each time it
+    opens. Returns a function that removes it.
 
 mochi.window:on_show()                                *mochi.window:on_show()*
     mochi.window:on_show(listener: fun(self: mochi.window))
@@ -4964,25 +3864,27 @@ mochi.window:on_show()                                *mochi.window:on_show()*
 
 mochi.window:redraw()                                  *mochi.window:redraw()*
     mochi.window:redraw()
-
-mochi.window:scratch()                                *mochi.window:scratch()*
-    mochi.window:scratch()
+    Draws the window now, rather than when Neovim next gets round to it.
 
 mochi.window:show()                                      *mochi.window:show()*
     mochi.window:show()
       -> mochi.window
+    Opens the window, or applies `opts` again when it is open.
 
 mochi.window:size()                                      *mochi.window:size()*
     mochi.window:size()
       -> { height: number, width: number }
+    Its size in cells, the border included.
 
 mochi.window:text()                                      *mochi.window:text()*
     mochi.window:text(from?: number, to?: number)
       -> string
+    The same lines as `lines`, joined by "\n".
 
 mochi.window:toggle()                                  *mochi.window:toggle()*
     mochi.window:toggle()
       -> mochi.window
+    Hides it when it shows, and shows it when it does not.
 
 mochi.window:undim()                                    *mochi.window:undim()*
     mochi.window:undim()
@@ -4990,18 +3892,23 @@ mochi.window:undim()                                    *mochi.window:undim()*
     another popup still over them, whichever order the popups close in.
 
 mochi.window:unmap()                                    *mochi.window:unmap()*
-    mochi.window:unmap(mode: any, lhs: any, opts: any)
+    mochi.window:unmap(mode: string, lhs: string, opts?: vim.keymap.del.Opts)
+    Removes a key set with `map`.
 
 mochi.window:update()                                  *mochi.window:update()*
     mochi.window:update()
+    Applies `opts` again, after changing them: buffer and window options, and
+    for a float its size and place.
 
 mochi.window:valid()                                    *mochi.window:valid()*
     mochi.window:valid()
       -> boolean
+    Whether it is open and shows its own buffer.
 
 mochi.window:win_valid()                            *mochi.window:win_valid()*
     mochi.window:win_valid()
-      -> unknown
+      -> boolean
+    Whether its window is open.
 
 ==============================================================================
 mochi.window.Action                                      *mochi.window.Action*
@@ -5010,14 +3917,18 @@ mochi.window.Action                                      *mochi.window.Action*
 
 mochi.window.Action.action                        *mochi.window.Action.action*
     mochi.window.Action.fn
+    what it does
 
 mochi.window.Action.desc                            *mochi.window.Action.desc*
     string?
+    description of the keys mapped to it
 
 ==============================================================================
 mochi.window.Action.fn                                *mochi.window.Action.fn*
 
     lua/mochi/window/init.lua
+
+Runs for a key mapped to the action. Returning something stops the actions mapped after it; a string is what the key does then.
 
 >lua
     mochi.window.Action.fn = fun(self: mochi.window):(boolean|string?)
@@ -5027,6 +3938,8 @@ mochi.window.Action.fn                                *mochi.window.Action.fn*
 mochi.window.Action.spec                            *mochi.window.Action.spec*
 
     lua/mochi/window/init.lua
+
+An action, or its function alone.
 
 >lua
     mochi.window.Action.spec = mochi.window.Action|mochi.window.Action.fn
@@ -5039,16 +3952,18 @@ mochi.window.Backdrop                                  *mochi.window.Backdrop*
 
 mochi.window.Backdrop.bg                            *mochi.window.Backdrop.bg*
     string?
+    color, black by default
 
 mochi.window.Backdrop.blend                      *mochi.window.Backdrop.blend*
     number?
+    how see-through from 0 to 100, 60 by default
 
 mochi.window.Backdrop.transparent          *mochi.window.Backdrop.transparent*
     boolean?
     defaults to true
 
 mochi.window.Backdrop.win                          *mochi.window.Backdrop.win*
-    (mochi.window.config)?
+    mochi.window.config?
     overrides the backdrop window config
 
 ==============================================================================
@@ -5058,129 +3973,131 @@ mochi.window.config                                      *mochi.window.config*
 
 mochi.window.config.actions                      *mochi.window.config.actions*
     table<string, mochi.window.Action.spec>?
-    Actions that can be used in key mappings
+    named actions, for `keys` to name
 
 mochi.window.config.b                                  *mochi.window.config.b*
     table<string, any>?
-    buffer local variables
+    buffer variables, as `vim.b`
 
 mochi.window.config.backdrop                    *mochi.window.config.backdrop*
-    (number|mochi.window.Backdrop|false)?
-    Opacity of the backdrop (default: 60)
+    (number|false|mochi.window.Backdrop)?
+    a dark layer under a float: how see-through from 0 to 100, 60 by default, or its options
 
 mochi.window.config.bo                                *mochi.window.config.bo*
-    (vim.bo)?
-    buffer options
+    (vim.bo|{})?
+    buffer options, as `vim.bo`
 
 mochi.window.config.border                        *mochi.window.config.border*
-    ("bottom"|"double"|"hpad"|"left"|"none"|"right"|"rounded"|"shadow"|"single"|"solid"|"top"|"vpad"|string[]|false)?
+    ("none"|"top"|"right"|"bottom"|"left"|"hpad"|"vpad"|"rounded"|"single"|"double"|"solid"|"shadow"|string[]|false)?
+    as Neovim takes it, or one side alone; `hpad` and `vpad` are a blank column on each side or a blank row above and below
 
 mochi.window.config.buf                              *mochi.window.config.buf*
     number?
-    If set, use this buffer instead of creating a new one
+    a buffer to show, instead of a scratch buffer of its own
 
 mochi.window.config.col                              *mochi.window.config.col*
-    (number|fun(self: mochi.window):number)?
-    Column of the window. Use <1 for relative column. (default: center)
+    (number|fun(self:mochi.window):number)?
+    column of a float: cells from the left, a fraction of the editor below 1, or cells from the right when negative; centered by default
 
 mochi.window.config.dim                              *mochi.window.config.dim*
     (boolean|number)?
-    Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
+    dims everything under the window, floats included: `true`, or how dark from 0 to 1; over `backdrop`
 
 mochi.window.config.enter                          *mochi.window.config.enter*
     boolean?
-    Enter the window after opening (default: false)
+    make it the current window when it opens, true by default
 
 mochi.window.config.file                            *mochi.window.config.file*
     string?
-    If set, use this file instead of creating a new buffer
+    a file to show, instead of a scratch buffer of its own
 
 mochi.window.config.fixbuf                        *mochi.window.config.fixbuf*
     boolean?
-    don't allow other buffers to be opened in this window
+    keep other buffers out of it, true by default
 
 mochi.window.config.ft                                *mochi.window.config.ft*
     string?
-    filetype to use for treesitter/syntax highlighting. Won't override existing filetype
+    filetype to highlight the text as, for a buffer that has none
 
 mochi.window.config.height                        *mochi.window.config.height*
-    (number|fun(self: mochi.window):number)?
-    Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
+    (number|fun(self:mochi.window):number)?
+    rows, a fraction of the editor below 1, or 0 for all of it: 0.9 for a float by default, 0.4 for a split
 
 mochi.window.config.keys                            *mochi.window.config.keys*
-    table<string, string|fun(self: mochi.window)|mochi.window.Keys|false>?
-    Key mappings
+    (table<string, false|string|fun(self: mochi.window)|mochi.window.Keys>)?
+    keys of its buffer, by key; `q` closes it unless set to `false`
 
 mochi.window.config.max_height                *mochi.window.config.max_height*
     number?
-    Maximum height of the window
+    the most rows it takes
 
 mochi.window.config.max_width                  *mochi.window.config.max_width*
     number?
-    Maximum width of the window
+    the most columns it takes
 
 mochi.window.config.min_height                *mochi.window.config.min_height*
     number?
-    Minimum height of the window
+    the fewest rows it takes
 
 mochi.window.config.min_width                  *mochi.window.config.min_width*
     number?
-    Minimum width of the window
+    the fewest columns it takes
 
 mochi.window.config.minimal                      *mochi.window.config.minimal*
     boolean?
-    Disable a bunch of options to make the window minimal (default: true)
+    no number column, sign column, cursorline, folds, wrap or `~` lines; true by default
 
 mochi.window.config.on_buf                        *mochi.window.config.on_buf*
     fun(self: mochi.window)?
-    Callback after opening the buffer
+    called each time it opens, once its buffer is set up and before the window
 
 mochi.window.config.on_close                    *mochi.window.config.on_close*
     fun(self: mochi.window)?
-    Callback after closing the window
+    called once it has closed
 
 mochi.window.config.on_win                        *mochi.window.config.on_win*
     fun(self: mochi.window)?
-    Callback after opening the window
+    called each time it opens
 
 mochi.window.config.position                    *mochi.window.config.position*
-    ("bottom"|"current"|"float"|"left"|"right"|"top")?
+    ("float"|"bottom"|"top"|"left"|"right"|"current")?
+    a float, a split along that side, or the current window; "float" by default
 
 mochi.window.config.resize                        *mochi.window.config.resize*
     boolean?
-    Automatically resize the window when the editor is resized
+    size it again when the editor changes size, true by default
 
 mochi.window.config.row                              *mochi.window.config.row*
-    (number|fun(self: mochi.window):number)?
-    Row of the window. Use <1 for relative row. (default: center)
+    (number|fun(self:mochi.window):number)?
+    row of a float: cells from the top, a fraction of the editor below 1, or cells from the bottom when negative; centered by default
 
 mochi.window.config.scratch_ft                *mochi.window.config.scratch_ft*
     string?
-    filetype to use for scratch buffers
+    filetype of its scratch buffer
 
 mochi.window.config.show                            *mochi.window.config.show*
     boolean?
-    Show the window immediately (default: true)
+    open at once, true by default; `show()` opens it later
 
 mochi.window.config.style                          *mochi.window.config.style*
     string?
-    merges with config from `mochi.window.styles[style]`
+    a preset of options to start from, as `"minimal"`; these options go over it
 
 mochi.window.config.text                            *mochi.window.config.text*
-    (string|fun():string|string[]|string[])?
-    Initial lines to set in the buffer
+    (string|string[]|fun():(string[]|string))?
+    lines its buffer starts with
 
 mochi.window.config.w                                  *mochi.window.config.w*
     table<string, any>?
-    window local variables
+    window variables, as `vim.w`
 
 mochi.window.config.width                          *mochi.window.config.width*
-    (number|fun(self: mochi.window):number)?
-    Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
+    (number|fun(self:mochi.window):number)?
+    columns, a fraction of the editor below 1, or 0 for all of it: 0.9 for a float by default, 0.4 for a split
 
 mochi.window.config.wo                                *mochi.window.config.wo*
-    (vim.wo)?
-    window options
+    (vim.wo|{})?
+    window options, as `vim.wo`
 
 ==============================================================================
 mochi.window.Dim                                            *mochi.window.Dim*
@@ -5214,12 +4131,15 @@ mochi.window.Event                                        *mochi.window.Event*
 
 mochi.window.Event.buf                                *mochi.window.Event.buf*
     true?
+    only for the window's buffer
 
 mochi.window.Event.callback                      *mochi.window.Event.callback*
-    fun(self: mochi.window, ev: vim.api.keyset.create_autocmd.callback_args):boolean??
+    (fun(self: mochi.window, ev:vim.api.keyset.create_autocmd.callback_args):boolean?)?
+    return true to remove it
 
 mochi.window.Event.win                                *mochi.window.Event.win*
     true?
+    only for the window
 
 ==============================================================================
 mochi.window.Keys                                          *mochi.window.Keys*
@@ -5228,11 +4148,14 @@ mochi.window.Keys                                          *mochi.window.Keys*
 
 mochi.window.Keys.[1]                                  *mochi.window.Keys.[1]*
     string?
+    the key
 
 mochi.window.Keys.[2]                                  *mochi.window.Keys.[2]*
-    (string|fun(self: mochi.window):string?|string[])?
+    (string|string[]|fun(self: mochi.window): string?)?
+    what it does: keys, the name of an action, or a function
 
 mochi.window.Keys.mode                                *mochi.window.Keys.mode*
     (string|string[])?
+    modes, normal by default
 
  vim:tw=78:ts=8:noet:ft=help:norl:

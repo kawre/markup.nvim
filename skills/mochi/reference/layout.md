@@ -8,13 +8,31 @@
 
 Source: `lua/mochi/layout.lua`
 
+Fields:
+
+- `closed`: `boolean?` - whether it has closed
+- `opts`: `mochi.layout.config` - what it was made with
+- `root`: `mochi.window` - the window of the outermost box, its border and title
+- `wins`: `table<string, mochi.window|{enabled?:boolean, layout?:boolean}>` - the windows it lays out, by name
+
+### Mochi.layout()
+
+```lua
+Mochi.layout(opts: mochi.layout.config)
+  -> mochi.layout
+```
+
+Windows laid out in boxes: `Mochi.layout(opts)`. Each `win` in `layout`
+names one of `wins`.
+
 ### mochi.layout:close()
 
 ```lua
 mochi.layout:close(opts?: { wins?: boolean })
 ```
 
-Close the layout
+Closes the layout and the windows of its boxes, and its own windows
+unless `wins = false`, which go back to their own options.
 
 ### mochi.layout:each()
 
@@ -22,11 +40,16 @@ Close the layout
 mochi.layout:each(cb: fun(widget: mochi.layout.widget, parent?: mochi.layout.box), opts?: { wins?: boolean, boxes?: boolean, box?: mochi.layout.box })
 ```
 
+Calls `cb` for every window and box in `layout`, or in `opts.box`, with
+the box around it. `wins = false` or `boxes = false` leaves those out.
+
 ### mochi.layout:hide()
 
 ```lua
 mochi.layout:hide()
 ```
+
+Hides its windows without closing them, for `show` to bring back.
 
 ### mochi.layout:is_enabled()
 
@@ -35,22 +58,16 @@ mochi.layout:is_enabled(w: string)
   -> boolean
 ```
 
-Check if the window has been used in the layout
+Whether the window by that name has a place in the layout now.
 
 ### mochi.layout:is_hidden()
 
 ```lua
 mochi.layout:is_hidden(win: string)
-  -> unknown
+  -> boolean
 ```
 
-Check if a window is hidden
-
-### mochi.layout:new()
-
-```lua
-mochi.layout:new(opts: mochi.layout.config)
-```
+Whether the window by that name is left out of the layout: see `toggle`.
 
 ### mochi.layout:show()
 
@@ -58,7 +75,8 @@ mochi.layout:new(opts: mochi.layout.config)
 mochi.layout:show()
 ```
 
-Show the layout
+Opens the layout, or brings it back after `hide`, laid out for the
+editor as it is now.
 
 ### mochi.layout:toggle()
 
@@ -66,7 +84,8 @@ Show the layout
 mochi.layout:toggle(win: string, enable?: boolean, on_update?: fun(enabled: boolean))
 ```
 
-Toggle a window
+Takes the window by that name out of the layout, or puts it back, and lays
+the rest out again. `enable` says which, the other of what it is by default.
 
 ### mochi.layout:valid()
 
@@ -75,51 +94,21 @@ mochi.layout:valid()
   -> boolean
 ```
 
-Check if layout is valid (visible)
+Whether it is open.
 
 ## mochi.layout.box
 
 Source: `lua/mochi/layout.lua`
 
+Windows and boxes side by side or one above the other, in a window of its
+own when it has a border or a title.
+
+Also takes every field of `mochi.layout.window`.
+
 Fields:
 
-- `[number]`: `mochi.layout.box|mochi.layout.window` - children
-- `actions`: `table<string, mochi.window.Action.spec>?` - Actions that can be used in key mappings
-- `b`: `table<string, any>?` - buffer local variables
-- `backdrop`: `(number|mochi.window.Backdrop|false)?` - Opacity of the backdrop (default: 60)
-- `bo`: `(vim.bo)?` - buffer options
-- `border`: `("bottom"|"double"|"hpad"|"left"|"none"|"right"|"rounded"|"shadow"|"single"|"solid"|"top"|"vpad"|string[]|false)?`
-- `box`: `"horizontal"|"vertical"`
-- `buf`: `number?` - If set, use this buffer instead of creating a new one
-- `col`: `(number|fun(self: mochi.window):number)?` - Column of the window. Use <1 for relative column. (default: center)
-- `depth`: `number?`
-- `dim`: `(boolean|number)?` - Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
-- `enter`: `boolean?` - Enter the window after opening (default: false)
-- `file`: `string?` - If set, use this file instead of creating a new buffer
-- `fixbuf`: `boolean?` - don't allow other buffers to be opened in this window
-- `ft`: `string?` - filetype to use for treesitter/syntax highlighting. Won't override existing filetype
-- `height`: `(number|fun(self: mochi.window):number)?` - Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
-- `id`: `number?`
-- `keys`: `table<string, string|fun(self: mochi.window)|mochi.window.Keys|false>?` - Key mappings
-- `max_height`: `number?` - Maximum height of the window
-- `max_width`: `number?` - Maximum width of the window
-- `min_height`: `number?` - Minimum height of the window
-- `min_width`: `number?` - Minimum width of the window
-- `minimal`: `boolean?` - Disable a bunch of options to make the window minimal (default: true)
-- `on_buf`: `fun(self: mochi.window)?` - Callback after opening the buffer
-- `on_close`: `fun(self: mochi.window)?` - Callback after closing the window
-- `on_win`: `fun(self: mochi.window)?` - Callback after opening the window
-- `position`: `("bottom"|"current"|"float"|"left"|"right"|"top")?`
-- `resize`: `boolean?` - Automatically resize the window when the editor is resized
-- `row`: `(number|fun(self: mochi.window):number)?` - Row of the window. Use <1 for relative row. (default: center)
-- `scratch_ft`: `string?` - filetype to use for scratch buffers
-- `show`: `boolean?` - Show the window immediately (default: true)
-- `style`: `string?` - merges with config from `mochi.window.styles[style]`
-- `text`: `(string|fun():string|string[]|string[])?` - Initial lines to set in the buffer
-- `w`: `table<string, any>?` - window local variables
-- `width`: `(number|fun(self: mochi.window):number)?` - Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
-- `win`: `string` - layout window name
-- `wo`: `(vim.wo)?` - window options
+- `[number]`: `mochi.layout.window | mochi.layout.box` - children
+- `box`: `"horizontal" | "vertical"` - which way its children go
 
 ## mochi.layout.config
 
@@ -130,56 +119,26 @@ Fields:
 - `fullscreen`: `boolean?` - open in fullscreen
 - `hidden`: `string[]?` - list of windows that will be excluded from the layout (but can be toggled)
 - `layout`: `mochi.layout.box` - layout definition
-- `on_update`: `fun(layout: mochi.layout)?`
-- `on_update_pre`: `fun(layout: mochi.layout)?`
+- `on_update`: `fun(layout: mochi.layout)?` - after every time it lays the windows out
+- `on_update_pre`: `fun(layout: mochi.layout)?` - before every time it lays the windows out
 - `show`: `boolean?` - show the layout on creation (default: true)
 - `wins`: `table<string, mochi.window>` - windows to include in the layout
-
-## mochi.layout.widget
-
-Source: `lua/mochi/layout.lua`
-
-```lua
----@alias mochi.layout.widget mochi.layout.window | mochi.layout.box
-```
 
 ## mochi.layout.window
 
 Source: `lua/mochi/layout.lua`
 
+A window in a box, sized and placed by the window options it takes:
+`width` and `height` in cells or as a fraction of the box, 0 for all of it.
+
+Also takes every field of `mochi.window.config`.
+
 Fields:
 
-- `actions`: `table<string, mochi.window.Action.spec>?` - Actions that can be used in key mappings
-- `b`: `table<string, any>?` - buffer local variables
-- `backdrop`: `(number|mochi.window.Backdrop|false)?` - Opacity of the backdrop (default: 60)
-- `bo`: `(vim.bo)?` - buffer options
-- `border`: `("bottom"|"double"|"hpad"|"left"|"none"|"right"|"rounded"|"shadow"|"single"|"solid"|"top"|"vpad"|string[]|false)?`
-- `buf`: `number?` - If set, use this buffer instead of creating a new one
-- `col`: `(number|fun(self: mochi.window):number)?` - Column of the window. Use <1 for relative column. (default: center)
-- `depth`: `number?`
-- `dim`: `(boolean|number)?` - Dims everything under the window, floats included: `true`, or how dark from 0 to 1. Overrides `backdrop`.
-- `enter`: `boolean?` - Enter the window after opening (default: false)
-- `file`: `string?` - If set, use this file instead of creating a new buffer
-- `fixbuf`: `boolean?` - don't allow other buffers to be opened in this window
-- `ft`: `string?` - filetype to use for treesitter/syntax highlighting. Won't override existing filetype
-- `height`: `(number|fun(self: mochi.window):number)?` - Height of the window. Use <1 for relative height. 0 means full height. (default: 0.9)
-- `keys`: `table<string, string|fun(self: mochi.window)|mochi.window.Keys|false>?` - Key mappings
-- `max_height`: `number?` - Maximum height of the window
-- `max_width`: `number?` - Maximum width of the window
-- `min_height`: `number?` - Minimum height of the window
-- `min_width`: `number?` - Minimum width of the window
-- `minimal`: `boolean?` - Disable a bunch of options to make the window minimal (default: true)
-- `on_buf`: `fun(self: mochi.window)?` - Callback after opening the buffer
-- `on_close`: `fun(self: mochi.window)?` - Callback after closing the window
-- `on_win`: `fun(self: mochi.window)?` - Callback after opening the window
-- `position`: `("bottom"|"current"|"float"|"left"|"right"|"top")?`
-- `resize`: `boolean?` - Automatically resize the window when the editor is resized
-- `row`: `(number|fun(self: mochi.window):number)?` - Row of the window. Use <1 for relative row. (default: center)
-- `scratch_ft`: `string?` - filetype to use for scratch buffers
-- `show`: `boolean?` - Show the window immediately (default: true)
-- `style`: `string?` - merges with config from `mochi.window.styles[style]`
-- `text`: `(string|fun():string|string[]|string[])?` - Initial lines to set in the buffer
-- `w`: `table<string, any>?` - window local variables
-- `width`: `(number|fun(self: mochi.window):number)?` - Width of the window. Use <1 for relative width. 0 means full width. (default: 0.9)
 - `win`: `string` - layout window name
-- `wo`: `(vim.wo)?` - window options
+
+## Types
+
+The types named above.
+
+- `mochi.layout.widget`: `mochi.layout.window | mochi.layout.box` - a window or a box of a layout
