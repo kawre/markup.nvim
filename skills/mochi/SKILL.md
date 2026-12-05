@@ -142,9 +142,30 @@ view:render(m.block({
 -- A click or <CR> presses the button.
 ```
 
+## Design it
+
+Before you design a screen, read `design.md`: how to make a UI functional and
+striking rather than pale. It starts every UI from the `Mochi*` groups,
+a palette mixed from the colorscheme (several background shades, one accent, a
+color per state), and covers the order of importance, layout, symbols,
+visible state and motion, with a checklist to finish with. It has no code to
+copy, on purpose: design each screen for what the user asked for. Groups such as `Title` and `Comment` alone give flat text on one
+background.
+
+Look at what you built, not only at its text: `Mochi.devkit.screenshot`
+writes a PNG of the UI as Neovim draws it. Show it to the user when the first
+screen stands, and ask whether it is going the right way, unless they said not
+to ask; `design.md` says when and how.
+
 ## Start from a recipe
 
-Do not assemble a UI from props one at a time. Find the pattern in
+**All code in this skill is for reference only:** `recipes.md`,
+`example.lua`, the examples here and in the reference show how the API works.
+They are not designs. Do not let their layout, colors, symbols or words decide
+how your UI looks; that comes from `design.md` and what the user asked for.
+
+Use the recipes for how to build a piece, not for how it looks. Do not
+assemble a mechanism from props one at a time: find the pattern in
 `recipes.md` and change it: full-screen app, card with a title, list moved with
 keys, buttons focused with keys, toast, live data from a timer, pages that
 slide, a line that ends in an ellipsis, a border that lights up, a popup over a
@@ -203,7 +224,9 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
 ## Styles and layout
 
 - `style` is a highlight group name or a table such as `{ fg = "#ff0000" }`.
-  Prefer groups every colorscheme has (`Title`, `Comment`, `Visual`, `DiffAdd`).
+  Build your groups from the colorscheme, as `design.md` shows, so the UI
+  follows it; the recipes use groups every colorscheme has (`Title`,
+  `Comment`, `Visual`, `DiffAdd`) only to stay short.
 - A child's style adds to its parent's: a child that sets only `fg` keeps the
   parent's `bg`; one that sets `bg` replaces it under its text.
 - A full-screen float is `width = 0, height = 0`: every column and the full
@@ -446,6 +469,7 @@ with its full signature. Read only the file for what you are working on;
 | File | What is in it |
 | --- | --- |
 | `recipes.md` | complete, tested patterns for the UIs asked for most |
+| `design.md` | how a UI should look and feel: the palette, layout, motion and a checklist |
 | `example.lua` | a whole app in one file |
 | `reference/elements.md` | `require("mochi")`, element constructors, every prop and its type |
 | `reference/reactive.md` | signals, memos, effects, owners |
@@ -456,6 +480,6 @@ with its full signature. Read only the file for what you are working on;
 | `reference/image.md` | images |
 | `reference/layout.md` | `Mochi.layout`, boxes of windows |
 | `reference/misc.md` | config, commands, logging, utilities |
-| `reference/devkit.md` | the inspector and stress test, for working on mochi.nvim |
+| `reference/devkit.md` | the inspector, screenshots of a UI, and the stress test |
 | `reference/internals.md` | engine bindings and view internals, rarely needed |
 | `reference/migration.md` | the breaking changes of each release, for code written against an older one |

@@ -74,7 +74,7 @@ for _key, _prompt in PROMPTS.items():
     _t, _steps = 7.0, [_lua(0.2, _launch)]
     for _i, _ch in enumerate(_prompt):
         _steps.append(_keys(round(_t, 3), "<lt>" if _ch == "<" else _ch))
-        # a pause after the slash command, so its menu entry shows
-        _t += 0.9 if _i == len(SLASH) - 1 else _rng.uniform(0.018, 0.05)
+        # a pause after the slash command and its space, so its suggestion shows
+        _t += 0.9 if _i == len(SLASH) else _rng.uniform(0.018, 0.05)
     META[_key] = {"start": 6.6, "typed": _t, "end": _t + 1.6}
     CLIPS["cc_" + _key] = {"cols": 96, "rows": 22, "end": _t + 1.8, "steps": _steps}

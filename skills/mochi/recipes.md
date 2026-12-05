@@ -1035,33 +1035,24 @@ end)
 
 ## Colors from the colorscheme
 
-Take colors from highlight groups the colorscheme already defines, and the UI
-follows it. A new colorscheme clears every highlight group you defined, so
-define them again on the `ColorScheme` event.
+The shared `Mochi*` groups (`MochiTitle`, `MochiMuted`, `MochiKey`, ...)
+follow the colorscheme by themselves. For groups of your own, use
+`Mochi.util.theme`: it mixes them from the colorscheme, and defines them again
+on the `ColorScheme` event, since a new colorscheme clears every highlight
+group you defined.
 
 ```lua
 local m = require("mochi")
 
---- An attribute, such as `fg`, of a highlight group, after links.
-local function color(group, attr)
-  return vim.api.nvim_get_hl(0, { name = group, link = false })[attr]
-end
-
-local function define()
-  vim.api.nvim_set_hl(0, "MyAccent", { fg = color("Function", "fg"), bold = true })
-  vim.api.nvim_set_hl(0, "MyBadge", { fg = color("Normal", "bg"), bg = color("String", "fg"), bold = true })
-end
-
-define()
-vim.api.nvim_create_autocmd("ColorScheme", {
-  group = vim.api.nvim_create_augroup("my-ui-colors", { clear = true }),
-  callback = define,
-})
+-- `MochiBuild.Accent`, `MochiBuild.Key` and the other roles, plus a badge.
+Mochi.util.theme("Build", function(p)
+  return { Badge = { fg = p.base, bg = p.ok, bold = true } }
+end)
 
 local win = Mochi.window({ width = 30, height = 3, border = "rounded", enter = true })
 Mochi.view(win):render(m.block({
-  m.inline("Build ", "MyAccent"),
-  m.inline(" passing ", "MyBadge"),
+  m.inline("Build ", "MochiBuild.Accent"),
+  m.inline(" passing ", "MochiBuild.Badge"),
 }))
 ```
 

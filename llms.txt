@@ -12,6 +12,7 @@ Start with the skill, then the topic of the API you need.
 
 - [skills/mochi/SKILL.md](skills/mochi/SKILL.md): how to build UIs with mochi.nvim, with examples and pitfalls
 - [docs/recipes.md](docs/recipes.md): complete, tested patterns, from the common ones to the ones with a trap
+- [docs/design.md](docs/design.md): how a UI should look and feel: palette, hierarchy, layout, symbols, state and motion
 - [skills/mochi/example.lua](skills/mochi/example.lua): a whole app in one file
 
 ## API

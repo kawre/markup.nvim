@@ -623,6 +623,33 @@ Source: `lua/mochi/factory/element.lua`
 ---@alias mochi.overflow "visible"|"hidden"|"clip"
 ```
 
+## mochi.palette
+
+Source: `lua/mochi/util.lua`
+
+Fields:
+
+- `accent`: `string` - titles, the selection, the main key
+- `base`: `string` - the window: the background a view draws on
+- `border`: `string` - borders and separators: base, 22% towards the text
+- `err`: `string`
+- `faint`: `string` - what is there but not active: base, 35% towards the text
+- `info`: `string`
+- `muted`: `string` - labels, metadata, units: base, 60% towards the text
+- `ok`: `string`
+- `raised`: `string` - the selected row, a hovered button, an empty bar: base, 12% towards the text
+- `surface`: `string` - cards, panels, the key bar: base, 6% towards the text
+- `text`: `string` - content
+- `warn`: `string`
+
+## mochi.palette.opts
+
+Source: `lua/mochi/util.lua`
+
+Fields:
+
+- `accent`: `(string|string[])?` - group whose foreground is the accent (`Function`)
+
 ## mochi.signal
 
 Source: `lua/mochi/reactive.lua`
@@ -679,6 +706,17 @@ function mochi.util.normkey(key: string)
   -> string
 ```
 
+### mochi.util.palette()
+
+```lua
+function mochi.util.palette(opts?: mochi.palette.opts)
+  -> mochi.palette
+```
+
+Colors for a UI, mixed from the colorscheme: shades between its background
+and its text, one accent, and a color per state. A colorscheme with no
+background, as a transparent one, gets a dark or light one by `background`.
+
 ### mochi.util.set_hl()
 
 ```lua
@@ -686,6 +724,43 @@ function mochi.util.set_hl(groups: table<string, string|vim.api.keyset.highlight
 ```
 
 Ensures the hl groups are always set, even after a colorscheme change.
+
+### mochi.util.theme()
+
+```lua
+function mochi.util.theme(name: string, groups?: fun(p: mochi.palette):table<string, vim.api.keyset.highlight>, opts?: mochi.palette.opts)
+  -> mochi.palette
+```
+
+Defines an app's own groups from `palette`, as `Mochi<name>.<group>`, and defines
+them again when the colorscheme changes. The groups every UI shares are
+already there, as `Mochi` and a role; `theme` is for what an app adds:
+its accent, or groups of its own.
+
+The groups are under mochi's prefix, so they do not touch another plugin's,
+and a dot keeps the name apart from the group, so no app name runs into a
+group of mochi or of another app: `Mochi.util.theme("Git")` defines
+`MochiGit.Title`, `MochiGit.Key`, and so on. It defines the same roles as
+the shared groups, with the accent of `opts`:
+
+- Text: `Title` (accent, bold), `Accent`, `Text`, `Strong` (bold),
+  `Muted`, `Faint`.
+- Surfaces: `Border`, `Surface`, `Selected`, `SelectedBar` (the accent on
+  the selected row, for a bar at its edge), `Track` (an empty bar).
+- Keys: `Key` (a chip of the accent), `KeyLabel` (on the surface).
+- States: `Ok`, `Warn`, `Err`, `Info`, and `OkBadge`, `WarnBadge`,
+  `ErrBadge`, `InfoBadge` (the base on the state).
+
+`groups` adds groups of its own, or changes these, from the same palette.
+Each app has its own groups, so apps do not change each other's; calling it
+again with the same name replaces what the last call defined.
+
+```lua
+Mochi.util.theme("Git", function(p)
+  return { Chip = { fg = p.text, bg = p.raised } }
+end, { accent = "Constant" })
+m.inline(" main ", "MochiGit.Chip")
+```
 
 ### mochi.util.throttle()
 

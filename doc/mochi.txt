@@ -22,6 +22,8 @@ CONTENTS                                                      *mochi-contents*
     mochi.core.node........................................|mochi.core.node|
     mochi.devkit..............................................|mochi.devkit|
     mochi.devkit.part....................................|mochi.devkit.part|
+    mochi.devkit.screenshot.opts..............|mochi.devkit.screenshot.opts|
+    mochi.devkit.screenshot.result..........|mochi.devkit.screenshot.result|
     mochi.devkit.stress.timer....................|mochi.devkit.stress.timer|
     mochi.devkit.tree....................................|mochi.devkit.tree|
     mochi.devkit.tree.option......................|mochi.devkit.tree.option|
@@ -59,6 +61,8 @@ CONTENTS                                                      *mochi-contents*
     mochi.node.props......................................|mochi.node.props|
     mochi.object..............................................|mochi.object|
     mochi.overflow..........................................|mochi.overflow|
+    mochi.palette............................................|mochi.palette|
+    mochi.palette.opts..................................|mochi.palette.opts|
     mochi.picker..............................................|mochi.picker|
     mochi.picker.core_opts..........................|mochi.picker.core_opts|
     mochi.picker.entry..................................|mochi.picker.entry|
@@ -916,6 +920,12 @@ mochi.devkit.inspect()                                *mochi.devkit.inspect()*
     function mochi.devkit.inspect()
     Toggles the inspector for the view in the current window or tab.
 
+mochi.devkit.screenshot()                          *mochi.devkit.screenshot()*
+    function mochi.devkit.screenshot(opts: mochi.devkit.screenshot.opts)
+      -> mochi.devkit.screenshot.result
+    Runs a script in a child Neovim, the way a terminal shows it, and writes
+    what its screen shows as a page, and as a PNG when a browser is installed.
+
 mochi.devkit.tree()                                      *mochi.devkit.tree()*
     function mochi.devkit.tree()
       -> mochi.devkit.tree
@@ -929,6 +939,69 @@ mochi.devkit.part                                          *mochi.devkit.part*
 >lua
     mochi.devkit.part = [string, string?]
 <
+
+==============================================================================
+mochi.devkit.screenshot.opts                    *mochi.devkit.screenshot.opts*
+
+    lua/mochi/devkit/screenshot.lua
+
+mochi.devkit.screenshot.opts.args          *mochi.devkit.screenshot.opts.args*
+    string[]?
+    arguments for the child after `--embed`: none loads the user's config; `{ "-u", "NONE", "--cmd", "set rtp+=." }` loads a plugin repository alone
+
+mochi.devkit.screenshot.opts.columns    *mochi.devkit.screenshot.opts.columns*
+    integer?
+    width of the screen (100)
+
+mochi.devkit.screenshot.opts.font_size
+                                      *mochi.devkit.screenshot.opts.font_size*
+    integer?
+    px, for the page (16)
+
+mochi.devkit.screenshot.opts.keys          *mochi.devkit.screenshot.opts.keys*
+    string?
+    keys to type after the script, as `nvim_input` takes them
+
+mochi.devkit.screenshot.opts.lines        *mochi.devkit.screenshot.opts.lines*
+    integer?
+    height of the screen (30)
+
+mochi.devkit.screenshot.opts.out            *mochi.devkit.screenshot.opts.out*
+    string?
+    where to write the page (`.html`), a temporary file when not given
+
+mochi.devkit.screenshot.opts.png            *mochi.devkit.screenshot.opts.png*
+    (boolean|string)?
+    also write a PNG, through a headless Chromium or Firefox: a path, or `true` for `out` with `.png`
+
+mochi.devkit.screenshot.opts.script      *mochi.devkit.screenshot.opts.script*
+    string
+    Lua file the child runs to open the UI
+
+mochi.devkit.screenshot.opts.wait          *mochi.devkit.screenshot.opts.wait*
+    integer?
+    ms to wait after the script and the keys, for timers and animations (300)
+
+==============================================================================
+mochi.devkit.screenshot.result                *mochi.devkit.screenshot.result*
+
+    lua/mochi/devkit/screenshot.lua
+
+mochi.devkit.screenshot.result.errors  *mochi.devkit.screenshot.result.errors*
+    string[]
+    errors the child reported, such as one from the script
+
+mochi.devkit.screenshot.result.html      *mochi.devkit.screenshot.result.html*
+    string
+    the page
+
+mochi.devkit.screenshot.result.png        *mochi.devkit.screenshot.result.png*
+    string?
+    the PNG, when one was asked for and written
+
+mochi.devkit.screenshot.result.text      *mochi.devkit.screenshot.result.text*
+    string[]
+    the screen as text, a line a row
 
 ==============================================================================
 mochi.devkit.stress.timer                          *mochi.devkit.stress.timer*
@@ -2711,6 +2784,64 @@ mochi.overflow                                                *mochi.overflow*
 <
 
 ==============================================================================
+mochi.palette                                                  *mochi.palette*
+
+    lua/mochi/util.lua
+
+mochi.palette.accent                                    *mochi.palette.accent*
+    string
+    titles, the selection, the main key
+
+mochi.palette.base                                        *mochi.palette.base*
+    string
+    the window: the background a view draws on
+
+mochi.palette.border                                    *mochi.palette.border*
+    string
+    borders and separators: base, 22% towards the text
+
+mochi.palette.err                                          *mochi.palette.err*
+    string
+
+mochi.palette.faint                                      *mochi.palette.faint*
+    string
+    what is there but not active: base, 35% towards the text
+
+mochi.palette.info                                        *mochi.palette.info*
+    string
+
+mochi.palette.muted                                      *mochi.palette.muted*
+    string
+    labels, metadata, units: base, 60% towards the text
+
+mochi.palette.ok                                            *mochi.palette.ok*
+    string
+
+mochi.palette.raised                                    *mochi.palette.raised*
+    string
+    the selected row, a hovered button, an empty bar: base, 12% towards the text
+
+mochi.palette.surface                                  *mochi.palette.surface*
+    string
+    cards, panels, the key bar: base, 6% towards the text
+
+mochi.palette.text                                        *mochi.palette.text*
+    string
+    content
+
+mochi.palette.warn                                        *mochi.palette.warn*
+    string
+
+==============================================================================
+mochi.palette.opts                                        *mochi.palette.opts*
+
+    lua/mochi/util.lua
+
+mochi.palette.opts.accent                          *mochi.palette.opts.accent*
+    (string|string[])?
+    group whose foreground is the accent (`Function`)
+
+==============================================================================
 mochi.picker                                                    *mochi.picker*
 
     lua/mochi/picker.lua
@@ -3467,9 +3598,49 @@ mochi.util.normkey()                                    *mochi.util.normkey()*
     function mochi.util.normkey(key: string)
       -> string
 
+mochi.util.palette()                                    *mochi.util.palette()*
+    function mochi.util.palette(opts?: mochi.palette.opts)
+      -> mochi.palette
+    Colors for a UI, mixed from the colorscheme: shades between its background
+    and its text, one accent, and a color per state. A colorscheme with no
+    background, as a transparent one, gets a dark or light one by `background`.
+
 mochi.util.set_hl()                                      *mochi.util.set_hl()*
     function mochi.util.set_hl(groups: table<string, string|vim.api.keyset.highlight>, opts?: { prefix?: string, default?: boolean, managed?: boolean, ns?: integer })
     Ensures the hl groups are always set, even after a colorscheme change.
+
+mochi.util.theme()                                        *mochi.util.theme()*
+    function mochi.util.theme(name: string, groups?: fun(p: mochi.palette):table<string, vim.api.keyset.highlight>, opts?: mochi.palette.opts)
+      -> mochi.palette
+    Defines an app's own groups from `palette`, as `Mochi<name>.<group>`, and defines
+    them again when the colorscheme changes. The groups every UI shares are
+    already there, as `Mochi` and a role; `theme` is for what an app adds:
+    its accent, or groups of its own.
+
+    The groups are under mochi's prefix, so they do not touch another plugin's,
+    and a dot keeps the name apart from the group, so no app name runs into a
+    group of mochi or of another app: `Mochi.util.theme("Git")` defines
+    `MochiGit.Title`, `MochiGit.Key`, and so on. It defines the same roles as
+    the shared groups, with the accent of `opts`:
+
+    - Text: `Title` (accent, bold), `Accent`, `Text`, `Strong` (bold),
+      `Muted`, `Faint`.
+    - Surfaces: `Border`, `Surface`, `Selected`, `SelectedBar` (the accent on
+      the selected row, for a bar at its edge), `Track` (an empty bar).
+    - Keys: `Key` (a chip of the accent), `KeyLabel` (on the surface).
+    - States: `Ok`, `Warn`, `Err`, `Info`, and `OkBadge`, `WarnBadge`,
+      `ErrBadge`, `InfoBadge` (the base on the state).
+
+    `groups` adds groups of its own, or changes these, from the same palette.
+    Each app has its own groups, so apps do not change each other's; calling it
+    again with the same name replaces what the last call defined.
+
+>lua
+    Mochi.util.theme("Git", function(p)
+      return { Chip = { fg = p.text, bg = p.raised } }
+    end, { accent = "Constant" })
+    m.inline(" main ", "MochiGit.Chip")
+<
 
 mochi.util.throttle()                                  *mochi.util.throttle()*
     function mochi.util.throttle(fn: function, ms: integer)

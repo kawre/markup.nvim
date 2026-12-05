@@ -134,14 +134,19 @@ local T = new_set({
 	},
 })
 
---- The code of the recipe with this heading.
-local function recipe(heading)
-	for _, block in ipairs(blocks("docs/recipes.md")) do
+--- The code of the block under this heading in a Markdown file.
+local function recipe_in(path, heading)
+	for _, block in ipairs(blocks(path)) do
 		if block.heading == heading then
 			return block.code
 		end
 	end
-	error("no recipe '" .. heading .. "'")
+	error("no block '" .. heading .. "' in " .. path)
+end
+
+--- The code of the recipe with this heading.
+local function recipe(heading)
+	return recipe_in("docs/recipes.md", heading)
 end
 
 local function wait(ms)
@@ -161,6 +166,18 @@ for _, block in ipairs(blocks("docs/recipes.md")) do
 		run(block.code)
 		eq(child.lua_get("screen_text()"):find(shows, 1, true) ~= nil, true)
 	end
+end
+
+-- The design guide has no code, so an agent designs from its ideas, not from
+-- an example it copies.
+T["the design guide has no Lua code to copy"] = function()
+	eq(#blocks("docs/design.md"), 0)
+	eq(read("docs/design.md"):find("for reference only", 1, true) ~= nil, true)
+	eq(
+		read("scripts/skill.md"):find("All code in this skill is for reference only", 1, true)
+			~= nil,
+		true
+	)
 end
 
 T["every recipe is in the contents"] = function()
@@ -471,15 +488,15 @@ T["the colors follow the colorscheme, and come back after one clears them"] = fu
 			([[vim.api.nvim_get_hl(0, { name = %q, link = false }).fg]]):format(group)
 		)
 	end
-	eq(fg("MyAccent"), fg("Function"))
+	eq(fg("MochiBuild.Accent"), fg("Function"))
 	-- a colorscheme clears the groups of the user
 	child.lua([[vim.cmd("highlight clear")]])
-	eq(fg("MyAccent"), vim.NIL)
+	eq(fg("MochiBuild.Accent"), vim.NIL)
 	child.lua([[
 		vim.api.nvim_set_hl(0, "Function", { fg = 0xff0000 })
 		vim.api.nvim_exec_autocmds("ColorScheme", {})
 	]])
-	eq(fg("MyAccent"), 0xff0000)
+	eq(fg("MochiBuild.Accent"), 0xff0000)
 end
 
 return T
