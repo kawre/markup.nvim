@@ -201,6 +201,7 @@ end
 ---@field props_now table<string, mochi.view.motion.prop>
 ---@field owner? table
 ---@field leaving_now? table<string, any>
+---@field gone boolean whether its element unmounted
 local Motion = {}
 Motion.__index = Motion
 
@@ -225,10 +226,16 @@ function M.new(view, id, parent, props, set, appear, expand)
 			end
 			set(name, value)
 		end,
+		gone = false,
 		props_now = {},
 		owner = reactive.current_owner(),
 		expand = expand,
 	}, Motion)
+	-- Its node goes with its owner: what waits for a commit must then not
+	-- write to it.
+	reactive.on_cleanup(function()
+		self.gone = true
+	end)
 	if appear and props.starting then
 		local starting = props.starting
 		if type(starting) == "function" then
@@ -240,7 +247,9 @@ function M.new(view, id, parent, props, set, appear, expand)
 		end
 		self.starting = expand(starting)
 		view:after_commit(function()
-			self:enter()
+			if not self.gone then
+				self:enter()
+			end
 		end)
 	end
 	return self
@@ -368,7 +377,7 @@ function Motion:go(name, value, fresh)
 		end
 		state.pending = value
 		self.view:after_commit(function()
-			if state.pending ~= value then
+			if self.gone or state.pending ~= value then
 				return
 			end
 			state.pending = nil

@@ -857,6 +857,29 @@ T["transition"]["a row coming back while leaving turns around"] = function()
 	eq(get("mounts"), 2)
 end
 
+T["transition"]["what unmounts before its commit writes nothing late"] = function()
+	run([[
+		errors = {}
+		vim.notify = function(message) errors[#errors + 1] = message end
+		animate.manual = false
+		open = m.signal(false)
+		view:render(m.show(open, function()
+			return m.block({ transition = { height = 100 }, starting = { height = 0 }, "x" })
+		end))
+		reactive.flush()
+		-- Something moving holds commits for its next frame.
+		animate.run({ duration = 1000, update = function() end })
+		for _ = 1, 5 do
+			open(true)
+			vim.wait(1, function() return false end, 1)
+			open(false)
+			vim.wait(1, function() return false end, 1)
+		end
+		vim.wait(100, function() return false end, 10)
+	]])
+	eq(get("errors"), {})
+end
+
 T["transition"]["unmounting stops what moves"] = function()
 	padded("{ padding_left = 100 }")
 	run([[pad(10); reactive.flush(); animate.tick(30); view:render(nil); reactive.flush()]])
