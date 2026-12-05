@@ -569,9 +569,15 @@ function M:new(target)
 	)
 end
 
---- Remembers how long a frame of the target took.
+--- Remembers how long a frame of the target took. A commit that lays out
+--- nothing and writes nothing, which a busy view makes between its frames,
+--- takes no time worth showing: it would read as a frame of 0 ms.
 function M:sample()
 	local stats = self.target.stats
+	if stats.layouts == 0 and stats.lines == 0 then
+		return
+	end
+	self.frame = vim.deepcopy(stats)
 	local samples = self.samples
 	local at = vim.uv.hrtime() / 1e6
 	samples[#samples + 1] = { at = at, ms = stats.engine + stats.apply }
@@ -587,7 +593,7 @@ end
 --- busy the view was, not how fast mochi is. The time a frame takes does.
 function M:measure()
 	local target = self.target
-	local stats = target.stats
+	local stats = self.frame or target.stats
 	local counts = reactive.stats()
 
 	return {
@@ -1192,10 +1198,11 @@ local function value(text, group)
 	return { text, group or "MochiInspectorValue" }
 end
 
---- The last frame's time, the slowest recent one and a sparkline of them.
+--- The last frame's time, how many frames a second the slowest recent one
+--- would allow, that frame's time, and a sparkline of them.
 function M:pulse()
 	local width = self.stats_win:win_valid() and api.nvim_win_get_width(self.stats_win.win) or 60
-	local slots = math.max(width - 36, 8)
+	local slots = math.max(width - 52, 8)
 
 	return m.block(function()
 		local perf = self.perf()
@@ -1210,6 +1217,13 @@ function M:pulse()
 		local parts = {
 			value(("%6.2f"):format(perf.ms), "MochiInspector" .. health(perf.ms)),
 			label(" ms frame  "),
+			-- What mochi could draw, not how often the view did: it draws only
+			-- when something changes.
+			value(
+				slowest > 0 and ("~%5s"):format(compact(math.floor(1000 / slowest))) or "     -",
+				"MochiInspector" .. health(slowest)
+			),
+			label(" fps max  "),
 			value(("%6.2f"):format(slowest), "MochiInspector" .. health(slowest)),
 			label(" ms peak  "),
 		}

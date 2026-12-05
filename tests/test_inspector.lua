@@ -260,9 +260,31 @@ T["stats"]["shows the frame time and the slowest frame, and keeps a sparkline"] 
 	local first = child.lua_get("stats_lines()[1]")
 	eq(first:match("[%d.]+ ms frame") ~= nil, true)
 	eq(first:match("[%d.]+ ms peak") ~= nil, true)
+	-- How many frames a second the slowest frame allows, not a count of frames.
+	eq(first:match("~%s*[%d.]+k? fps max") ~= nil, true)
 	eq(first:find("[▁▂▃▄▅▆▇█]") ~= nil, true)
-	-- A count of frames says how busy the view was, not how fast it is.
-	eq(first:find("fps", 1, true), nil)
+end
+
+T["stats"]["shows the last frame that did work, not a commit with nothing in it"] = function()
+	run([[
+		count = m.signal(0)
+		local rows = {}
+		for i = 1, 500 do
+			rows[i] = m.block({ function() return tostring(count() + i) end })
+		end
+		view:render(m.block(rows))
+		open()
+		count(1)
+		reactive.flush()
+		worked = inspector.frame.engine + inspector.frame.apply
+		-- Nothing changed, so a commit now lays out nothing and writes nothing.
+		view:commit()
+		view:commit()
+		inspector:update_perf()
+	]])
+	eq(child.lua_get("view.stats.layouts"), 0)
+	eq(child.lua_get("view.stats.lines"), 0)
+	eq(child.lua_get("inspector.perf().ms"), child.lua_get("worked"))
 end
 
 T["stats"]["keeps only as many frames as the sparkline shows"] = function()
