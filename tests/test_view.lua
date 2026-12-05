@@ -662,7 +662,7 @@ T["css"]["a closed collapse in a grid lays out as a fresh one"] = function()
 		Mochi.animate.enabled = false
 		open = m.signal(true)
 		function tree()
-			return m.block({ m.grid({ columns = 2, m.collapse(open, function() return m.block({}) end), "x" }) })
+			return m.block({ m.grid({ columns = 2, m.motion.collapse(open, function() return m.block({}) end), "x" }) })
 		end
 		view:render(tree())
 		open(false)
@@ -3618,7 +3618,7 @@ T["lifecycle"]["a collapse that unmounts before it measures sends nothing for it
 		vim.notify = function(message) reported[#reported + 1] = message end
 		Mochi.animate.manual = true
 		open = m.signal(false)
-		view:render(m.block({ m.collapse(open, function() return m.block("inside") end) }))
+		view:render(m.block({ m.motion.collapse(open, function() return m.block("inside") end) }))
 		open(true)
 		-- Gone before the commit it waits for.
 		view:render(m.block("other"))
@@ -3709,7 +3709,7 @@ T["destroy"]["a collapse closing as the view goes away writes nothing late"] = f
 		vim.notify = function(message) errors[#errors + 1] = message end
 		open = m.signal(true)
 		view = Mochi.view(win)
-		view:render(m.block({ m.collapse(open, m.block({ "a", "b", "c" }), { duration = 100 }) }))
+		view:render(m.block({ m.motion.collapse(open, m.block({ "a", "b", "c" }), { duration = 100 }) }))
 		reactive.flush()
 		open(false)
 		reactive.flush()
@@ -3861,7 +3861,7 @@ T["cursor"]["a slide that is part of a page leaves a cursor elsewhere alone"] = 
 		local rows = {}
 		for i = 1, 8 do rows[i] = m.block("row " .. i) end
 		view:render(m.block({
-			m.slide(page, function(key) return m.block("page " .. key) end),
+			m.motion.slide(page, function(key) return m.block("page " .. key) end),
 			rows,
 		}))
 		reactive.flush()
@@ -3885,7 +3885,7 @@ T["cursor"]["a slide that is part of a page leaves a cursor on it alone too"] = 
 		for i = 1, 8 do rows[i] = m.block("row " .. i) end
 		view:render(m.block({
 			rows,
-			m.slide(page, function(key)
+			m.motion.slide(page, function(key)
 				return m.block({ "page " .. key, "second line", "third line" })
 			end),
 			rows,
@@ -3909,7 +3909,7 @@ T["cursor"]["a slide that is the whole view still takes the cursor back to each 
 		Mochi.animate.enabled = false
 		page = m.signal(1)
 		view = Mochi.view(win)
-		view:render(m.slide(page, function(key)
+		view:render(m.motion.slide(page, function(key)
 			local rows = {}
 			for i = 1, 8 do rows[i] = m.block(("page %d row %d"):format(key, i)) end
 			return rows

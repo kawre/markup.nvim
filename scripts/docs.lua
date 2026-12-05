@@ -283,8 +283,8 @@ local TOPICS = {
 	{
 		file = "animate",
 		title = "Animation",
-		about = "`Mochi.animate`: animated values, frames, the clock and easings.",
-		match = { "^mochi%.animat", "^mochi%.easing" },
+		about = "`Mochi.animate`: animated values, frames, the clock and easings; the `transition` props and their presets in `m.motion`.",
+		match = { "^mochi%.animat", "^mochi%.easing", "^mochi%.motion", "^mochi%.transition" },
 	},
 	{
 		file = "picker",

@@ -893,7 +893,7 @@ local function collapse(initial)
 		open, mounts = m.signal(%s), 0
 		view:render(m.block({
 			m.block("top"),
-			m.collapse(open, function()
+			m.motion.collapse(open, function()
 				mounts = mounts + 1
 				return m.block({ m.block("a"), m.block("b"), m.block("c"), m.block("d") })
 			end, { duration = 100 }),
@@ -1002,7 +1002,7 @@ local function slide(initial)
 		page, mounts, unmounts = m.signal(%q), 0, 0
 		view:render(m.block({
 			m.block("top"),
-			m.slide(page, function(key)
+			m.motion.slide(page, function(key)
 				mounts = mounts + 1
 				reactive.on_cleanup(function() unmounts = unmounts + 1 end)
 				return m.block(key)
@@ -1156,7 +1156,7 @@ T["slide"]["returns the cursor to where it was"] = function()
 		rows = {}
 		for i = 1, 5 do rows[i] = m.block({ on_press = function() end, "row " .. i }) end
 		view = Mochi.view(win, { snap = true })
-		view:render(m.slide(page, function(key)
+		view:render(m.motion.slide(page, function(key)
 			return key == "home" and m.block(rows) or m.block({ on_press = function() end, "next" })
 		end, { duration = 100 }))
 		reactive.flush()
@@ -1184,7 +1184,7 @@ T["slide"]["pages can share keys"] = function()
 			m.use_key("x", function() pressed = props.name end)
 			return m.block(props.name)
 		end)
-		view:render(m.slide(page, function(key)
+		view:render(m.motion.slide(page, function(key)
 			return Page({ name = key })
 		end, { duration = 100 }))
 		reactive.flush()

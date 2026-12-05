@@ -15,7 +15,8 @@ dimmed screen · animated progress bar · footer pinned to the bottom ·
 fullscreen for one panel · a popup that changes its parent ·
 a line cursor and a range of lines · a canvas animation inside a layout ·
 live data from a command · entrances one after another ·
-colors from the colorscheme · check a UI without looking at it
+a panel that opens and closes · rows that come and go ·
+a toast that slides in · colors from the colorscheme · check a UI without looking at it
 
 ## Full-screen app
 
@@ -304,11 +305,9 @@ end)
 
 ## Pages that slide
 
-`m.slide` shows the page for a key and slides when the key changes. The old
-page unmounts when it is gone, so its keys and timers stop with it. `m.slide`
-sizes each page to full window width (`view:columns()`), so put horizontal
-`padding` and `border` inside the render callback rather than on a parent box
-around `m.slide`.
+`m.motion.slide` shows the page for a key and slides when the key changes. The
+old page unmounts when it is gone, so its keys and timers stop with it. Each
+page fills the width of the slide, which clips them as they move.
 
 ```lua
 local m = require("mochi")
@@ -318,7 +317,7 @@ local page = m.signal(1)
 
 local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
 Mochi.view(win, { hide_cursor = true }):render(m.block({
-  m.slide(page, function(i)
+  m.motion.slide(page, function(i)
     return m.block({
       padding = { 1, 2 },
       m.block(pages[i], "Title"),
@@ -869,6 +868,169 @@ for i = 1, #ITEMS do
     shown(i)
   end, 250 * i)
 end
+```
+
+## A panel that opens and closes
+
+Any prop measured in cells can move instead of jumping: give the element a
+`transition` and change the prop. `height = "auto"` moves too, to the height
+of the content, as CSS `interpolate-size` lets it. `overflow_y = "clip"` hides
+the rows that do not fit yet. `m.motion.collapse` is this, with the content
+unmounted while it is closed.
+
+```lua
+local m = require("mochi")
+
+local open = m.signal(false)
+
+local win = Mochi.window({ width = 40, height = 8, border = "rounded", enter = true })
+local view = Mochi.view(win, { hide_cursor = true })
+view:render(m.block({
+  padding = { 0, 1 },
+  m.block({
+    m.inline(function()
+      return open() and "▾ " or "▸ "
+    end, "Comment"),
+    m.inline("Details", "Title"),
+  }),
+  m.block({
+    -- `auto` is the height of the content; it moves there and back to 0.
+    height = function()
+      return open() and "auto" or 0
+    end,
+    overflow_y = "clip",
+    transition = { height = 150 },
+    m.block("Size     4.2 MB", "Comment"),
+    m.block("Modified today", "Comment"),
+    m.block("Owner    you", "Comment"),
+  }),
+  m.block("press <CR> to open", "NonText"),
+}))
+
+win:map("n", "<CR>", function()
+  open(not open())
+end)
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
+```
+
+## Rows that come and go
+
+`starting` is where a row `m.each` adds enters from, as CSS `@starting-style`,
+and `leaving` is where a removed row goes before it unmounts: `m.each` keeps
+it until it gets there. Rows of the first list do not play `starting`, so the
+list does not move as it first appears. The same works in `m.show`.
+
+```lua
+local m = require("mochi")
+
+local items = m.signal({ "apples", "bread", "coffee" })
+local count = #items()
+
+local win = Mochi.window({ width = 40, height = 10, border = "rounded", enter = true })
+local view = Mochi.view(win, { hide_cursor = true })
+view:render(m.block({
+  padding = { 0, 1 },
+  m.block("a add · d remove the first · q quit", "Comment"),
+  m.each(items, function(item)
+    return m.block({
+      height = "auto",
+      overflow_y = "clip",
+      -- New rows grow from no height, and removed ones shrink to none before
+      -- they go, so the rows below move instead of jumping.
+      transition = { height = 150, padding_left = 150 },
+      starting = { height = 0, padding_left = 6 },
+      leaving = { height = 0, padding_left = 6 },
+      m.inline("• ", "Comment"),
+      m.inline(item()),
+    })
+  end),
+}))
+
+win:map("n", "a", function()
+  count = count + 1
+  local next_items = vim.list_slice(items())
+  next_items[#next_items + 1] = "item " .. count
+  items(next_items)
+end)
+win:map("n", "d", function()
+  items(vim.list_slice(items(), 2))
+end)
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
+```
+
+## A toast that slides in
+
+`starting` and `leaving` can be functions: `starting` gets the size of the
+space the element enters and `leaving` its own, here to start and end past the
+right edge. Moving `left` needs `position = "relative"`, and a parent with
+`overflow_x = "clip"` hides what is past its edge. Keep the toast in the flow
+like this: an `absolute` box is not clipped by its parent.
+
+```lua
+local m = require("mochi")
+
+local message = m.signal(nil)
+local timer = assert(vim.uv.new_timer())
+
+local function toast(text)
+  message(text)
+  timer:stop()
+  timer:start(
+    1500,
+    0,
+    vim.schedule_wrap(function()
+      message(nil)
+    end)
+  )
+end
+
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+local view = Mochi.view(win, { hide_cursor = true })
+view:render(m.block({
+  m.flex({
+    justify = "end",
+    -- Hides the toast past the right edge as it moves.
+    overflow_x = "clip",
+    m.show(function()
+      return message() ~= nil
+    end, function()
+      return m.block({
+        position = "relative",
+        left = 0,
+        border = "rounded",
+        padding = { 0, 1 },
+        transition = { left = 200 },
+        -- In from past the right edge, and back out the same way.
+        starting = function(space)
+          return { left = space.width }
+        end,
+        leaving = function(box)
+          return { left = box.width }
+        end,
+        m.inline(function()
+          return message() or "Saved"
+        end, "DiagnosticOk"),
+      })
+    end),
+  }),
+  m.block("press s to save · q quit", "Comment"),
+}))
+
+win:map("n", "s", function()
+  toast("Saved")
+end)
+win:map("n", "q", function()
+  timer:stop()
+  timer:close()
+  view:destroy()
+  win:close()
+end)
 ```
 
 ## Colors from the colorscheme

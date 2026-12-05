@@ -458,7 +458,7 @@ local Accordion = m.component(function(props)
 				end, "Comment"),
 				m.inline(("panel %d"):format(i), PALETTE[i % #PALETTE + 1]),
 			}),
-			m.collapse(function()
+			m.motion.collapse(function()
 				return open() == i
 			end, function()
 				local lines = {}
@@ -568,7 +568,7 @@ local Carousel = m.component(function(props)
 
 	return m.block({
 		margin = { 0, 0, 1, 0 },
-		m.slide(page, function(key)
+		m.motion.slide(page, function(key)
 			local accent = PALETTE[(key + props.index) % #PALETTE + 1]
 			return m.block({
 				border = "rounded",
@@ -634,7 +634,7 @@ Branch = m.component(function(props)
 			end, "Comment"),
 			m.inline(("node %s"):format(props.path), PALETTE[props.level % #PALETTE + 1]),
 		}),
-		m.collapse(open, children, { duration = 150 }),
+		m.motion.collapse(open, children, { duration = 150 }),
 	})
 end)
 

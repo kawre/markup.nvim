@@ -316,7 +316,7 @@ function M.open()
 					}),
 					Pill(id),
 				}),
-				m.collapse(function()
+				m.motion.collapse(function()
 					return status(id) ~= "rejected"
 				end, Code(h.data.lines)),
 				m.show(

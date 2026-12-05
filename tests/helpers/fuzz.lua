@@ -232,7 +232,7 @@ function F.world(r, opts)
 				return build(spec.fallback, item)
 			end)
 		elseif kind == "collapse" then
-			return m.collapse(function()
+			return m.motion.collapse(function()
 				return read(spec.knob)
 			end, function()
 				return m.block({ build(spec.child, item) })
@@ -247,7 +247,7 @@ function F.world(r, opts)
 				end),
 			})
 		elseif kind == "slide" then
-			return m.slide(function()
+			return m.motion.slide(function()
 				return read(spec.knob)
 			end, function(page)
 				return m.block({ "page " .. page, build(spec.pages[page], item) })

@@ -1012,17 +1012,11 @@ function Slide.mount(view, parent, before, props)
 	end)
 end
 
---- Shows the page for `key()`, sliding sideways whenever it changes. The page
---- moving away unmounts once it is gone, and the cursor returns to where it was
---- when coming back to a page.
----@class mochi.slide.opts
----@field duration? number ms the slide takes
----@field forward? fun(from: any, to: any): boolean whether the new page comes in from the right, which it does by default
-
+--- Shows the page for `key()`, sliding sideways whenever it changes.
 ---@generic K
 ---@param key fun(): K
 ---@param render fun(key: K): any
----@param opts? mochi.slide.opts
+---@param opts? mochi.motion.slide.opts
 ---@return mochi.element
 function M.slide(key, render, opts)
 	opts = opts or {}

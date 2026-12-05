@@ -259,6 +259,10 @@ Redraws the edge of a group whose colors just changed, such as an animated one.
 
 Source: `lua/mochi/view/motion.lua`
 
+Fields:
+
+- `gone`: `boolean` - whether its element unmounted
+
 ### mochi.view.motion:arrive()
 
 ```lua
@@ -451,9 +455,11 @@ Renders `content` while `when()` is truthy, and `fallback` otherwise.
 ### mochi.view.mount.slide()
 
 ```lua
-function mochi.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.slide.opts)
+function mochi.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.motion.slide.opts)
   -> mochi.element
 ```
+
+Shows the page for `key()`, sliding sideways whenever it changes.
 
 ## mochi.view.protocol
 

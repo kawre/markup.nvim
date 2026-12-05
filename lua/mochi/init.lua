@@ -160,26 +160,10 @@ end
 ---@deprecated use `loader`
 M.spinner = M.loader
 
---- Shows the page for `key()`, sliding sideways whenever it changes.
----@see mochi.view.mount.slide
----@generic K
----@param key fun(): K
----@param render fun(key: K): any
----@param opts? mochi.slide.opts
----@return mochi.element
-function M.slide(key, render, opts)
-	return require("mochi.view.mount").slide(key, render, opts)
-end
-
---- Like `show`, but the height animates and hidden content unmounts afterwards.
----@see mochi.view.mount.collapse
----@param when fun(): any
----@param content any element, or a function called on each mount
----@param opts? { duration?: number } ms the height takes to change
----@return mochi.element
-function M.collapse(when, content, opts)
-	return require("mochi.view.mount").collapse(when, content, opts)
-end
+--- Presets of the `transition`, `starting` and `leaving` props: `collapse`
+--- and `slide`.
+---@see mochi.motion
+M.motion = require("mochi.motion")
 
 --- Renders `content` while `when()` is truthy, and `fallback` otherwise.
 ---@see mochi.view.mount.show

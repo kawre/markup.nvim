@@ -55,6 +55,9 @@ local SHOWS = {
 	["A canvas animation inside a layout"] = "●",
 	["Live data from a command"] = "Output",
 	["Entrances one after another, and a number that counts up"] = "sessions this week",
+	["A panel that opens and closes"] = "Details",
+	["Rows that come and go"] = "apples",
+	["A toast that slides in"] = "press s to save",
 	["Colors from the colorscheme"] = "passing",
 	["Check a UI without looking at it"] = "count: 3",
 }
@@ -422,6 +425,43 @@ T["the rows come one by one and the number counts up to its value"] = function()
 	text = child.lua_get("screen_text()")
 	eq(text:find("Today", 1, true) ~= nil, true)
 	eq(text:find("1284", 1, true) ~= nil, true)
+end
+
+T["the panel moves open and closed"] = function()
+	run(recipe("A panel that opens and closes"))
+	local function text()
+		return child.lua_get("screen_text()")
+	end
+	eq(text():find("Owner", 1, true) == nil, true)
+	child.type_keys("<CR>")
+	wait(400)
+	eq(text():find("Owner", 1, true) ~= nil, true)
+	child.type_keys("<CR>")
+	wait(400)
+	eq(text():find("Owner", 1, true) == nil, true)
+end
+
+T["rows grow in and shrink out"] = function()
+	run(recipe("Rows that come and go"))
+	child.type_keys("a")
+	wait(400)
+	eq(child.lua_get("screen_text()"):find("item 4", 1, true) ~= nil, true)
+	child.type_keys("d")
+	wait(400)
+	local text = child.lua_get("screen_text()")
+	eq(text:find("apples", 1, true) == nil, true)
+	eq(text:find("bread", 1, true) ~= nil, true)
+end
+
+T["the toast slides in, goes, and its timer stops on q"] = function()
+	run(recipe("A toast that slides in"))
+	child.type_keys("s")
+	wait(400)
+	eq(child.lua_get("screen_text()"):find("Saved", 1, true) ~= nil, true)
+	wait(1900)
+	eq(child.lua_get("screen_text()"):find("Saved", 1, true) == nil, true)
+	child.type_keys("q")
+	eq(child.lua_get("timers()"), 0)
 end
 
 T["the colors follow the colorscheme, and come back after one clears them"] = function()

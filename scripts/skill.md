@@ -251,10 +251,10 @@ view:render(m.block({
 - `m.each(list, render, { key = fn }?)` renders a keyed list and keeps the UI
   of items that stay. The render callback receives item and one-based index
   accessors. Read them in dynamic children or props to follow updates.
-- `m.collapse(when, content, { duration? }?)` is like `show`, but the height
-  animates (`duration` in ms). A preset of `transition` (see Animation).
-- `m.slide(key, render, { duration?, forward? }?)` slides between pages as
-  `key()` changes (`forward` is `fun(from, to): boolean`). Also a preset.
+- `m.motion.collapse(when, content, { duration? }?)` is like `show`, but the
+  height animates (`duration` in ms). A preset of `transition` (see Animation).
+- `m.motion.slide(key, render, { duration?, forward? }?)` slides between pages
+  as `key()` changes (`forward` is `fun(from, to): boolean`). Also a preset.
 - `m.use_view()` gives the view of the current component, and
   `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
 - `m.provide` / `m.inject` pass values down without props.

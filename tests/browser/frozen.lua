@@ -75,13 +75,13 @@ function M.build(spec)
 	elseif k == "text" then
 		return spec.value
 	elseif k == "collapse" then
-		return m.collapse(function()
+		return m.motion.collapse(function()
 			return spec.open
 		end, function()
 			return m.block({ M.build(spec.child) })
 		end)
 	elseif k == "slide" then
-		return m.slide(function()
+		return m.motion.slide(function()
 			return 1
 		end, function()
 			return M.build(spec.child)

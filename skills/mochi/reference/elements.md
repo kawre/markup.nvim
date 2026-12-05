@@ -10,6 +10,7 @@ Source: `lua/mochi/init.lua`
 
 Fields:
 
+- `motion`: `mochi.motion` - Presets of the `transition`, `starting` and `leaving` props: `collapse` and `slide`. See: `mochi.motion`
 - `spinner`: `function` - The old name of `loader`.
 
 ### mochi.animated()
@@ -61,16 +62,6 @@ function mochi.code(...any)
 
 Code, colored by tree-sitter when given a `lang`.
 See: `mochi.view.components.code`
-
-### mochi.collapse()
-
-```lua
-function mochi.collapse(when: fun():any, content: any, opts?: { duration: number })
-  -> mochi.element
-```
-
-Like `show`, but the height animates and hidden content unmounts afterwards.
-See: `mochi.view.mount.collapse`
 
 ### mochi.component()
 
@@ -183,16 +174,6 @@ function mochi.show(when: fun():any, content: any, fallback?: any)
 
 Renders `content` while `when()` is truthy, and `fallback` otherwise.
 See: `mochi.view.mount.show`
-
-### mochi.slide()
-
-```lua
-function mochi.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.slide.opts)
-  -> mochi.element
-```
-
-Shows the page for `key()`, sliding sideways whenever it changes.
-See: `mochi.view.mount.slide`
 
 ### mochi.text()
 

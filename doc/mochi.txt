@@ -54,6 +54,8 @@ CONTENTS                                                      *mochi-contents*
     mochi.length..............................................|mochi.length|
     mochi.list..................................................|mochi.list|
     mochi.logger..............................................|mochi.logger|
+    mochi.motion..............................................|mochi.motion|
+    mochi.motion.slide.opts........................|mochi.motion.slide.opts|
     mochi.node.props......................................|mochi.node.props|
     mochi.object..............................................|mochi.object|
     mochi.overflow..........................................|mochi.overflow|
@@ -74,7 +76,6 @@ CONTENTS                                                      *mochi-contents*
     mochi.reactive.computation..................|mochi.reactive.computation|
     mochi.reactive.owner..............................|mochi.reactive.owner|
     mochi.signal..............................................|mochi.signal|
-    mochi.slide.opts......................................|mochi.slide.opts|
     mochi.track................................................|mochi.track|
     mochi.transition......................................|mochi.transition|
     mochi.transition.box..............................|mochi.transition.box|
@@ -118,6 +119,12 @@ mochi                                                                  *mochi*
 
     lua/mochi/init.lua
 
+mochi.motion                                                    *mochi.motion*
+    mochi.motion
+    Presets of the `transition`, `starting` and `leaving` props: `collapse`
+    and `slide`.
+    See: `mochi.motion`
+
 mochi.spinner                                                  *mochi.spinner*
     function
     The old name of `loader`.
@@ -150,12 +157,6 @@ mochi.code()                                                    *mochi.code()*
     function mochi.code(...any)
     Code, colored by tree-sitter when given a `lang`.
     See: `mochi.view.components.code`
-
-mochi.collapse()                                            *mochi.collapse()*
-    function mochi.collapse(when: fun():any, content: any, opts?: { duration: number })
-      -> mochi.element
-    Like `show`, but the height animates and hidden content unmounts afterwards.
-    See: `mochi.view.mount.collapse`
 
 mochi.component()                                          *mochi.component()*
     function mochi.factory.element.component(fn: fun(props?: <T>):any)
@@ -222,12 +223,6 @@ mochi.show()                                                    *mochi.show()*
       -> mochi.element
     Renders `content` while `when()` is truthy, and `fallback` otherwise.
     See: `mochi.view.mount.show`
-
-mochi.slide()                                                  *mochi.slide()*
-    function mochi.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.slide.opts)
-      -> mochi.element
-    Shows the page for `key()`, sliding sideways whenever it changes.
-    See: `mochi.view.mount.slide`
 
 mochi.text()                                                    *mochi.text()*
     function mochi.factory.element.text(props: mochi.factory.element.props, style: fun():(mochi.factory.element.style)?|mochi.factory.element.style)
@@ -2440,6 +2435,40 @@ mochi.logger.inspect()                                *mochi.logger.inspect()*
     function mochi.logger.inspect(...any)
 
 ==============================================================================
+mochi.motion
+
+    lua/mochi/motion.lua
+
+Presets of the `transition`, `starting` and `leaving` props, as `m.motion`.
+Anything they do, an element can do with those props itself.
+
+mochi.motion.collapse()                              *mochi.motion.collapse()*
+    function mochi.motion.collapse(when: fun():any, content: any, opts?: { duration: number })
+      -> mochi.element
+    Like `show`, but the height moves between no rows and `auto`, and hidden
+    content unmounts once it is closed.
+
+mochi.motion.slide()                                    *mochi.motion.slide()*
+    function mochi.motion.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.motion.slide.opts)
+      -> mochi.element
+    Shows the page for `key()`, sliding sideways whenever it changes. The page
+    moving away unmounts once it is gone, and the cursor returns to where it was
+    when coming back to a page.
+
+==============================================================================
+mochi.motion.slide.opts                              *mochi.motion.slide.opts*
+
+    lua/mochi/motion.lua
+
+mochi.motion.slide.opts.duration            *mochi.motion.slide.opts.duration*
+    number?
+    ms the slide takes, 320 by default
+
+mochi.motion.slide.opts.forward              *mochi.motion.slide.opts.forward*
+    (fun(from: any, to: any):boolean)?
+    whether the new page comes in from the right, which it does by default
+
+==============================================================================
 mochi.node.props                                            *mochi.node.props*
 
     lua/mochi/factory/element.lua
@@ -3386,23 +3415,6 @@ mochi.signal                                                    *mochi.signal*
 >lua
     mochi.signal = fun(value?: T|fun(previous: T): T): T
 <
-
-==============================================================================
-mochi.slide.opts                                            *mochi.slide.opts*
-
-    lua/mochi/view/mount.lua
-
-Shows the page for `key()`, sliding sideways whenever it changes. The page
-moving away unmounts once it is gone, and the cursor returns to where it was
-when coming back to a page.
-
-mochi.slide.opts.duration                          *mochi.slide.opts.duration*
-    number?
-    ms the slide takes
-
-mochi.slide.opts.forward                            *mochi.slide.opts.forward*
-    (fun(from: any, to: any):boolean)?
-    whether the new page comes in from the right, which it does by default
 
 ==============================================================================
 mochi.track                                                      *mochi.track*
@@ -4569,6 +4581,10 @@ mochi.view.motion                                          *mochi.view.motion*
 
     lua/mochi/view/motion.lua
 
+mochi.view.motion.gone                                *mochi.view.motion.gone*
+    boolean
+    whether its element unmounted
+
 mochi.view.motion:arrive()                        *mochi.view.motion:arrive()*
     mochi.view.motion:arrive(name: any)
     Calls what waits for `name` to get where it was going.
@@ -4711,8 +4727,9 @@ mochi.view.mount.show()                              *mochi.view.mount.show()*
     Renders `content` while `when()` is truthy, and `fallback` otherwise.
 
 mochi.view.mount.slide()                            *mochi.view.mount.slide()*
-    function mochi.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.slide.opts)
+    function mochi.view.mount.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.motion.slide.opts)
       -> mochi.element
+    Shows the page for `key()`, sliding sideways whenever it changes.
 
 ==============================================================================
 mochi.view.opts                                              *mochi.view.opts*
