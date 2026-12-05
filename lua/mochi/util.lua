@@ -72,8 +72,9 @@ end
 function M.throttle(fn, ms)
 	local timer ---@type uv.uv_timer_t?
 	local again = false
+	local stopped = false
 
-	local function stop()
+	local function close_timer()
 		if timer and not timer:is_closing() then
 			timer:stop()
 			timer:close()
@@ -81,11 +82,20 @@ function M.throttle(fn, ms)
 		timer = nil
 	end
 
+	local function stop()
+		stopped = true
+		again = false
+		close_timer()
+	end
+
 	local function wait()
 		timer = assert(vim.uv.new_timer())
 		timer:start(ms, 0, function()
 			vim.schedule(function()
-				stop()
+				close_timer()
+				if stopped then
+					return
+				end
 				if again then
 					again = false
 					fn()
@@ -96,13 +106,15 @@ function M.throttle(fn, ms)
 	end
 
 	return function()
+		stopped = false
 		if timer then
 			again = true
 			return
 		end
 		fn()
 		wait()
-	end, stop
+	end,
+		stop
 end
 
 ---@param str string

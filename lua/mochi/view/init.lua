@@ -812,6 +812,10 @@ function M:destroy()
 	self.press_keys = {}
 	self:unmount()
 	self:commit()
+	reactive.cancel_flush(self.commit_job)
+	if self.marks_buf and drawn[self.marks_buf] == self then
+		drawn[self.marks_buf] = nil
+	end
 	self:restore_modifiable()
 	self.destroyed = true
 	Mochi.views[self] = nil
