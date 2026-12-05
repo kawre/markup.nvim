@@ -7,6 +7,7 @@
 --- With `overlay` there is no spacer, so appearing moves nothing. Fixed elements
 --- stack in order, and an empty one takes no room.
 
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local hl = require("mochi.view.hl")
 local protocol = require("mochi.view.protocol")
 local reactive = require("mochi.reactive")

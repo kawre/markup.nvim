@@ -41,6 +41,10 @@ pub struct Constraints {
     pub whole_words: bool,
     /// Percentage widths depending on this intrinsic measurement resolve as auto.
     pub shares_as_auto: bool,
+    /// Cells at the end of `exact_width` that the node's own lines of text do
+    /// not wrap into. A grid track that whole cells made wider than its share
+    /// has them, as a browser wraps text in the share itself.
+    pub wrap_inset: i32,
 }
 
 impl Constraints {
@@ -55,6 +59,7 @@ impl Constraints {
             fit: false,
             whole_words: false,
             shares_as_auto: false,
+            wrap_inset: 0,
         }
     }
 
@@ -91,9 +96,17 @@ pub struct Space {
     pub fit: bool,
     pub whole_words: bool,
     pub shares_as_auto: bool,
+    /// Cells at the end of `width` that its own lines of text do not wrap
+    /// into; see `Constraints::wrap_inset`. What it holds gets all of it.
+    pub wrap_inset: i32,
 }
 
 impl Space {
+    /// Where its own lines of text wrap.
+    pub fn wrap_width(self) -> i32 {
+        (self.width - self.wrap_inset).max(0)
+    }
+
     /// Whether text may break at `width` in this space.
     pub fn can_wrap(self) -> bool {
         !self.intrinsic || self.fit
@@ -195,6 +208,11 @@ fn content_space(style: &Style, constraints: Constraints) -> Space {
         whole_words: constraints.whole_words,
         shares_as_auto: !exact
             && (constraints.shares_as_auto || constraints.intrinsic || used == Length::Fit),
+        wrap_inset: if constraints.exact_width.is_some() {
+            constraints.wrap_inset
+        } else {
+            0
+        },
     }
 }
 

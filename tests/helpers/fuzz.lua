@@ -63,7 +63,6 @@ local DYNAMIC = {
 	padding = { 0, 1, { 0, 2 }, { 1, 0, 0, 3 } },
 	margin = { 0, { 1, 0 }, { 0, 1, 0, 2 } },
 	gap = { 0, 1, { 1, 2 } },
-	vertical = { true, false },
 	snap = { true, false },
 }
 -- `pairs` order is not the same from one run to the next, and a seed must be.
@@ -135,7 +134,7 @@ function F.world(r, opts)
 			props.justify = r.chance(0.5) and r.pick(JUSTIFY) or nil
 			props.align = r.chance(0.5) and r.pick(ALIGN) or nil
 			props.wrap = r.chance(0.3) or nil
-			props.vertical = r.chance(0.3) or nil
+			props.direction = r.chance(0.3) and "column" or nil
 			props.gap = r.chance(0.3) and r.int(0, 2) or nil
 		elseif tag == "grid" then
 			props.columns = r.pick({ 2, 3, { "auto", "1fr" }, { 5, "1fr", "auto" } })
@@ -232,7 +231,7 @@ function F.world(r, opts)
 				return build(spec.fallback, item)
 			end)
 		elseif kind == "collapse" then
-			return m.collapse(function()
+			return m.motion.collapse(function()
 				return read(spec.knob)
 			end, function()
 				return m.block({ build(spec.child, item) })
@@ -247,7 +246,7 @@ function F.world(r, opts)
 				end),
 			})
 		elseif kind == "slide" then
-			return m.slide(function()
+			return m.motion.slide(function()
 				return read(spec.knob)
 			end, function(page)
 				return m.block({ "page " .. page, build(spec.pages[page], item) })

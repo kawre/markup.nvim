@@ -106,7 +106,8 @@ end
 local function Popup()
 	return m.show(
 		popup,
-		m.vflex({
+		m.flex({
+			direction = "column",
 			position = "absolute",
 			top = 2,
 			left = 8,
@@ -123,7 +124,8 @@ local function Popup()
 end
 
 local App = m.component(function()
-	return m.vflex({
+	return m.flex({
+		direction = "column",
 		position = "relative",
 		gap = 1,
 		Header(),

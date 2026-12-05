@@ -125,7 +125,7 @@ fn measure_texts(tree: &mut Tree, texts: &[Index], constraints: Constraints) -> 
         space.width = space.width.max(longest);
     }
     let wraps = space.can_wrap() && tree.text_wraps(texts[0]);
-    let limit = if wraps { space.width } else { i32::MAX };
+    let limit = if wraps { space.wrap_width() } else { i32::MAX };
     let (flowed, _) = wrap::flow(tree, texts, limit, space, !space.whole_words);
 
     // A block fills the width it is given, and takes the height it is given.

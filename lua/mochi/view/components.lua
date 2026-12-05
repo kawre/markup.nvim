@@ -411,7 +411,6 @@ end
 ---@param style? mochi.factory.element.style
 function M.code(props, style)
 	local m = require("mochi")
-	local defaults = require("mochi.view.defaults")
 
 	if type(props) ~= "table" or getmetatable(props) then
 		props = { props }
@@ -439,7 +438,7 @@ function M.code(props, style)
 	end
 	outer.style = style or outer.style
 	if outer.style == nil then
-		outer.style = defaults.code
+		outer.style = { link = "MochiCode" }
 	end
 
 	local lang = props.lang
@@ -464,11 +463,5 @@ function M.code(props, style)
 
 	return m.inline(outer)
 end
-
--- The names from before there were loaders that do not spin, kept for the
--- plugins that use them.
-M.spinners = M.loaders
-M.spinner_names = M.loader_names
-M.spinner = M.loader
 
 return M

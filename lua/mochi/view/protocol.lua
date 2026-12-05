@@ -66,6 +66,9 @@ local distribute = choice(
 	{ start = 1, ["end"] = 2, center = 3, between = 4, around = 5, evenly = 6, stretch = 7 },
 	"justify"
 )
+local function optional_distribute(value)
+	return value == nil and 0 or distribute(value)
+end
 local direction = choice({ row = 0, column = 1 }, "direction")
 local position = choice({ static = 0, relative = 1, absolute = 2 }, "position")
 local function optional_position(value)
@@ -103,9 +106,9 @@ M.style = {
 	interactive = { 14, flag },
 	direction = { 15, direction },
 	wrap = { 16, flag },
-	justify = { 17, distribute },
+	justify = { 17, optional_distribute },
 	align = { 18, align },
-	align_content = { 19, distribute },
+	align_content = { 19, optional_distribute },
 	align_self = { 20, optional_align },
 	row_gap = { 21, number },
 	column_gap = { 22, number },

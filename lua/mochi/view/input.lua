@@ -19,6 +19,7 @@
 ---   while focused; the editor's scratch buffer holds the real text so
 ---   native Vim motions and operators work on it.
 
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local ffi = require("ffi")
 local hl = require("mochi.view.hl")
 local protocol = require("mochi.view.protocol")

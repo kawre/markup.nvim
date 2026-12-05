@@ -1,8 +1,9 @@
 //! CSS grid: fixed, auto and fractional tracks, spans and auto placement.
 
 use super::anonymous::{self, Unit};
+use super::flex::offsets;
 use super::{Constraints, Space, Strategy, share};
-use crate::engine::style::{Align, Direction, Length, Track};
+use crate::engine::style::{Align, Direction, Distribute, Length, Track};
 use crate::engine::tree::{Index, Size, Tree};
 
 pub struct Grid;
@@ -151,7 +152,7 @@ fn size_tracks(
     available: Option<i32>,
     fill: bool,
     contributions: &[Contribution],
-) -> Vec<i32> {
+) -> (Vec<i32>, Vec<f32>) {
     let track = |position: usize| tracks.get(position).copied().unwrap_or(Track::Auto);
     let fraction = |position: usize| match track(position) {
         Track::Fr(fraction) => fraction,
@@ -209,12 +210,15 @@ fn size_tracks(
         for (p, size) in limit.iter_mut().enumerate() {
             *size = (*size).max((per * fraction(p)).round() as i32);
         }
-        return limit;
+        let exact = limit.iter().map(|&size| size as f32).collect();
+        return (limit, exact);
     };
     let gaps = gap * (count as i32 - 1).max(0);
 
     // Room to spare goes to the tracks that would like more, up to that.
     let mut sizes = base.clone();
+    // What fractions share, before whole cells round it.
+    let mut shared: Vec<Option<f32>> = vec![None; count];
     let mut free = available - gaps - sizes.iter().sum::<i32>();
     loop {
         let growing: Vec<usize> = (0..count)
@@ -275,6 +279,7 @@ fn size_tracks(
                 for (position, extra) in share(left.max(0), &weights).into_iter().enumerate() {
                     if !frozen[position] {
                         sizes[position] = extra;
+                        shared[position] = Some(left.max(0) as f32 * weights[position] / weight);
                     }
                 }
                 break;
@@ -292,7 +297,12 @@ fn size_tracks(
         }
     }
 
-    sizes
+    let exact = sizes
+        .iter()
+        .zip(shared)
+        .map(|(&size, shared)| shared.unwrap_or(size as f32))
+        .collect();
+    (sizes, exact)
 }
 
 /// Whether an item fills the width of its area: stretched, with no width of
@@ -303,11 +313,20 @@ fn stretches_x(tree: &Tree, item: &Placed, justify_items: Align) -> bool {
     justify == Align::Stretch && style.width == Length::Auto
 }
 
-fn starts(sizes: &[i32], gap: i32) -> Vec<i32> {
+/// Whether leftover space stretches `auto` tracks, as CSS's `normal` and
+/// `stretch` do.
+fn stretches(mode: Distribute) -> bool {
+    matches!(mode, Distribute::Normal | Distribute::Stretch)
+}
+
+/// Where each track starts, after the space `spaces` puts before it.
+fn starts(sizes: &[i32], gap: i32, spaces: &[i32]) -> Vec<i32> {
     let mut position = 0;
     sizes
         .iter()
-        .map(|size| {
+        .zip(spaces)
+        .map(|(size, space)| {
+            position += space;
             let start = position;
             position += size + gap;
             start
@@ -319,6 +338,18 @@ fn area(sizes: &[i32], start: usize, span: usize, gap: i32) -> i32 {
     let end = (start + span).min(sizes.len());
     sizes[start.min(end)..end].iter().sum::<i32>()
         + gap * (end.saturating_sub(start) as i32 - 1).max(0)
+}
+
+/// The cells whole cells add to an item's area past the share it has, which
+/// its content does not wrap into.
+fn inset(sizes: &[i32], exact: &[f32], item: &Placed, gap: i32) -> i32 {
+    let end = (item.column + item.column_span).min(exact.len());
+    let start = item.column.min(end);
+    let share = exact[start..end].iter().sum::<f32>()
+        + (gap * (end.saturating_sub(start) as i32 - 1).max(0)) as f32;
+    // A little past a whole cell still counts as it, as float sums drift.
+    let whole = (share + 0.001).floor() as i32;
+    (area(sizes, item.column, item.column_span, gap) - whole).max(0)
 }
 
 fn total(sizes: &[i32], gap: i32) -> i32 {
@@ -334,6 +365,7 @@ impl Strategy for Grid {
         let row_tracks = extra.rows.clone();
         let flow = extra.auto_flow;
         let (justify_items, align_items) = (extra.justify_items, extra.align);
+        let (justify, align_content) = (extra.justify, extra.align_content);
         let row_gap = extra.row_gap.max(style.spacing);
         let column_gap = extra.column_gap.max(style.spacing);
 
@@ -360,7 +392,11 @@ impl Strategy for Grid {
                         },
                     )
                     .width,
-                min: if item.unit.style(tree).extra().scrolls {
+                // As CSS's automatic minimum, which a scroll container does
+                // not have: zero, unless it has a width of its own.
+                min: if item.unit.style(tree).extra().scrolls
+                    && item.unit.style(tree).width == Length::Auto
+                {
                     0
                 } else {
                     let constraints = Constraints {
@@ -373,7 +409,7 @@ impl Strategy for Grid {
             .collect();
 
         let available_width = space.can_wrap().then_some(space.width);
-        let columns = if space.intrinsic {
+        let (columns, exact_columns) = if space.intrinsic {
             // As CSS sizes a grid by its content: fractions take what their
             // items need, and only share space past that when it is short.
             let natural = size_tracks(
@@ -385,7 +421,7 @@ impl Strategy for Grid {
                 &widths,
             );
             match available_width {
-                Some(width) if total(&natural, column_gap) > width => size_tracks(
+                Some(width) if total(&natural.0, column_gap) > width => size_tracks(
                     &column_tracks,
                     grid.columns,
                     column_gap,
@@ -401,7 +437,7 @@ impl Strategy for Grid {
                 grid.columns,
                 column_gap,
                 available_width,
-                true,
+                stretches(justify),
                 &widths,
             )
         };
@@ -412,12 +448,14 @@ impl Strategy for Grid {
                 let width = area(&columns, item.column, item.column_span, column_gap);
                 // As wide as it is laid out below, so its row holds it.
                 let stretch_x = stretches_x(tree, item, justify_items);
+                let inset = inset(&columns, &exact_columns, item, column_gap);
                 let constraints = Constraints {
                     exact_width: stretch_x.then_some(width),
+                    wrap_inset: if stretch_x { inset } else { 0 },
                     intrinsic: !stretch_x,
                     fit: !stretch_x,
                     shares_as_auto: space.shares_as_auto,
-                    ..Constraints::available(width)
+                    ..Constraints::available(if stretch_x { width } else { width - inset })
                 };
                 let height = item.unit.size(tree, constraints).height;
                 Contribution {
@@ -429,17 +467,29 @@ impl Strategy for Grid {
             })
             .collect();
 
-        let rows = size_tracks(
+        let (rows, _) = size_tracks(
             &row_tracks,
             grid.rows,
             row_gap,
             space.height,
-            true,
+            stretches(align_content),
             &heights,
         );
 
-        let column_starts = starts(&columns, column_gap);
-        let row_starts = starts(&rows, row_gap);
+        // What the tracks leave of the grid, spread as `justify` and
+        // `align_content` say.
+        let column_spaces = match available_width {
+            Some(width) if !space.intrinsic => {
+                offsets(width - total(&columns, column_gap), columns.len(), justify)
+            }
+            _ => vec![0; columns.len()],
+        };
+        let row_spaces = match space.height {
+            Some(height) => offsets(height - total(&rows, row_gap), rows.len(), align_content),
+            None => vec![0; rows.len()],
+        };
+        let column_starts = starts(&columns, column_gap, &column_spaces);
+        let row_starts = starts(&rows, row_gap, &row_spaces);
 
         for item in &items {
             let width = area(&columns, item.column, item.column_span, column_gap);
@@ -452,11 +502,12 @@ impl Strategy for Grid {
 
             let stretch_x = stretches_x(tree, item, justify_items);
             let stretch_y = align == Align::Stretch && style.height == Length::Auto;
+            let inset = inset(&columns, &exact_columns, item, column_gap);
 
             let outer = item.unit.measure(
                 tree,
                 Constraints {
-                    width,
+                    width: if stretch_x { width } else { width - inset },
                     height: Some(height),
                     exact_width: stretch_x.then_some(width),
                     exact_height: stretch_y.then_some(height),
@@ -465,6 +516,7 @@ impl Strategy for Grid {
                     ignore_own_width: false,
                     whole_words: false,
                     shares_as_auto: space.shares_as_auto,
+                    wrap_inset: if stretch_x { inset } else { 0 },
                 },
             );
 
@@ -482,8 +534,8 @@ impl Strategy for Grid {
         }
 
         Size {
-            width: total(&columns, column_gap),
-            height: total(&rows, row_gap),
+            width: total(&columns, column_gap) + column_spaces.iter().sum::<i32>(),
+            height: total(&rows, row_gap) + row_spaces.iter().sum::<i32>(),
         }
     }
 }
@@ -491,7 +543,7 @@ impl Strategy for Grid {
 #[cfg(test)]
 mod tests {
     use super::super::testing::*;
-    use crate::engine::style::{Align, Direction, Display, Length, Track};
+    use crate::engine::style::{Align, Direction, Display, Distribute, Length, Track};
     use crate::engine::tree::{Index, Tree};
 
     fn cell(tree: &mut Tree, id: u32, value: &str) -> Index {
@@ -513,6 +565,61 @@ mod tests {
             geometry.outer.width,
             geometry.outer.height,
         )
+    }
+
+    #[test]
+    fn auto_tracks_stretch_only_when_justify_is_unset() {
+        let mut tree = Tree::default();
+        let (a, b) = (cell(&mut tree, 1, "a"), cell(&mut tree, 2, "bc"));
+        let root = grid(&mut tree, vec![Track::Auto, Track::Auto], &[a, b]);
+        measure(&mut tree, root, 30);
+        assert_eq!(rect(&tree, b).2 + rect(&tree, a).2, 30);
+
+        tree.node_mut(root).style.extra_mut().justify = Distribute::Start;
+        tree.mark_dirty(root);
+        measure(&mut tree, root, 30);
+        assert_eq!(rect(&tree, a), (0, 0, 1, 1));
+        assert_eq!(rect(&tree, b), (1, 0, 2, 1));
+    }
+
+    #[test]
+    fn justify_spreads_what_the_tracks_leave() {
+        let mut tree = Tree::default();
+        let (a, b) = (cell(&mut tree, 1, "a"), cell(&mut tree, 2, "b"));
+        let root = grid(&mut tree, vec![Track::Cells(4), Track::Cells(6)], &[a, b]);
+        tree.node_mut(root).style.extra_mut().justify = Distribute::Center;
+
+        measure(&mut tree, root, 30);
+
+        assert_eq!(rect(&tree, a), (10, 0, 4, 1));
+        assert_eq!(rect(&tree, b), (14, 0, 6, 1));
+    }
+
+    #[test]
+    fn text_wraps_in_a_fraction_share_not_its_whole_cells() {
+        let mut tree = Tree::default();
+        let a = cell(&mut tree, 1, "x");
+        let b = cell(&mut tree, 2, "abc def");
+        // Two tracks share 13 cells: 6.5 each, so text wraps at 6.
+        let root = grid(&mut tree, vec![Track::Fr(1.0), Track::Fr(1.0)], &[a, b]);
+
+        measure(&mut tree, root, 13);
+
+        assert_eq!(rect(&tree, b).3, 2);
+    }
+
+    #[test]
+    fn a_scrolling_item_with_a_width_keeps_it_as_its_minimum() {
+        let mut tree = Tree::default();
+        let (a, b) = (cell(&mut tree, 1, ""), cell(&mut tree, 2, ""));
+        let style = &mut tree.node_mut(a).style;
+        style.width = Length::Cells(8);
+        style.extra_mut().scrolls = true;
+        let root = grid(&mut tree, vec![Track::Fr(1.0), Track::Fr(1.0)], &[a, b]);
+
+        measure(&mut tree, root, 10);
+
+        assert_eq!(rect(&tree, b), (8, 0, 2, 1));
     }
 
     #[test]

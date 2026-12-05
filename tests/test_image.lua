@@ -135,7 +135,7 @@ T["a collapse hides it while it is cut"] = function()
 	run([[
 		Mochi.animate.manual = true
 		open = m.signal(true)
-		view:render(m.block({ m.collapse(open, function() return m.image({ data = png(100, 100), width = 10 }) end, { duration = 100 }) }))
+		view:render(m.block({ m.motion.collapse(open, function() return m.image({ data = png(100, 100), width = 10 }) end, { duration = 100 }) }))
 	]])
 	eq(get("count()"), 1)
 

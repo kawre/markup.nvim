@@ -107,7 +107,7 @@ Source: `lua/mochi/view/mount.lua`
 Fields:
 
 - `align`: `(fun():mochi.align|mochi.align)?`
-- `align_content`: `(fun():mochi.justify|mochi.justify)?`
+- `align_content`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 - `align_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
 - `basis`: `(fun():mochi.length|mochi.length)?`
@@ -130,9 +130,10 @@ Fields:
 - `inert`: `(boolean|fun():boolean)?` - the element and all in it take no cursor: no snapping onto them, no hover, no press
 - `inset`: `(fun():mochi.edges|mochi.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
 - `interactive`: `(boolean|fun():boolean)?` - a place the cursor can land, without `on_press`
-- `justify`: `(fun():mochi.justify|mochi.justify)?`
+- `justify`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 - `justify_items`: `(fun():mochi.align|mochi.align)?`
 - `justify_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
+- `leaving`: `(table|fun(box: mochi.transition.box):table)?` - the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
 - `left`: `(integer|fun():integer)?`
 - `margin`: `(fun():mochi.edges|mochi.edges)?` - vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
 - `margin_bottom`: `(integer|fun():integer)?`
@@ -145,6 +146,7 @@ Fields:
 - `min_width`: `(fun():mochi.length|mochi.length)?`
 - `on_hover`: `fun(hovered: boolean)?` - called as the cursor comes onto the element and leaves it
 - `on_press`: `fun()?` - called on <CR>, or on a click, which makes the element a place the cursor can land
+- `on_transition_end`: `fun(prop: string)?` - called when a prop that moves gets there
 - `order`: `(integer|fun():integer)?`
 - `overflow`: `(fun():mochi.overflow|mochi.overflow)?` - sets `overflow_x` and `overflow_y`, as in CSS
 - `overflow_x`: `(fun():mochi.overflow|mochi.overflow)?` - cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
@@ -166,10 +168,11 @@ Fields:
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children
+- `starting`: `(table|fun(space: mochi.transition.box):table)?` - the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
 - `style`: `(fun():(mochi.factory.element.style)?|mochi.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
-- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
+- `transition`: `(mochi.transition)?` - how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 - `white_space`: `("normal"|"nowrap"|fun():"normal"|"nowrap")?` - whether text wraps, inherited
 - `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`
@@ -280,7 +283,7 @@ Source: `lua/mochi/view/input.lua`
 Fields:
 
 - `align`: `(fun():mochi.align|mochi.align)?`
-- `align_content`: `(fun():mochi.justify|mochi.justify)?`
+- `align_content`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 - `align_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
 - `auto_focus`: `boolean?` - focus the input automatically when it mounts
@@ -310,9 +313,10 @@ Fields:
 - `inert`: `(boolean|fun():boolean)?` - the element and all in it take no cursor: no snapping onto them, no hover, no press
 - `inset`: `(fun():mochi.edges|mochi.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
 - `interactive`: `(boolean|fun():boolean)?` - a place the cursor can land, without `on_press`
-- `justify`: `(fun():mochi.justify|mochi.justify)?`
+- `justify`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 - `justify_items`: `(fun():mochi.align|mochi.align)?`
 - `justify_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
+- `leaving`: `(table|fun(box: mochi.transition.box):table)?` - the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
 - `left`: `(integer|fun():integer)?`
 - `margin`: `(fun():mochi.edges|mochi.edges)?` - vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
 - `margin_bottom`: `(integer|fun():integer)?`
@@ -332,6 +336,7 @@ Fields:
 - `on_hover`: `fun(hovered: boolean)?` - called as the cursor comes onto the element and leaves it
 - `on_press`: `fun()?` - called on <CR>, or on a click, which makes the element a place the cursor can land
 - `on_submit`: `fun(value: string)?` - called on `<CR>`, or on `<C-CR>` while typing in a wrapped input
+- `on_transition_end`: `fun(prop: string)?` - called when a prop that moves gets there
 - `order`: `(integer|fun():integer)?`
 - `overflow`: `(fun():mochi.overflow|mochi.overflow)?` - sets `overflow_x` and `overflow_y`, as in CSS
 - `overflow_x`: `(fun():mochi.overflow|mochi.overflow)?` - cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
@@ -355,11 +360,12 @@ Fields:
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children
+- `starting`: `(table|fun(space: mochi.transition.box):table)?` - the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
 - `style`: `(fun():(mochi.factory.element.style)?|mochi.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
+- `transition`: `(mochi.transition)?` - how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 - `value`: `(string|fun():string|fun(value?: string):string)?` - controlled signal, controlled getter, or initial string value
-- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
 - `white_space`: `("normal"|"nowrap"|"pre-wrap"|fun():"normal"|"nowrap")?` - use "pre-wrap" for word wrapping and preserved line breaks
 - `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`
@@ -624,19 +630,6 @@ Source: `lua/mochi/reactive.lua`
 ```lua
 ---@alias mochi.signal fun(value?: T|fun(previous: T): T): T
 ```
-
-## mochi.slide.opts
-
-Source: `lua/mochi/view/mount.lua`
-
-Shows the page for `key()`, sliding sideways whenever it changes. The page
-moving away unmounts once it is gone, and the cursor returns to where it was
-when coming back to a page.
-
-Fields:
-
-- `duration`: `number?` - ms the slide takes
-- `forward`: `(fun(from: any, to: any):boolean)?` - whether the new page comes in from the right, which it does by default
 
 ## mochi.util
 

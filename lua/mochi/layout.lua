@@ -1,6 +1,8 @@
 -- Adapted from folke/snacks.nvim (https://github.com/folke/snacks.nvim),
 -- licensed under the Apache License, Version 2.0, with modifications.
 
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
+
 ---@class mochi.layout
 ---@field opts mochi.layout.config
 ---@field root mochi.window
@@ -195,6 +197,7 @@ function M:each(cb, opts)
 end
 
 ---@param win string
+---@package
 function M:needs_layout(win)
 	local w = self.wins[win]
 	return w and w.layout ~= false and not self:is_hidden(win)

@@ -245,14 +245,14 @@ Ask for the natural size, so blocks do not fill the width.
 0
 
 ```rust
-pub fit: bool, /// Keep each word whole, even past `width`. A word longer than its line /// still breaks when drawn, as with CSS `overflow-wrap: break-word`, but /// the narrowest a node can be is its longest word, as CSS `min-content`. pub whole_words: bool, /// Percentage widths depending on this intrinsic measurement resolve as auto. pub shares_as_auto: bool, }
+pub fit: bool, /// Keep each word whole, even past `width`. A word longer than its line /// still breaks when drawn, as with CSS `overflow-wrap: break-word`, but /// the narrowest a node can be is its longest word, as CSS `min-content`. pub whole_words: bool, /// Percentage widths depending on this intrinsic measurement resolve as auto. pub shares_as_auto: bool, /// Cells at the end of `exact_width` that the node's own lines of text do /// not wrap into. A grid track that whole cells made wider than its share
 ```
 
 With `intrinsic`, still wrap at `width`, like CSS `fit-content`.
 0
 
 ```rust
-pub whole_words: bool, /// Percentage widths depending on this intrinsic measurement resolve as auto. pub shares_as_auto: bool, }  impl Constraints
+pub whole_words: bool, /// Percentage widths depending on this intrinsic measurement resolve as auto. pub shares_as_auto: bool, /// Cells at the end of `exact_width` that the node's own lines of text do /// not wrap into. A grid track that whole cells made wider than its share /// has them, as a browser wraps text in the share itself. pub wrap_inset: i32, }
 ```
 
 Keep each word whole, even past `width`. A word longer than its line
@@ -261,10 +261,19 @@ the narrowest a node can be is its longest word, as CSS `min-content`.
 0
 
 ```rust
-pub shares_as_auto: bool, }  impl Constraints
+pub shares_as_auto: bool, /// Cells at the end of `exact_width` that the node's own lines of text do /// not wrap into. A grid track that whole cells made wider than its share /// has them, as a browser wraps text in the share itself. pub wrap_inset: i32, }  impl Constraints
 ```
 
 Percentage widths depending on this intrinsic measurement resolve as auto.
+0
+
+```rust
+pub wrap_inset: i32, }  impl Constraints
+```
+
+Cells at the end of `exact_width` that the node's own lines of text do
+not wrap into. A grid track that whole cells made wider than its share
+has them, as a browser wraps text in the share itself.
 0
 
 ```rust
@@ -280,6 +289,21 @@ pub struct Space
 ```
 
 The content box a strategy arranges children in.
+0
+
+```rust
+pub wrap_inset: i32, }  impl Space
+```
+
+Cells at the end of `width` that its own lines of text do not wrap
+into; see `Constraints::wrap_inset`. What it holds gets all of it.
+0
+
+```rust
+pub fn wrap_width(self) -> i32
+```
+
+Where its own lines of text wrap.
 0
 
 ```rust

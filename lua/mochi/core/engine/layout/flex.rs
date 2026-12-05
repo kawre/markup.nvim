@@ -103,6 +103,7 @@ impl Axis {
                 ignore_own_width: false,
                 whole_words: false,
                 shares_as_auto: space.shares_as_auto,
+                wrap_inset: 0,
             }
         } else {
             Constraints {
@@ -115,6 +116,7 @@ impl Axis {
                 ignore_own_width: false,
                 whole_words: false,
                 shares_as_auto: space.shares_as_auto,
+                wrap_inset: 0,
             }
         }
     }
@@ -142,7 +144,25 @@ fn collect_items(
     ordered
         .into_iter()
         .map(|(_, unit)| {
-            let natural = unit.size(tree, axis.natural(space));
+            let style = unit.style(tree);
+            let extra = style.extra();
+            // As CSS: a column item that stretches has the container's width
+            // before its height is known, so its text wraps at that width.
+            let stretched = axis.column
+                && !space.intrinsic
+                && extra.align_self.unwrap_or(align) == Align::Stretch
+                && style.width == Length::Auto;
+            let natural = if stretched {
+                let constraints = Constraints {
+                    exact_width: Some(space.width),
+                    intrinsic: false,
+                    fit: false,
+                    ..axis.natural(space)
+                };
+                unit.size(tree, constraints)
+            } else {
+                unit.size(tree, axis.natural(space))
+            };
 
             let style = unit.style(tree);
             let extra = style.extra();
@@ -356,7 +376,7 @@ pub(super) fn offsets(free: i32, count: usize, mode: Distribute) -> Vec<i32> {
     let start = |position: usize| -> i32 {
         let i = position as f64;
         let value = match mode {
-            Distribute::Start | Distribute::Stretch => 0.0,
+            Distribute::Normal | Distribute::Start | Distribute::Stretch => 0.0,
             Distribute::End => free_f,
             Distribute::Center => (free_f / 2.0).floor(),
             Distribute::Between if count == 1 => 0.0,
@@ -478,7 +498,7 @@ impl Strategy for Flex {
             if lines.len() == 1 && !wrap {
                 lines[0].cross = cross;
             } else if free > 0 {
-                if align_content == Distribute::Stretch {
+                if matches!(align_content, Distribute::Normal | Distribute::Stretch) {
                     let shares = share(free, &vec![1.0; lines.len()]);
                     for (line, extra_cross) in lines.iter_mut().zip(shares) {
                         line.cross += extra_cross;
@@ -900,6 +920,17 @@ mod tests {
 
         assert_eq!(measure(&mut tree, root, 5).height, 4);
         assert_eq!(tree.node(b).geometry.y, 3);
+    }
+
+    #[test]
+    fn a_stretched_column_item_wraps_at_the_container_width() {
+        let mut tree = Tree::default();
+        let label = text(&mut tree, 1, "abcdefghij");
+        let root = element(&mut tree, 2, Display::Flex, &[label]);
+        tree.node_mut(root).style.extra_mut().direction = Direction::Column;
+
+        // A word longer than the column breaks at its width.
+        assert_eq!(measure(&mut tree, root, 6).height, 2);
     }
 
     #[test]

@@ -2,7 +2,6 @@ local _type = type
 
 ---@alias mochi.element.typeof
 ---| "function"
----| "class"
 ---| "fragment"
 ---| "element"
 

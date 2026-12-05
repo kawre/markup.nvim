@@ -167,11 +167,13 @@ holds the children and its keys are props. Shorthands: `m.inline("text")`,
 | `m.block` | Starts on a new line and takes the full width, like a CSS block |
 | `m.inline` | A run of text in the line, like a CSS inline span |
 | `m.button` | A block as wide as its content, interactive, pressed by `on_press` |
-| `m.flex` / `m.hflex` / `m.vflex` | Flexbox, row by default, `vflex` is a column |
+| `m.flex` | Flexbox, a row by default, `direction = "column"` for a column |
 | `m.grid` | CSS grid, with `columns` and `rows` |
 | `m.code` | Code, colored by tree-sitter when given `lang` (`display = "block"` for a block) |
 | `m.newl` | An empty line |
 | `m.fragment` | Children without a box of their own |
+
+These are all the tags: any other `m.` name, such as `m.vflex`, is an error.
 
 Children can be strings, numbers, elements, lists of them, or **functions**
 (including signals). A function child is re-read when the signals it reads
@@ -184,7 +186,7 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
   `border` (`"single"`, `"rounded"`, `"double"`, `"heavy"`, `"half"`),
   `border_style`, `border_sides`, `overflow`, `overflow_x`, `overflow_y`,
   `text_overflow`, `white_space`.
-- Flex and grid: `direction`, `vertical`, `reverse`, `wrap`, `justify`,
+- Flex and grid: `direction`, `reverse`, `wrap`, `justify`,
   `align`, `align_self`, `gap`, `grow`, `shrink`, `basis`, `columns`, `rows`,
   `column`, `row`, `column_span`, `row_span`.
 - Position: `position` (`"static"`, `"relative"`, `"absolute"`, `"fixed"`),
@@ -251,10 +253,10 @@ view:render(m.block({
 - `m.each(list, render, { key = fn }?)` renders a keyed list and keeps the UI
   of items that stay. The render callback receives item and one-based index
   accessors. Read them in dynamic children or props to follow updates.
-- `m.collapse(when, content, { duration? }?)` is like `show`, but the height
-  animates (`duration` in ms).
-- `m.slide(key, render, { duration?, forward? }?)` slides between pages as
-  `key()` changes (`forward` is a boolean or `fun(from, to): boolean`).
+- `m.motion.collapse(when, content, { duration? }?)` is like `show`, but the
+  height animates (`duration` in ms). A preset of `transition` (see Animation).
+- `m.motion.slide(key, render, { duration?, forward? }?)` slides between pages
+  as `key()` changes (`forward` is `fun(from, to): boolean`). Also a preset.
 - `m.use_view()` gives the view of the current component, and
   `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
 - `m.provide` / `m.inject` pass values down without props.
@@ -287,6 +289,32 @@ natively with `j`/`k`/`G`/`gg`, render it in its own `Mochi.window`. See
 
 ## Animation, loaders, canvas, images, picker
 
+Any element animates its props as CSS transitions do:
+
+```lua
+m.show(open, function()
+  return m.block({
+    height = "auto",
+    overflow_y = "clip",
+    transition = { height = 150 },  -- ms; or { duration, easing, delay }
+    starting = { height = 0 },      -- as CSS @starting-style: where it enters from
+    leaving = { height = 0 },       -- where it goes before show/each unmounts it
+    content,
+  })
+end)
+```
+
+- `transition` is ms for every prop, or a table by prop, by family (`margin`,
+  `padding`, `inset`, `gap`) or `all`. Props in whole cells move: sizes,
+  `top`/`right`/`bottom`/`left`, margins, paddings, gaps. `height = "auto"` and
+  `width = "fit"` move to the content's size. Other props change at once.
+- Changing a prop (a signal) moves it from where it is now, even midway.
+- `starting` and `leaving` only act under `m.show` and `m.each`, and
+  `starting` not on their first run. Coming back while leaving turns around.
+  Either may be `fun(box)`: `starting` gets the space it enters
+  (`{ width, height }`), `leaving` its own box, as in
+  `leaving = function(box) return { position = "absolute", left = -box.width } end`.
+- `on_transition_end = function(prop) ... end` runs when a prop arrives.
 - `m.animated(value, opts)` is a number that animates towards each value
   written to it. `m.frames(list, opts)` cycles through values. Create both
   inside `m.component` so they dispose automatically on `view:destroy()`.
@@ -344,7 +372,11 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
    `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
    (or `view:snap_cursor()` / `view:update_hover()`), and test clicks with
-   `view:click({ winid = win.win, line = row, column = col }, "single" | "double")`.
+   `view:click({ line = row, wincol = col }, "single" | "double")` (1-based
+   `line` and `wincol`, as `getmousepos()` returns). To test live resizes
+   headlessly, change `vim.o.columns, vim.o.lines`, fire
+   `vim.api.nvim_exec_autocmds("VimResized", {})` so `Mochi.window` resizes the
+   float and the view lays out for it, then flush.
 6. **Verify cleanup:** send the close key (such as `q`), then check that no
    `Mochi.views` remain open, `Mochi.animate.count() == 0`, and no `vim.uv`
    timers leaked. If the UI used `m.loader` or `m.animated`, wait one frame
@@ -392,9 +424,6 @@ For interactive debugging inside a live Neovim session, `:MochiInspect` (or
   Because `width` is `content-box`, `m.button({ width = "full", padding = { 0, 1 } })`
   bleeds onto a parent's right border. Use `m.block` with default `width = "auto"`
   for padded full-width rows.
-- **`m.slide` lays out pages at full window width (`view:columns()`).** Put
-  horizontal `padding` and `border` inside `m.slide`'s render callback rather
-  than on a parent box around it, or the right edge of every page is clipped.
 - **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
   them in `vim.schedule_wrap` before writing a signal.
 - **`snap = true` starts at `(1, 0)` until the first `CursorMoved`.** Call

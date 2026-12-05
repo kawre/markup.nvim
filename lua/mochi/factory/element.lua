@@ -1,3 +1,4 @@
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local Element = require("mochi.element")
 
 --- Attributes of a highlight group, as `nvim_set_hl` takes them, with the CSS
@@ -55,12 +56,11 @@ local Element = require("mochi.element")
 ---@field white_space? "normal"|"nowrap"|fun(): "normal"|"nowrap" whether text wraps, inherited
 --- Flex and grid
 ---@field direction? "row"|"column"|fun(): "row"|"column"
----@field vertical? boolean|fun(): boolean shorthand for `direction = "column"`
 ---@field reverse? boolean|fun(): boolean
 ---@field wrap? boolean|fun(): boolean
----@field justify? mochi.justify|fun(): mochi.justify
+---@field justify? mochi.justify|fun(): mochi.justify? where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 ---@field align? mochi.align|fun(): mochi.align
----@field align_content? mochi.justify|fun(): mochi.justify
+---@field align_content? mochi.justify|fun(): mochi.justify? where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 ---@field align_self? mochi.align|"auto"|fun(): mochi.align|"auto"
 ---@field justify_items? mochi.align|fun(): mochi.align
 ---@field justify_self? mochi.align|"auto"|fun(): mochi.align|"auto"
@@ -88,6 +88,11 @@ local Element = require("mochi.element")
 ---@field bottom? integer|fun(): integer
 ---@field left? integer|fun(): integer
 ---@field z? integer|fun(): integer
+--- Motion, as CSS transitions
+---@field transition? mochi.transition how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
+---@field starting? table|fun(space: mochi.transition.box): table the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
+---@field leaving? table|fun(box: mochi.transition.box): table the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
+---@field on_transition_end? fun(prop: string) called when a prop that moves gets there
 --- Interaction
 ---@field on_press? fun() called on <CR>, or on a click, which makes the element a place the cursor can land
 ---@field click? "single"|"double"|false which click of the mouse presses it, single by default
@@ -172,20 +177,11 @@ function M.inline(props, style)
 end
 
 ---@type mochi.factory.element.new
-function M.text(props, style)
-	return M.call("inline", props, style)
-end
-
----@type mochi.factory.element.new
 function M.block(props, style)
 	return M.call("block", props, style)
 end
 
----@type mochi.factory.element.new
-function M.inblock(props, style)
-	return M.call("inblock", props, style)
-end
-
+--- An empty row.
 function M.newl()
 	return M.call("newl", {})
 end
@@ -195,20 +191,23 @@ function M.flex(props, style)
 	return M.call("flex", props, style)
 end
 
+---@type mochi.factory.element.new
+function M.grid(props, style)
+	return M.call("grid", props, style)
+end
+
+--- A block as wide as its content that the cursor lands on.
+---@type mochi.factory.element.new
+function M.button(props, style)
+	return M.call("button", props, style)
+end
+
 ---@generic T
 ---@param fn fun(props?: T): any
 ---@return fun(props?: T): any
 function M.component(fn)
 	return function(props)
 		return M.call(fn, props)
-	end
-end
-
----@param Class table
-function M.class(Class)
-	return function(...)
-		Class.typeof = "class"
-		return M.call(Class, ...)
 	end
 end
 

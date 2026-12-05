@@ -10,11 +10,11 @@ signatures and types, from the LuaCATS annotations in `lua/`.
 - [reactive.md](reactive.md): Signals, memos, effects, owners and scopes: what makes a view update.
   Classes: `mochi.reactive`, `mochi.reactive.computation`, `mochi.reactive.owner`
 - [view.md](view.md): `Mochi.view`: drawing elements in a window, pressing, components, loaders and progress bars.
-  Classes: `mochi.view`, `mochi.view.border_preset`, `mochi.view.canvas`, `mochi.view.code`, `mochi.view.components`, `mochi.view.fixed`, `mochi.view.image`, `mochi.view.input`, `mochi.view.input.instance`, `mochi.view.loader`, `mochi.view.loader_def`, `mochi.view.loader_name`, `mochi.view.loader_pick`, `mochi.view.opts`, `mochi.view.progress`
+  Classes: `mochi.view`, `mochi.view.border_preset`, `mochi.view.canvas`, `mochi.view.code`, `mochi.view.components`, `mochi.view.fixed`, `mochi.view.image`, `mochi.view.input`, `mochi.view.input.instance`, `mochi.view.loader`, `mochi.view.loader_def`, `mochi.view.loader_name`, `mochi.view.loader_pick`, `mochi.view.opts`, `mochi.view.presence`, `mochi.view.progress`
 - [window.md](window.md): `Mochi.window`: floats and splits, their options, backdrop and dimming, keys and events.
   Classes: `mochi.window`, `mochi.window.Action`, `mochi.window.Action.fn`, `mochi.window.Action.spec`, `mochi.window.Backdrop`, `mochi.window.config`, `mochi.window.Dim`, `mochi.window.Event`, `mochi.window.Keys`
-- [animate.md](animate.md): `Mochi.animate`: animated values, frames, the clock and easings.
-  Classes: `mochi.animate`, `mochi.animate.opts`, `mochi.animate.value_opts`, `mochi.animation`, `mochi.easing`
+- [animate.md](animate.md): `Mochi.animate`: animated values, frames, the clock and easings; the `transition` props and their presets in `m.motion`.
+  Classes: `mochi.animate`, `mochi.animate.opts`, `mochi.animate.value_opts`, `mochi.animation`, `mochi.easing`, `mochi.motion`, `mochi.motion.slide.opts`, `mochi.transition`, `mochi.transition.box`, `mochi.transition.timing`
 - [picker.md](picker.md): `Mochi.picker`: a fuzzy picker in a popup.
   Classes: `mochi.picker`, `mochi.picker.core_opts`, `mochi.picker.entry`, `mochi.picker.found`, `mochi.picker.instance`, `mochi.picker.item`, `mochi.picker.key`, `mochi.picker.opts`, `mochi.picker.render`, `mochi.picker.row_context`, `mochi.picker.span`
 - [image.md](image.md): Images in views, and the backends that draw them.
@@ -22,8 +22,8 @@ signatures and types, from the LuaCATS annotations in `lua/`.
 - [layout.md](layout.md): `Mochi.layout`: windows arranged in boxes.
   Classes: `mochi.layout`, `mochi.layout.box`, `mochi.layout.config`, `mochi.layout.widget`, `mochi.layout.window`
 - [misc.md](misc.md): Setup and config, commands, logging, lists and utilities.
-  Classes: `mochi.canvas.context`, `mochi.canvas.props`, `mochi.cmd`, `mochi.config`, `mochi.highlight`, `mochi.input.cluster`, `mochi.input.handle`, `mochi.input.props`, `mochi.list`, `mochi.logger`, `mochi.overflow`, `mochi.signal`, `mochi.slide.opts`, `mochi.util`
+  Classes: `mochi.canvas.context`, `mochi.canvas.props`, `mochi.cmd`, `mochi.config`, `mochi.highlight`, `mochi.input.cluster`, `mochi.input.handle`, `mochi.input.props`, `mochi.list`, `mochi.logger`, `mochi.overflow`, `mochi.signal`, `mochi.util`
 - [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
   Classes: `mochi.devkit`, `mochi.devkit.part`, `mochi.devkit.stress.timer`, `mochi.devkit.tree`, `mochi.devkit.tree.option`, `mochi.playground`, `mochi.playground.opts`
 - [internals.md](internals.md): What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
-  Classes: `mochi.core`, `mochi.core.children`, `mochi.core.engine`, `mochi.core.node`, `mochi.global`, `mochi.object`, `mochi.view.commands`, `mochi.view.hl`, `mochi.view.mount`, `mochi.view.protocol`, `mochi.view.stats`
+  Classes: `mochi.core`, `mochi.core.children`, `mochi.core.engine`, `mochi.core.node`, `mochi.global`, `mochi.object`, `mochi.view.commands`, `mochi.view.hl`, `mochi.view.motion`, `mochi.view.motion.prop`, `mochi.view.mount`, `mochi.view.protocol`, `mochi.view.stats`

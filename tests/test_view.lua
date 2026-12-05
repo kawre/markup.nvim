@@ -170,10 +170,13 @@ T["static"]["accepts numbers, lists and nothing"] = function()
 	eq(lines(), { "123" })
 end
 
-T["static"]["rejects layouts the engine lacks"] = function()
+T["static"]["names what is not an element"] = function()
 	expect.error(function()
-		run([[view:render(m.inblock("a"))]])
-	end, "not implemented")
+		run([[m.vflex("a")]])
+	end, "mochi has no `m.vflex`")
+	expect.error(function()
+		run([[view:render(m("strong", "a"))]])
+	end, "mochi has no element `strong`: the tags are block, button, flex, grid, inline, newl")
 end
 
 T["white_space"] = new_set()
@@ -585,6 +588,113 @@ T["css"]["an empty flex keeps its margins apart"] = function()
 	eq(lines(), { "", "", "x" })
 end
 
+T["css"]["an empty block's margin passes through what holds it"] = function()
+	run([[view:render(m.block({ m.block({ margin_top = 1 }) }))]])
+	eq(boxes(), { { 0, 1, 60, 0 }, { 0, 1, 60, 0 } })
+end
+
+T["css"]["an inline split around an empty block takes no line"] = function()
+	run([[view:render(m.block({ m.inline({ m.block({ margin_top = 1 }) }) }))]])
+	-- Its parts hold nothing, so the margin passes through them too.
+	eq(boxes(), { { 0, 1, 60, 0 }, { 0, 1, 60, 0 }, { 0, 1, 60, 0 } })
+end
+
+T["css"]["a column item wraps at the width it stretches to"] = function()
+	run([[view:render(m.flex({
+		direction = "column",
+		"averyveryverylongwordthatwillnotfitanywhere",
+		"averyveryverylongwordthatwillnotfitanywhere",
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 } })
+end
+
+T["css"]["an inline-block in an inline sits on the line"] = function()
+	run([[view:render(m.block({ m.inline({ m.inline({ width = 4, m.block({}) }) }) }))]])
+	-- Empty, it holds a row open and sits at its bottom.
+	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 4, 1 }, { 0, 1, 4, 0 }, { 0, 1, 4, 0 } })
+end
+
+T["css"]["an inline's edges stay with the inline-block they hold"] = function()
+	run([[view:render(m.block({
+		m.inline({ margin_left = 1, margin_right = 1, m.inline({ width = "full" }) }),
+	}))]])
+	-- Wider than the line, but neither edge breaks off.
+	eq(boxes(), { { 0, 0, 60, 1 }, { 1, 0, 60, 1 }, { 1, 1, 60, 0 } })
+end
+
+T["css"]["a line breaks before the edge an inline-block opens with"] = function()
+	run([[view:render(m.block({
+		"x",
+		m.inline({ margin_left = 1, m.inline({ width = "full", m.block({}) }) }),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 }, { 1, 0, 60, 2 }, { 1, 2, 60, 0 }, { 1, 2, 60, 0 } })
+end
+
+T["css"]["the last parts of a split inline are as narrow as Chromium makes them"] = function()
+	run([[view:render(m.flex({
+		width = 8,
+		m.block({
+			m.inline({ padding_right = 3, m.block({}), "abc abcdefghijk#6ipsum do" }),
+		}),
+	}))]])
+	-- The longest word with the edge the inline closes with: 18 and 3.
+	eq(boxes(), { { 0, 0, 8, 3 }, { 0, 0, 21, 3 }, { 0, 0, 21, 3 }, { 0, 0, 21, 0 } })
+end
+
+T["css"]["grid tracks stretch only when justify is unset"] = function()
+	run(
+		[[view:render(m.grid({ justify = "start", columns = { "auto", "auto" }, m.block("a"), m.block("bc") }))]]
+	)
+	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 1, 1 }, { 1, 0, 2, 1 } })
+end
+
+T["css"]["grid tracks spread as justify says"] = function()
+	run(
+		[[view:render(m.grid({ justify = "center", columns = { 10, 10 }, m.block("a"), m.block("b") }))]]
+	)
+	eq(boxes(), { { 0, 0, 60, 1 }, { 20, 0, 10, 1 }, { 30, 0, 10, 1 } })
+	run(
+		[[view:render(m.grid({ justify = "between", columns = { 10, 10 }, m.block("a"), m.block("b") }))]]
+	)
+	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 10, 1 }, { 50, 0, 10, 1 } })
+end
+
+T["css"]["grid rows spread as align_content says"] = function()
+	run([[view:render(m.grid({ height = 4, align_content = "end", m.block("a") }))]])
+	eq(boxes(), { { 0, 0, 60, 4 }, { 0, 3, 60, 1 } })
+end
+
+T["css"]["a grid item that scrolls keeps its own width as its minimum"] = function()
+	run([[view:render(m.grid({
+		columns = { "auto", "1fr" },
+		"averyveryverylongwordthatwillnotfitanywhere",
+		m.grid({
+			columns = 2,
+			m.block({ overflow = "hidden", padding = { 0, 1 }, width = 8 }),
+			m.block({}),
+		}),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 1 }, { 43, 0, 17, 1 }, { 43, 0, 10, 1 }, { 53, 0, 7, 1 } })
+end
+
+T["css"]["text wraps in a fraction track's share, not the whole cells it got"] = function()
+	-- The last two tracks share 13 cells: 6.5 each, which a browser wraps in.
+	run([[view:render(m.grid({
+		columns = 3,
+		"x",
+		m.block({ "averyveryverylongwordthatwillnotfitanywhere", "x", "tab" }),
+		m.block({ "abc def" }),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 }, { 6, 0, 47, 2 }, { 53, 0, 7, 2 } })
+	run([[view:render(m.grid({
+		columns = 3,
+		"x",
+		m.block({ "averyveryverylongwordthatwillnotfitanywhere", "x", "tab" }),
+		m.block({ width = "fit", "abc def" }),
+	}))]])
+	eq(boxes(), { { 0, 0, 60, 2 }, { 6, 0, 47, 2 }, { 53, 0, 6, 2 } })
+end
+
 T["css"]["a fraction track is no narrower than its content"] = function()
 	run([[view:render(m.grid({
 		columns = 3,
@@ -655,17 +765,22 @@ T["css"]["a grid that fits its content takes what its tracks need"] = function()
 	eq(lines(), { "abcd|" })
 end
 
-T["css"]["a closing collapse in a grid is as short as a fresh one"] = function()
+T["css"]["a closed collapse in a grid lays out as a fresh one"] = function()
 	-- Found by tests/test_fuzz.lua once it compared boxes: closing kept the
 	-- collapse's height "auto", so the grid stretched it to its row.
 	run([[
 		Mochi.animate.enabled = false
 		open = m.signal(true)
-		view:render(m.block({ m.grid({ columns = 2, m.collapse(open, function() return m.block({}) end), "x" }) }))
+		function tree()
+			return m.block({ m.grid({ columns = 2, m.motion.collapse(open, function() return m.block({}) end), "x" }) })
+		end
+		view:render(tree())
 		open(false)
 		reactive.flush()
 	]])
-	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 60, 1 }, { 0, 0, 30, 0 } })
+	local closed = boxes()
+	run([[view:render(tree()); reactive.flush()]])
+	eq(closed, boxes())
 end
 
 T["css"]["no longer wrapping paints a box where it is"] = function()
@@ -710,7 +825,9 @@ T["css"]["a box sized to its content is no narrower than its longest word"] = fu
 end
 
 T["css"]["text in a column keeps its longest word"] = function()
-	run([[view:render(m.flex({ vertical = true, align = "start", width = 3, "ipsum dolor" }))]])
+	run(
+		[[view:render(m.flex({ direction = "column", align = "start", width = 3, "ipsum dolor" }))]]
+	)
 	eq(boxes(), { { 0, 0, 3, 2 } })
 	eq(lines(), { "ipsum", "dolor" })
 end
@@ -752,7 +869,7 @@ T["css"]["an empty flex item can shrink below its specified width"] = function()
 end
 
 T["css"]["a wrapped column fits centered items to their flex line"] = function()
-	run([[view:render(m.flex({ width = 3, vertical = true, wrap = true, align = "center",
+	run([[view:render(m.flex({ width = 3, direction = "column", wrap = true, align = "center",
 		m.block("aa bb"), "abcdefghij" }))]])
 	eq(boxes(), { { 0, 0, 3, 3 }, { 2, 0, 5, 2 } })
 end
@@ -789,6 +906,66 @@ T["css"]["a split inline's leading padding can wrap after a full word"] = functi
 	eq(boxes()[3], { 0, 2, 3, 1 })
 end
 
+T["css"]["an absolute box is clipped by its containing block"] = function()
+	run([[
+		view:render(m.block({
+			position = "relative",
+			overflow_x = "clip",
+			width = 20,
+			m.block("under"),
+			m.block({ position = "absolute", top = 0, left = 15, "0123456789" }),
+		}))
+	]])
+	eq(lines(), { "under          01234" })
+end
+
+T["css"]["an absolute box is clipped by what holds its containing block"] = function()
+	run([[
+		view:render(m.block({
+			overflow_y = "clip",
+			height = 1,
+			m.block({
+				position = "relative",
+				m.block("under"),
+				m.block({ position = "absolute", top = 0, left = 0, m.block("a"), m.block("b") }),
+			}),
+		}))
+	]])
+	eq(lines()[1], "ander")
+	eq(lines()[2] or "", "")
+end
+
+T["css"]["an absolute box passes a clip inside its containing block"] = function()
+	-- As in CSS: only the boxes from its containing block up clip it.
+	run([[
+		view:render(m.block({
+			position = "relative",
+			m.block({
+				overflow_x = "clip",
+				width = 5,
+				m.block({ position = "absolute", top = 0, left = 0, "0123456789" }),
+			}),
+		}))
+	]])
+	eq(lines(), { "0123456789" })
+end
+
+T["css"]["a clipped absolute box leaves what is beside its clip alone"] = function()
+	run([[
+		view:render(m.flex({
+			m.block({
+				position = "relative",
+				overflow_x = "clip",
+				width = 4,
+				"ab",
+				m.block({ position = "absolute", top = 0, left = 2, "WXYZ" }),
+			}),
+			"1234",
+		}))
+	]])
+	eq(lines(), { "abWX1234" })
+end
+
 T["css"]["a clipped descendant caps the baseline of an inline-block"] = function()
 	run(
 		[[view:render(m.block({ m.inline({ width = 3, m.block({ height = 1, overflow = "hidden", "ipsum dolor" }) }) }))]]
@@ -815,33 +992,12 @@ T["flex"]["lays items out in a row"] = function()
 	eq(lines(), { "a bb c" })
 end
 
--- Found by tests/test_fuzz.lua, seeds 123 and 166: both set the direction,
--- and whichever `pairs` met last won.
-T["flex"]["direction wins over vertical"] = function()
-	run([[view:render(m.flex({ vertical = true, direction = "row", m.block("a"), m.block("b") }))]])
-	eq(lines(), { "ab" })
-end
-
-T["flex"]["direction wins over vertical when it changes"] = function()
+T["flex"]["direction can follow a signal"] = function()
 	run([[
-		direction = m.signal("column")
-		view:render(m.flex({ vertical = true, direction = direction, m.block("a"), m.block("b") }))
-		direction("row")
-		reactive.flush()
+		direction = m.signal("row")
+		view:render(m.flex({ direction = direction, m.block("a"), m.block("b") }))
 		first = lines()
-		view:render(m.flex({ vertical = true, direction = direction, m.block("a"), m.block("b") }))
-		reactive.flush()
-	]])
-	eq(child.lua_get("first"), { "ab" })
-	eq(lines(), { "ab" })
-end
-
-T["flex"]["vertical can follow a signal"] = function()
-	run([[
-		vertical = m.signal(false)
-		view:render(m.flex({ vertical = vertical, m.block("a"), m.block("b") }))
-		first = lines()
-		vertical(true)
+		direction("column")
 		reactive.flush()
 	]])
 	eq(child.lua_get("first"), { "ab" })
@@ -860,11 +1016,9 @@ T["flex"]["grows an item into free space"] = function()
 	eq(lines(), { "a                end" })
 end
 
-T["flex"]["stacks with vflex and vertical"] = function()
-	run(
-		[[view:render(m.block({ m.vflex({ m.block("a"), m.block("b") }), m.flex({ vertical = true, m.block("c") }) }))]]
-	)
-	eq(lines(), { "a", "b", "c" })
+T["flex"]["stacks as a column"] = function()
+	run([[view:render(m.flex({ direction = "column", m.block("a"), m.block("b") }))]])
+	eq(lines(), { "a", "b" })
 end
 
 T["flex"]["centers on both axes"] = function()
@@ -3613,7 +3767,7 @@ T["lifecycle"]["a collapse that unmounts before it measures sends nothing for it
 		vim.notify = function(message) reported[#reported + 1] = message end
 		Mochi.animate.manual = true
 		open = m.signal(false)
-		view:render(m.block({ m.collapse(open, function() return m.block("inside") end) }))
+		view:render(m.block({ m.motion.collapse(open, function() return m.block("inside") end) }))
 		open(true)
 		-- Gone before the commit it waits for.
 		view:render(m.block("other"))
@@ -3671,6 +3825,25 @@ end
 
 T["destroy"] = new_set()
 
+T["destroy"]["a float sized to the editor wraps again when the editor resizes"] = function()
+	run([[
+		float = Mochi.window({ width = 0.5, height = 5 })
+		float:show()
+		local sized = Mochi.view(float)
+		sized:render(m.block("one two three four five six seven eight nine ten eleven twelve"))
+		reactive.flush()
+		before = #vim.api.nvim_buf_get_lines(float.buf, 0, -1, false)
+		vim.o.columns = 40
+		-- Headless, Neovim says nothing more: no `WinResized` follows.
+		vim.api.nvim_exec_autocmds("VimResized", {})
+		reactive.flush()
+		after = vim.api.nvim_buf_get_lines(float.buf, 0, -1, false)
+	]])
+	-- Half of 40 columns: 20 cells, where it was 30.
+	eq(child.lua_get("#after > before"), true)
+	eq(child.lua_get("after[1]"), "one two three four")
+end
+
 T["destroy"]["reopening a window preserves its new contents and releases its old view"] = function()
 	run([[
 		host = Mochi.window({ position = "right", width = 20 })
@@ -3704,7 +3877,7 @@ T["destroy"]["a collapse closing as the view goes away writes nothing late"] = f
 		vim.notify = function(message) errors[#errors + 1] = message end
 		open = m.signal(true)
 		view = Mochi.view(win)
-		view:render(m.block({ m.collapse(open, m.block({ "a", "b", "c" }), { duration = 100 }) }))
+		view:render(m.block({ m.motion.collapse(open, m.block({ "a", "b", "c" }), { duration = 100 }) }))
 		reactive.flush()
 		open(false)
 		reactive.flush()
@@ -3856,7 +4029,7 @@ T["cursor"]["a slide that is part of a page leaves a cursor elsewhere alone"] = 
 		local rows = {}
 		for i = 1, 8 do rows[i] = m.block("row " .. i) end
 		view:render(m.block({
-			m.slide(page, function(key) return m.block("page " .. key) end),
+			m.motion.slide(page, function(key) return m.block("page " .. key) end),
 			rows,
 		}))
 		reactive.flush()
@@ -3880,7 +4053,7 @@ T["cursor"]["a slide that is part of a page leaves a cursor on it alone too"] = 
 		for i = 1, 8 do rows[i] = m.block("row " .. i) end
 		view:render(m.block({
 			rows,
-			m.slide(page, function(key)
+			m.motion.slide(page, function(key)
 				return m.block({ "page " .. key, "second line", "third line" })
 			end),
 			rows,
@@ -3904,7 +4077,7 @@ T["cursor"]["a slide that is the whole view still takes the cursor back to each 
 		Mochi.animate.enabled = false
 		page = m.signal(1)
 		view = Mochi.view(win)
-		view:render(m.slide(page, function(key)
+		view:render(m.motion.slide(page, function(key)
 			local rows = {}
 			for i = 1, 8 do rows[i] = m.block(("page %d row %d"):format(key, i)) end
 			return rows

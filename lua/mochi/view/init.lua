@@ -3,6 +3,7 @@
 --- Effects record commands while they run. One commit per flush sends them to
 --- the engine, and the patches that come back are the only buffer writes.
 
+---@diagnostic disable: invisible -- part of mochi.nvim, it uses what is internal to it
 local protocol = require("mochi.view.protocol")
 local reactive = require("mochi.reactive")
 local mount = require("mochi.view.mount")
@@ -27,6 +28,7 @@ local api = vim.api
 ---@field commands mochi.view.commands
 ---@field devtool? boolean a view of the devkit's own, which `find` passes over
 ---@field owner? mochi.reactive.owner what the last `render` mounted
+---@field committing? boolean whether the listeners after a commit are running
 ---@field images table<integer, mochi.view.image> by the id of their element
 ---@field input_ns integer
 ---@field inputs mochi.view.input.instance[]
@@ -223,6 +225,12 @@ function M:new(win, opts)
 			resize()
 		end
 	end, { pattern = "*" })
+	-- The editor resized: a float sized to it changes too, and Neovim only says
+	-- so with `WinResized` when it gets round to drawing, which a headless one
+	-- never does.
+	on("VimResized", function()
+		resize()
+	end, { pattern = "*" })
 
 	if opts.hide_cursor then
 		on("WinEnter", function()
@@ -302,6 +310,7 @@ end
 --- whether it did.
 ---@param always? boolean
 ---@return boolean
+---@package
 function M:sync_width(always)
 	local width = self:width()
 	if width == self.laid_width and not always then
@@ -315,6 +324,7 @@ function M:sync_width(always)
 end
 
 --- Starts over from a blank buffer, which the engine's next frame then fills.
+---@package
 function M:attach()
 	self.attached = true
 	local buf = self.win.buf
@@ -334,6 +344,7 @@ function M:attach()
 	self:request_commit()
 end
 
+---@package
 function M:restore_modifiable()
 	if self.locked_buf and api.nvim_buf_is_valid(self.locked_buf) then
 		vim.bo[self.locked_buf].modifiable = self.was_modifiable
@@ -402,6 +413,7 @@ function M:release_cursor()
 end
 
 --- Hides the cursor while this window is the current one.
+---@package
 function M:sync_cursor()
 	local input = self.focused_input
 	local hide = input and input.drawn_cursor or (not input and self.hide_cursor)
@@ -430,6 +442,7 @@ end
 
 ---@param id integer
 ---@param image? mochi.view.image
+---@package
 function M:set_image(id, image)
 	local current = self.images[id]
 	if current and current.placed and (not image or image.data ~= current.data) then
@@ -482,6 +495,7 @@ end
 --- Shows each image over its box, moves it with the box, and takes it away
 --- when the box is out of sight or cut, since an image cannot be cut, or when a
 --- float is over it.
+---@package
 function M:place_images()
 	if next(self.images) == nil or not Mochi.image.available() then
 		return
@@ -598,6 +612,7 @@ function M:hold_cursor(at)
 end
 
 --- Puts a held cursor back where it waits, after lines moved it.
+---@package
 function M:place_held()
 	if not (self.held and self.win:win_valid()) then
 		return
@@ -613,6 +628,7 @@ function M:scroll()
 	return self.top_row()
 end
 
+---@package
 function M:update_scroll()
 	if self.win:win_valid() then
 		self.top_row(vim.fn.line("w0", self.win.win) - 1)
@@ -621,6 +637,7 @@ function M:update_scroll()
 end
 
 --- Tells nodes with `on_hover` that the cursor came or went.
+---@package
 function M:update_hover()
 	if next(self.hover_handlers) == nil or not self.win:valid() then
 		return
@@ -668,11 +685,13 @@ function M:on_commit(listener)
 end
 
 ---@return integer
+---@package
 function M:next_id()
 	self.last_id = self.last_id + 1
 	return self.last_id
 end
 
+---@package
 function M:request_commit()
 	if self.destroyed then
 		return
@@ -683,6 +702,7 @@ end
 ---@param id integer
 ---@param handler? function
 ---@param click? "single"|"double"|false which click of the mouse presses it, single by default
+---@package
 function M:set_handler(id, handler, click)
 	self.handlers[id] = handler
 	self.clicks[id] = handler and (click == nil and "single" or click) or nil
@@ -690,6 +710,7 @@ end
 
 ---@param id integer
 ---@param handler? fun(hovered: boolean)
+---@package
 function M:set_hover_handler(id, handler)
 	self.hover_handlers[id] = handler
 end
@@ -781,6 +802,7 @@ function M.find(win)
 end
 
 --- Sends pending commands and applies the resulting patches.
+---@package
 function M:commit()
 	if self.destroyed then
 		return
@@ -840,9 +862,16 @@ function M:commit()
 
 	local next_commit = self.next_commit
 	self.next_commit = {}
+	-- What they write is drawn with the next commit, but what they read is laid out.
+	self.committing = true
 	for _, listener in ipairs(next_commit) do
-		listener()
+		local ok, err = pcall(listener)
+		if not ok then
+			self.committing = false
+			error(err, 0)
+		end
 	end
+	self.committing = false
 
 	api.nvim_exec_autocmds("User", { pattern = "MochiViewCommit" .. self.win.id })
 end
@@ -850,6 +879,7 @@ end
 --- Patch ranges refer to the previous frame, so last to first keeps them valid.
 ---@param patches table[]
 ---@return integer lines rewritten
+---@package
 function M:apply(patches)
 	local buf = self.win.buf
 	-- A closed window lets go of its buffer, though what is still running keeps
@@ -1271,6 +1301,7 @@ end, api.nvim_create_namespace("mochi_clicks"))
 --- Binds the keys that press, under whatever `m.use_key` binds to them later:
 --- a component can take one over while it is mounted.
 ---@param keys? string|string[]|false
+---@package
 function M:bind_press(keys)
 	if keys == false then
 		return

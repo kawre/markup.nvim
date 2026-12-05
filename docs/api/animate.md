@@ -2,7 +2,7 @@
 
 # Animation
 
-`Mochi.animate`: animated values, frames, the clock and easings.
+`Mochi.animate`: animated values, frames, the clock and easings; the `transition` props and their presets in `m.motion`.
 
 ## mochi.animate
 
@@ -182,3 +182,72 @@ Source: `lua/mochi/animate.lua`
 ```lua
 ---@alias mochi.easing fun(t: number): number
 ```
+
+## mochi.motion
+
+Source: `lua/mochi/motion.lua`
+
+Presets of the `transition`, `starting` and `leaving` props, as `m.motion`.
+Anything they do, an element can do with those props itself.
+
+### mochi.motion.collapse()
+
+```lua
+function mochi.motion.collapse(when: fun():any, content: any, opts?: { duration: number })
+  -> mochi.element
+```
+
+Like `show`, but the height moves between no rows and `auto`, and hidden
+content unmounts once it is closed.
+
+### mochi.motion.slide()
+
+```lua
+function mochi.motion.slide(key: fun():<K>, render: fun(key: <K>):any, opts?: mochi.motion.slide.opts)
+  -> mochi.element
+```
+
+Shows the page for `key()`, sliding sideways whenever it changes. The page
+moving away unmounts once it is gone, and the cursor returns to where it was
+when coming back to a page.
+
+## mochi.motion.slide.opts
+
+Source: `lua/mochi/motion.lua`
+
+Fields:
+
+- `duration`: `number?` - ms the slide takes, 320 by default
+- `forward`: `(fun(from: any, to: any):boolean)?` - whether the new page comes in from the right, which it does by default
+
+## mochi.transition
+
+Source: `lua/mochi/view/motion.lua`
+
+ms for every prop, or the timing of each prop by name, by family (`margin`, `padding`, `inset`, `gap`) or `all`
+
+```lua
+---@alias mochi.transition number|table<string, number|mochi.transition.timing|false>
+```
+
+## mochi.transition.box
+
+Source: `lua/mochi/view/motion.lua`
+
+The size of a box, and of the space it is laid out in, for `starting` and
+`leaving` given as functions.
+
+Fields:
+
+- `height`: `integer` - cells
+- `width`: `integer` - cells
+
+## mochi.transition.timing
+
+Source: `lua/mochi/view/motion.lua`
+
+Fields:
+
+- `delay`: `number?` - ms before it starts
+- `duration`: `number?` - ms, 200 by default
+- `easing`: `(string|mochi.easing)?` - `out_cubic` by default

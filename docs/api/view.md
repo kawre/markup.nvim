@@ -12,6 +12,7 @@ Fields:
 
 - `CONTEXT`: `string` - Context key that holds the view of the current component.
 - `RESIZE_MS`: `integer` - When Neovim last drew the screen. It draws once its queue of events runs dry, which a busy enough UI never lets happen: frames would keep coming and none would show. Views then ask for the screen themselves. How often a window being resized, as when dragging its edge, is laid out again: at once, then at most once in this many ms, and once more at the end.
+- `committing`: `boolean?` - whether the listeners after a commit are running
 - `devtool`: `boolean?` - a view of the devkit's own, which `find` passes over
 - `images`: `table<integer, mochi.view.image>` - by the id of their element
 - `owner`: `(mochi.reactive.owner)?` - what the last `render` mounted
@@ -23,37 +24,6 @@ mochi.view:after_commit(listener: function)
 ```
 
 Calls `listener` after the next commit.
-
-### mochi.view:apply()
-
-```lua
-mochi.view:apply(patches: table[])
-  -> lines: integer
-```
-
-Patch ranges refer to the previous frame, so last to first keeps them valid.
-
-### mochi.view:attach()
-
-```lua
-mochi.view:attach()
-```
-
-Starts over from a blank buffer, which the engine's next frame then fills.
-
-### mochi.view:bind_press()
-
-```lua
-mochi.view:bind_press(keys?: string|string[]|false)
-```
-
-Binds the keys that press, under whatever `m.use_key` binds to them later:
-a component can take one over while it is mounted.
-
-```lua
-keys:
-   | false
-```
 
 ### mochi.view:click()
 
@@ -79,14 +49,6 @@ mochi.view:columns()
 ```
 
 Width of the window. Reading it tracks resizes.
-
-### mochi.view:commit()
-
-```lua
-mochi.view:commit()
-```
-
-Sends pending commands and applies the resulting patches.
 
 ### mochi.view.commit_job()
 
@@ -149,13 +111,6 @@ Returns a function that lets it go, which snaps it to the nearest node.
 mochi.view:new(win: mochi.window, opts?: mochi.view.opts)
 ```
 
-### mochi.view:next_id()
-
-```lua
-mochi.view:next_id()
-  -> integer
-```
-
 ### mochi.view:node_at_cursor()
 
 ```lua
@@ -173,24 +128,6 @@ mochi.view:on_commit(listener: function)
 ```
 
 Calls `listener` after every commit, returning a function that removes it.
-
-### mochi.view:place_held()
-
-```lua
-mochi.view:place_held()
-```
-
-Puts a held cursor back where it waits, after lines moved it.
-
-### mochi.view:place_images()
-
-```lua
-mochi.view:place_images()
-```
-
-Shows each image over its box, moves it with the box, and takes it away
-when the box is out of sight or cut, since an image cannot be cut, or when a
-float is over it.
 
 ### mochi.view:press()
 
@@ -218,18 +155,6 @@ mochi.view:render(content: any)
 Replaces what the view shows. `content` is rendered once, and stays live
 until the next call or until `unmount`.
 
-### mochi.view:request_commit()
-
-```lua
-mochi.view:request_commit()
-```
-
-### mochi.view:restore_modifiable()
-
-```lua
-mochi.view:restore_modifiable()
-```
-
 ### mochi.view:rows()
 
 ```lua
@@ -248,31 +173,6 @@ mochi.view:scroll()
 
 Rows scrolled past the top of the window. Reading it tracks the scrolling.
 
-### mochi.view:set_handler()
-
-```lua
-mochi.view:set_handler(id: integer, handler?: function, click?: "double"|"single"|false)
-```
-
-```lua
-click:
-   | "single"
-   | "double"
-   | false
-```
-
-### mochi.view:set_hover_handler()
-
-```lua
-mochi.view:set_hover_handler(id: integer, handler?: fun(hovered: boolean))
-```
-
-### mochi.view:set_image()
-
-```lua
-mochi.view:set_image(id: integer, image?: mochi.view.image)
-```
-
 ### mochi.view:snap_cursor()
 
 ```lua
@@ -281,42 +181,10 @@ mochi.view:snap_cursor()
 
 Keeps the cursor on interactive nodes.
 
-### mochi.view:sync_cursor()
-
-```lua
-mochi.view:sync_cursor()
-```
-
-Hides the cursor while this window is the current one.
-
-### mochi.view:sync_width()
-
-```lua
-mochi.view:sync_width(always?: boolean)
-  -> boolean
-```
-
-Lays out for the window's width if it changed, or `always`, returning
-whether it did.
-
 ### mochi.view:unmount()
 
 ```lua
 mochi.view:unmount()
-```
-
-### mochi.view:update_hover()
-
-```lua
-mochi.view:update_hover()
-```
-
-Tells nodes with `on_hover` that the cursor came or went.
-
-### mochi.view:update_scroll()
-
-```lua
-mochi.view:update_scroll()
 ```
 
 ### mochi.view:width()
@@ -359,7 +227,7 @@ Fields:
 
 - `[integer]`: `string|fun():string` - the code
 - `align`: `(fun():mochi.align|mochi.align)?`
-- `align_content`: `(fun():mochi.justify|mochi.justify)?`
+- `align_content`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes between wrapped lines, or between grid rows; unset, they stretch to fill it
 - `align_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
 - `basis`: `(fun():mochi.length|mochi.length)?`
@@ -381,10 +249,11 @@ Fields:
 - `inert`: `(boolean|fun():boolean)?` - the element and all in it take no cursor: no snapping onto them, no hover, no press
 - `inset`: `(fun():mochi.edges|mochi.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
 - `interactive`: `(boolean|fun():boolean)?` - a place the cursor can land, without `on_press`
-- `justify`: `(fun():mochi.justify|mochi.justify)?`
+- `justify`: `(fun():(mochi.justify)?|mochi.justify)?` - where free space goes along a line, or between grid columns; unset, grid `auto` columns stretch to fill it
 - `justify_items`: `(fun():mochi.align|mochi.align)?`
 - `justify_self`: `("auto"|fun():"auto"|mochi.align|mochi.align)?`
 - `lang`: `string?` - tree-sitter language or filetype to color the code as, none for plain `code`
+- `leaving`: `(table|fun(box: mochi.transition.box):table)?` - the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
 - `left`: `(integer|fun():integer)?`
 - `margin`: `(fun():mochi.edges|mochi.edges)?` - vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
 - `margin_bottom`: `(integer|fun():integer)?`
@@ -397,6 +266,7 @@ Fields:
 - `min_width`: `(fun():mochi.length|mochi.length)?`
 - `on_hover`: `fun(hovered: boolean)?` - called as the cursor comes onto the element and leaves it
 - `on_press`: `fun()?` - called on <CR>, or on a click, which makes the element a place the cursor can land
+- `on_transition_end`: `fun(prop: string)?` - called when a prop that moves gets there
 - `order`: `(integer|fun():integer)?`
 - `overflow`: `(fun():mochi.overflow|mochi.overflow)?` - sets `overflow_x` and `overflow_y`, as in CSS
 - `overflow_x`: `(fun():mochi.overflow|mochi.overflow)?` - cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
@@ -417,10 +287,11 @@ Fields:
 - `shrink`: `(number|fun():number)?`
 - `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
 - `spacing`: `(integer|fun():integer)?` - the least gap between children
+- `starting`: `(table|fun(space: mochi.transition.box):table)?` - the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
 - `style`: `(fun():(mochi.factory.element.style)?|mochi.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
 - `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
 - `top`: `(integer|fun():integer)?`
-- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
+- `transition`: `(mochi.transition)?` - how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 - `white_space`: `("normal"|"nowrap"|fun():"normal"|"nowrap")?` - whether text wraps, inherited
 - `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`
@@ -433,7 +304,6 @@ Source: `lua/mochi/view/components.lua`
 Fields:
 
 - `loaders`: `table<string, mochi.view.loader_def>` - Animated marks for work in progress, each one cell wide. Some spin, others fill, grow, fade or bloom. Those marked `nerd_font` need a Nerd Font; `pick` draws from some of them.
-- `spinners`: `table<string, mochi.view.loader_def>` - The names from before there were loaders that do not spin, kept for the plugins that use them.
 
 ### mochi.view.components.bar()
 
@@ -1006,6 +876,19 @@ Fields:
 - `hide_cursor`: `boolean?` - hide the cursor in normal mode while in this window,
 - `press_key`: `(string|string[]|false)?` - the keys that press what is under the
 - `snap`: `(boolean|"text")?` - keep the cursor on interactive nodes, like a menu,
+
+## mochi.view.presence
+
+Source: `lua/mochi/view/mount.lua`
+
+What `show` and `each` are mounting: whether what enters plays its
+`starting`, and the elements with a `leaving` to wait for before it goes.
+
+Fields:
+
+- `anchor`: `integer` - the group it mounts in, laid out already, to size `starting` against
+- `appear`: `boolean`
+- `leaving`: `mochi.view.motion[]`
 
 ## mochi.view.progress
 

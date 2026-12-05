@@ -1,22 +1,21 @@
 ---@class mochi: mochi.factory.element
 ---@field private setup any
----@field [string] mochi.factory.element.new
 local M = {}
 
 ---@class mochi.global
----@field core mochi.core
+---@field package core mochi.core
 ---@field animate mochi.animate
 ---@field log mochi.logger
 ---@field util mochi.util
 ---@field devkit mochi.devkit
 ---@field playground mochi.playground
----@field factory mochi.factory
+---@field package factory mochi.factory
 ---@field window mochi.window
----@field config mochi.config
----@field cmd mochi.cmd
+---@field package config mochi.config
+---@field package cmd mochi.cmd
 ---@field layout mochi.layout
----@field object mochi.object
----@field singleton mochi.singleton
+---@field package object mochi.object
+---@field package singleton mochi.singleton
 ---@field view mochi.view
 ---@field image mochi.image
 ---@field picker mochi.picker|fun(opts: mochi.picker.opts): mochi.picker.instance call it to open a picker in windows of its own
@@ -156,30 +155,10 @@ function M.loader(props)
 	return require("mochi.view.components").loader(props)
 end
 
---- The old name of `loader`.
----@deprecated use `loader`
-M.spinner = M.loader
-
---- Shows the page for `key()`, sliding sideways whenever it changes.
----@see mochi.view.mount.slide
----@generic K
----@param key fun(): K
----@param render fun(key: K): any
----@param opts? mochi.slide.opts
----@return mochi.element
-function M.slide(key, render, opts)
-	return require("mochi.view.mount").slide(key, render, opts)
-end
-
---- Like `show`, but the height animates and hidden content unmounts afterwards.
----@see mochi.view.mount.collapse
----@param when fun(): any
----@param content any element, or a function called on each mount
----@param opts? { duration?: number } ms the height takes to change
----@return mochi.element
-function M.collapse(when, content, opts)
-	return require("mochi.view.mount").collapse(when, content, opts)
-end
+--- Presets of the `transition`, `starting` and `leaving` props: `collapse`
+--- and `slide`.
+---@see mochi.motion
+M.motion = require("mochi.motion")
 
 --- Renders `content` while `when()` is truthy, and `fallback` otherwise.
 ---@see mochi.view.mount.show
@@ -206,16 +185,16 @@ setmetatable(M, { ---@diagnostic disable-line: param-type-mismatch
 	__call = function(_, ...)
 		return Mochi.factory.element(...)
 	end,
+	-- The element functions, such as `m.block` and `m.grid`. A name that is none
+	-- of them is a mistake, said at once rather than drawn as a block.
 	__index = function(t, k)
-		k = k:lower()
-		t[k] = function(...)
-			if Mochi.factory.element[k] then
-				return Mochi.factory.element[k](...)
-			else
-				return Mochi.factory.element(k, ...)
-			end
+		local factory = Mochi.factory.element
+		local fn = k ~= "call" and rawget(factory, k)
+		if type(fn) ~= "function" then
+			error(("mochi has no `m.%s`"):format(tostring(k)), 2)
 		end
-		return rawget(t, k)
+		t[k] = fn
+		return fn
 	end,
 })
 
