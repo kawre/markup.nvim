@@ -156,7 +156,7 @@ mochi.component()                                          *mochi.component()*
       -> fun(props?: <T>):any
 
 mochi.each()                                                    *mochi.each()*
-    function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: fun(item: <T>):any })
+    function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: (fun(item: <T>):any)? })
       -> mochi.element
     Mounts a row per key. Read item() and index() in dynamic children or props
     to follow replacements and reorders while keeping row-local state.

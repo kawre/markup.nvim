@@ -82,7 +82,7 @@ function mochi.factory.element.component(fn: fun(props?: <T>):any)
 ### mochi.each()
 
 ```lua
-function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: fun(item: <T>):any })
+function mochi.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: (fun(item: <T>):any)? })
   -> mochi.element
 ```
 
