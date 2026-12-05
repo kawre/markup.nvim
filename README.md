@@ -10,7 +10,7 @@
 
 <sub>That is a short loop. Here is the full video, about a minute, with controls:</sub>
 
-https://github.com/user-attachments/assets/9e8aed3f-4885-46e5-99f8-115a763a5c58
+https://github.com/user-attachments/assets/d1ee5764-55ff-4694-a884-f9acaa2263ac
 
 [Install](#-installation) · [Build one with an AI agent](#-build-one-with-an-ai-agent) · [A taste of the API](#-a-taste-of-the-api) · [Docs](#docs)
 
