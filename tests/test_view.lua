@@ -3683,9 +3683,17 @@ T["destroy"]["reopening a window preserves its new contents and releases its old
 		vim.api.nvim_buf_set_lines(host.buf, 0, -1, false, { "replacement" })
 		host:show()
 	]])
-	run([[reactive.flush(); collectgarbage("collect")]])
+	-- Callbacks scheduled before the destroy may still hold the view, and run
+	-- later on a busy machine: let the loop run them before giving up.
+	run([[
+		reactive.flush()
+		released = vim.wait(1000, function()
+			collectgarbage("collect")
+			return weak[1] == nil
+		end, 10)
+	]])
 	eq(child.lua_get("vim.api.nvim_buf_get_lines(host.buf, 0, -1, false)"), { "replacement" })
-	eq(child.lua_get("weak[1] == nil"), true)
+	eq(child.lua_get("released"), true)
 end
 
 T["destroy"]["a collapse closing as the view goes away writes nothing late"] = function()
