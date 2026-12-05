@@ -80,7 +80,6 @@ CONTENTS                                                      *mochi-contents*
     mochi.reactive.computation..................|mochi.reactive.computation|
     mochi.reactive.owner..............................|mochi.reactive.owner|
     mochi.signal..............................................|mochi.signal|
-    mochi.theme.opts......................................|mochi.theme.opts|
     mochi.track................................................|mochi.track|
     mochi.transition......................................|mochi.transition|
     mochi.transition.box..............................|mochi.transition.box|
@@ -3516,19 +3515,6 @@ mochi.signal                                                    *mochi.signal*
 <
 
 ==============================================================================
-mochi.theme.opts                                            *mochi.theme.opts*
-
-    lua/mochi/util.lua
-
-mochi.theme.opts.accent                              *mochi.theme.opts.accent*
-    (string|string[])?
-    group whose foreground is the accent (`Function`)
-
-mochi.theme.opts.prefix                              *mochi.theme.opts.prefix*
-    string?
-    put before every group name (`"App"`)
-
-==============================================================================
 mochi.track                                                      *mochi.track*
 
     lua/mochi/factory/element.lua
@@ -3624,13 +3610,17 @@ mochi.util.set_hl()                                      *mochi.util.set_hl()*
     Ensures the hl groups are always set, even after a colorscheme change.
 
 mochi.util.theme()                                        *mochi.util.theme()*
-    function mochi.util.theme(groups?: fun(p: mochi.palette):table<string, vim.api.keyset.highlight>, opts?: mochi.theme.opts)
+    function mochi.util.theme(name: string, groups?: fun(p: mochi.palette):table<string, vim.api.keyset.highlight>, opts?: mochi.palette.opts)
       -> mochi.palette
-    Defines highlight groups from `palette`, and defines them again when the
-    colorscheme changes, so the UI follows it. These are defined, by name after
-    `prefix`:
+    Defines an app's own groups from `palette`, after its name, and defines
+    them again when the colorscheme changes. The groups every UI shares are
+    already there, as `Mochi` and a role; `theme` is for what an app adds:
+    its accent, or groups of its own.
 
-    - Text: `Title` (accent, bold), `Text`, `Strong` (bold), `Muted`, `Faint`.
+    It defines the same roles after `name`, with the accent of `opts`:
+
+    - Text: `Title` (accent, bold), `Accent`, `Text`, `Strong` (bold),
+      `Muted`, `Faint`.
     - Surfaces: `Border`, `Surface`, `Selected`, `SelectedBar` (the accent on
       the selected row, for a bar at its edge), `Track` (an empty bar).
     - Keys: `Key` (a chip of the accent), `KeyLabel` (on the surface).
@@ -3638,13 +3628,14 @@ mochi.util.theme()                                        *mochi.util.theme()*
       `ErrBadge`, `InfoBadge` (the base on the state).
 
     `groups` adds groups of its own, or changes these, from the same palette.
-    Calling it again with the same prefix replaces what the last call defined.
+    Each app has its own groups, so apps do not change each other's; calling it
+    again with the same name replaces what the last call defined.
 
 >lua
-    local p = Mochi.util.theme(function(p)
-      return { Accent = { fg = p.accent }, Chip = { fg = p.text, bg = p.raised } }
-    end)
-    m.inline(" ok ", "AppOkBadge")
+    Mochi.util.theme("Git", function(p)
+      return { Chip = { fg = p.text, bg = p.raised } }
+    end, { accent = "Constant" })
+    m.inline(" main ", "GitChip")
 <
 
 mochi.util.throttle()                                  *mochi.util.throttle()*

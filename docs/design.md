@@ -10,17 +10,18 @@ a border around everything, and never moves. It comes alive with backgrounds
 in several shades, one accent color, a clear order of what matters, symbols
 that carry meaning, and motion that shows what changed.
 
-The two blocks of code here are complete and run as they are: a palette to
-start every UI from, and a dashboard that applies all of this. They are run by
-`tests/test_skill_examples.lua`.
+There is no code to copy here, on purpose. The code in the rest of the skill,
+in `recipes.md`, `example.lua` and the reference, is there to show how the API
+works, for reference only. It is not a design: do not take its layout, its
+colors, its symbols or its words as the way a UI should look. Design each
+screen for what the user asked for, from the ideas below.
 
 ## 1. Start from a palette, not from single groups
 
 Groups such as `Title` and `Comment` only color text, so a UI built from them
-is text on a flat background. Build a small palette instead: shades between
+is text on a flat background. Use a small palette instead: shades between
 the background and the text of the colorscheme, one accent, and a color for
-each state. Mix them from the colorscheme, so the UI follows it, and define
-them again when it changes.
+each state, mixed from the colorscheme so the UI follows it.
 
 | Role | What it is for | Made from |
 | --- | --- | --- |
@@ -39,47 +40,19 @@ accent behind it, a state is a badge, the selected row is a stripe of the
 raised shade with a bar of accent at its edge. A UI with three or four
 backgrounds reads as depth; one with a single background reads as a log.
 
-`Mochi.util.theme()` mixes this palette and defines it as `App*` groups
-(`AppTitle`, `AppMuted`, `AppSurface`, `AppSelected`, `AppKey`, `AppOkBadge`
-and the rest: `reference/misc.md` lists them), and defines them again when the
-colorscheme changes. Do not mix colors by hand. Its function adds groups of
-your own from the same colors, and `Mochi.util.palette()` gives the colors
-alone.
+mochi mixes this palette for you, as groups named `Mochi` and the role:
+`MochiTitle`, `MochiAccent`, `MochiText`, `MochiStrong`, `MochiMuted`,
+`MochiFaint`, `MochiBorder`, `MochiSurface`, `MochiSelected`,
+`MochiSelectedBar`, `MochiTrack`, `MochiKey`, `MochiKeyLabel`, and `MochiOk`,
+`MochiWarn`, `MochiErr`, `MochiInfo` with a `Badge` of each. They follow the
+colorscheme, and every UI can use them without setting anything up. Do not
+mix colors by hand.
 
-```lua
-local m = require("mochi")
-
-Mochi.util.theme(function(p)
-  return { Chip = { fg = p.text, bg = p.raised } }
-end)
-
-local win = Mochi.window({ width = 44, height = 5, border = "rounded", enter = true })
-local view = Mochi.view(win)
-view:render(m.block({
-  padding = { 0, 1 },
-  m.block({ m.inline("Palette ", "AppTitle"), m.inline("from your colorscheme", "AppMuted") }),
-  m.block({
-    m.inline(" ok ", "AppOkBadge"),
-    " ",
-    m.inline(" warn ", "AppWarnBadge"),
-    " ",
-    m.inline(" err ", "AppErrBadge"),
-    " ",
-    m.inline(" info ", "AppInfoBadge"),
-  }),
-  m.block({
-    m.inline(" q ", "AppKey"),
-    m.inline(" quit ", "AppKeyLabel"),
-    " ",
-    m.inline(" a chip ", "AppChip"),
-  }),
-}))
-
-win:map("n", "q", function()
-  view:destroy()
-  win:close()
-end)
-```
+An app that wants an accent of its own, or groups the roles do not cover,
+calls `Mochi.util.theme(name, groups?, { accent? })`: the same roles after its
+name (`GitTitle`, `GitKey`, ...), with its accent, plus the groups its function
+returns, from the same colors. Each app has its own, so apps never change each
+other's groups. `Mochi.util.palette()` gives the colors alone.
 
 Use one accent. Two colors that both shout cancel each other out; the state
 colors are for states only, never for decoration.
@@ -88,14 +61,14 @@ colors are for states only, never for decoration.
 
 Every row has at most three levels, and the eye should find them at once:
 
-1. **What it is**: the title or the value, in `AppStrong` or `AppTitle`. One
+1. **What it is**: the title or the value, in `MochiStrong` or `MochiTitle`. One
    per card, one per row.
-2. **What it says**: content, in `AppText`.
-3. **What it is about**: labels, units, times, counts, paths, in `AppMuted`.
+2. **What it says**: content, in `MochiText`.
+3. **What it is about**: labels, units, times, counts, paths, in `MochiMuted`.
    Most of the text on a good screen is muted.
 
 Numbers that matter are bold and large in their context: a stat tile shows
-`1,284` in `AppStrong` with `commits` muted beside it, not `Commits: 1284` in
+`1,284` in `MochiStrong` with `commits` muted beside it, not `Commits: 1284` in
 one color. Keep the unit and the number apart, and right-align columns of
 numbers so they line up.
 
@@ -103,7 +76,7 @@ numbers so they line up.
 
 - **Space before borders.** A blank row between sections, `padding = { 0, 1 }`
   inside boxes and `gap = 2` between columns separate things better than lines
-  do. Borders are for cards, and a card's border is in `AppBorder`, a shade
+  do. Borders are for cards, and a card's border is in `MochiBorder`, a shade
   close to the background, never in the text color.
 - **Cards** have a header row: an icon and the title on the left, a count or a
   badge on the right (`m.flex({ justify = "between", ... })`), then content.
@@ -145,7 +118,7 @@ space after it, and the same icon for the same thing everywhere.
 - **Focus**: the focused card's border turns to the accent
   (`border_style = function() ... end`), the others stay quiet.
 - **Hover** on a button raises it, as selection does.
-- **Disabled or done**: `AppFaint`, or strikethrough for a finished task.
+- **Disabled or done**: `MochiFaint`, or strikethrough for a finished task.
 - **Empty**: a centered icon, one muted line that says what goes here, and the
   key that adds the first one. An empty card is never blank.
 - **Errors** say what happened and what to do, with the state badge, inside
@@ -220,255 +193,6 @@ to work without stopping, here or in their agent instructions (`AGENTS.md`,
 `CLAUDE.md`). Once they opt out, do not ask again, and keep the opt-out where
 you keep what the user prefers, if you keep anything between sessions. Without
 someone to ask, as in a run of its own, look at the picture and carry on.
-
-## A whole dashboard
-
-A full-screen service monitor that uses all of the above: the palette, a
-header with the context and a live clock, stat tiles whose numbers count up,
-a list of services with a selection bar, state symbols, a spinner for the one
-deploying and a sparkline of its latency, and a key bar pinned to the bottom.
-The tiles and rows arrive one after another.
-
-```lua
-local m = require("mochi")
-
--- The palette of section 1, with an accent color for text of its own.
-Mochi.util.theme(function(p)
-  return { Accent = { fg = p.accent } }
-end)
-
-local SERVICES = {
-  {
-    name = "api-gateway",
-    state = "up",
-    region = "eu-west",
-    ms = { 42, 40, 44, 41, 39, 43, 40, 38 },
-  },
-  { name = "auth", state = "up", region = "eu-west", ms = { 18, 19, 18, 21, 20, 19, 18, 18 } },
-  {
-    name = "billing",
-    state = "deploying",
-    region = "us-east",
-    ms = { 88, 91, 97, 120, 140, 110, 95, 90 },
-  },
-  {
-    name = "search",
-    state = "degraded",
-    region = "us-east",
-    ms = { 210, 260, 300, 280, 330, 360, 340, 390 },
-  },
-  {
-    name = "notifications",
-    state = "down",
-    region = "ap-south",
-    ms = { 60, 64, 70, 0, 0, 0, 0, 0 },
-  },
-}
-local STATE = {
-  up = { "●", "AppOk", " up ", "AppOkBadge" },
-  deploying = { nil, "AppWarn", " deploying ", "AppWarnBadge" },
-  degraded = { "◐", "AppWarn", " degraded ", "AppWarnBadge" },
-  down = { "✗", "AppErr", " down ", "AppErrBadge" },
-}
-local BARS = { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" }
-local icon = vim.fn.nr2char -- a Nerd Font icon by its code point
-
---- Values as bars from the lowest to the highest, so a change shows.
-local function sparkline(values)
-  local low, high = math.min(unpack(values)), math.max(unpack(values))
-  local out = {}
-  for i, v in ipairs(values) do
-    local level = high > low and (v - low) / (high - low) or 0.5
-    out[i] = BARS[1 + math.floor(level * (#BARS - 1) + 0.5)]
-  end
-  return table.concat(out)
-end
-
-local win = Mochi.window({
-  position = "float",
-  width = 0,
-  height = 0,
-  border = "none",
-  minimal = true,
-  enter = true,
-  backdrop = false,
-})
-local view = Mochi.view(win, { hide_cursor = true, press_key = false })
-
-local function Tile(shown, icon, label, value, unit, delta, delta_hl)
-  local number = m.animated(0, { duration = 900, easing = "out_cubic" })
-  vim.defer_fn(function()
-    number(value)
-  end, 150)
-  return m.show(
-    shown,
-    m.block({
-      border = "rounded",
-      border_style = "AppBorder",
-      padding = { 0, 1 },
-      m.block({ m.inline(icon .. " ", "AppAccent"), m.inline(label, "AppMuted") }),
-      m.block({
-        m.inline(function()
-          return tostring(math.floor(number() + 0.5))
-        end, "AppStrong"),
-        m.inline(" " .. unit, "AppMuted"),
-      }),
-      m.block(delta, delta_hl),
-    }),
-    m.block({ height = 5 })
-  )
-end
-
-local App = m.component(function()
-  local selected = m.signal(1)
-  local shown = m.signal(0)
-  local now = m.signal(os.date("%H:%M:%S"))
-
-  -- The entrance: one more tile or row every 60 ms, then the timer stops.
-  local entrance = assert(vim.uv.new_timer())
-  entrance:start(
-    60,
-    60,
-    vim.schedule_wrap(function()
-      shown(shown() + 1)
-      if shown() >= 3 + #SERVICES then
-        entrance:stop()
-      end
-    end)
-  )
-  local clock = assert(vim.uv.new_timer())
-  clock:start(
-    1000,
-    1000,
-    vim.schedule_wrap(function()
-      now(os.date("%H:%M:%S"))
-    end)
-  )
-  m.on_cleanup(function()
-    for _, timer in ipairs({ entrance, clock }) do
-      timer:stop()
-      timer:close()
-    end
-  end)
-
-  m.use_key("j", function()
-    selected(selected() % #SERVICES + 1)
-  end)
-  m.use_key("k", function()
-    selected((selected() - 2) % #SERVICES + 1)
-  end)
-  m.use_key("q", function()
-    view:destroy()
-    win:close()
-  end)
-
-  local function after(n)
-    return function()
-      return shown() >= n
-    end
-  end
-
-  local rows = {}
-  for i, s in ipairs(SERVICES) do
-    local state = STATE[s.state]
-    local on = function()
-      return selected() == i
-    end
-    rows[i] = m.show(
-      after(3 + i),
-      m.flex({
-        gap = 2,
-        style = function()
-          return on() and "AppSelected" or nil
-        end,
-        m.inline(function()
-          return on() and "▎" or " "
-        end, function()
-          return on() and "AppSelectedBar" or nil
-        end),
-        state[1] and m.inline(state[1], state[2]) or m.loader({ name = "dots", style = state[2] }),
-        m.block({
-          s.name,
-          style = function()
-            return on() and "AppStrong" or "AppText"
-          end,
-          grow = 1,
-          basis = 0,
-          white_space = "nowrap",
-          overflow_x = "hidden",
-          text_overflow = "…",
-        }),
-        m.inline(s.region, "AppMuted"),
-        m.inline(sparkline(s.ms), state[2]),
-        m.block({ width = 7, m.inline(("%5dms"):format(s.ms[#s.ms]), "AppMuted") }),
-        m.block({ width = 12, m.inline(state[3], state[4]) }),
-      }),
-      m.newl()
-    )
-  end
-
-  -- As tall as the window, so the key bar can sit on its last row. Padding
-  -- here would add to that height and push the key bar out of sight: it goes
-  -- on the block inside.
-  return m.block({
-    height = function()
-      return view:rows()
-    end,
-    m.block({
-      padding = { 1, 2 },
-      -- Header: the app and its context on the left, the live state on the right.
-      m.flex({
-        justify = "between",
-        m.inline({
-          m.inline(" ◆ fleet ", "AppKey"),
-          m.inline("  production", "AppStrong"),
-          m.inline(" · 5 services · 3 regions", "AppMuted"),
-        }),
-        m.inline({ m.inline("● ", "AppOk"), m.inline(now, "AppMuted") }),
-      }),
-      m.newl(),
-      m.grid({
-        columns = { "1fr", "1fr", "1fr" },
-        gap = { 0, 2 },
-        Tile(after(1), icon(0xf0e7), "Requests", 1284, "/min", "↑ 12% from last hour", "AppOk"),
-        Tile(after(2), icon(0xf0e4), "Latency p95", 142, "ms", "↑ 38ms since deploy", "AppWarn"),
-        Tile(after(3), icon(0xf071), "Incidents", 2, "open", "1 needs you", "AppErr"),
-      }),
-      m.newl(),
-      m.block({
-        border = "rounded",
-        border_style = "AppBorder",
-        padding = { 0, 1 },
-        m.flex({
-          justify = "between",
-          m.inline({ m.inline(icon(0xf233) .. " ", "AppAccent"), m.inline("Services", "AppTitle") }),
-          m.inline(function()
-            return ("%d of %d"):format(selected(), #SERVICES)
-          end, "AppMuted"),
-        }),
-        m.newl(),
-        rows,
-      }),
-    }),
-    -- The key bar, pinned to the bottom row.
-    m.flex({
-      position = "absolute",
-      bottom = 0,
-      left = 0,
-      right = 0,
-      gap = 2,
-      padding = { 0, 2 },
-      style = "AppSurface",
-      m.inline({ m.inline(" j/k ", "AppKey"), m.inline(" move ", "AppKeyLabel") }),
-      m.inline({ m.inline(" ⏎ ", "AppKey"), m.inline(" logs ", "AppKeyLabel") }),
-      m.inline({ m.inline(" r ", "AppKey"), m.inline(" restart ", "AppKeyLabel") }),
-      m.inline({ m.inline(" q ", "AppKey"), m.inline(" quit ", "AppKeyLabel") }),
-    }),
-  })
-end)
-
-view:render(App())
-```
 
 ## Before you call it done
 

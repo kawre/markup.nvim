@@ -142,6 +142,7 @@ Mochi.util.set_hl({
 	WinKeySep = "NonText",
 	WinKeyDesc = "Function",
 }, { prefix = "Mochi", default = true })
+Mochi.util.shared_theme()
 
 local id = 0
 local event_stack = {} ---@type string[]

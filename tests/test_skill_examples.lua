@@ -1,7 +1,6 @@
 ---@module 'mini.test'
 
--- The code the skill gives to agents, run: every block of docs/recipes.md and
--- docs/design.md,
+-- The code the skill gives to agents, run: every block of docs/recipes.md
 -- and the whole of scripts/skill/example.lua, so the examples keep working as
 -- the API changes, and what the text says about them stays true.
 
@@ -169,47 +168,16 @@ for _, block in ipairs(blocks("docs/recipes.md")) do
 	end
 end
 
--- The design guide's blocks run too, and show what they are for.
-local DESIGN_SHOWS = {
-	["1. Start from a palette, not from single groups"] = "from your colorscheme",
-	["A whole dashboard"] = "Services",
-}
-for _, block in ipairs(blocks("docs/design.md")) do
-	T["design: " .. block.heading] = function()
-		local shows = DESIGN_SHOWS[block.heading]
-		assert(shows, "design block '" .. block.heading .. "' has no line in DESIGN_SHOWS")
-		run(block.code)
-		eq(child.lua_get("screen_text()"):find(shows, 1, true) ~= nil, true)
-	end
-end
-
-T["the palette follows the colorscheme, and comes back after one clears them"] = function()
-	run(recipe_in("docs/design.md", "1. Start from a palette, not from single groups"))
-	child.lua([[vim.api.nvim_set_hl(0, "Function", { fg = 0x123456 })]])
-	child.cmd("hi clear")
-	child.lua([[vim.api.nvim_set_hl(0, "Function", { fg = 0x123456 })
-		vim.api.nvim_exec_autocmds("ColorScheme", {})]])
-	eq(child.lua_get([[vim.api.nvim_get_hl(0, { name = "AppTitle" }).fg]]), 0x123456)
-	eq(child.lua_get([[vim.api.nvim_get_hl(0, { name = "AppKey" }).bg]]), 0x123456)
-end
-
-T["the dashboard brings in its rows, moves the selection, and stops its timer on q"] = function()
-	local before = child.lua_get("timers()")
-	run(recipe_in("docs/design.md", "A whole dashboard"))
-	wait(600)
-	local text = child.lua_get("screen_text()")
-	for _, name in ipairs({ "Requests", "api-gateway", "notifications", "j/k", "move" }) do
-		eq(text:find(name, 1, true) ~= nil, true)
-	end
-	eq(child.lua_get("screen_text()"):find("1 of 5", 1, true) ~= nil, true)
-	child.type_keys("j", "j")
-	-- The spinner draws on a timer, and typed keys wait their turn behind it.
-	wait(50)
-	eq(child.lua_get("screen_text()"):find("3 of 5", 1, true) ~= nil, true)
-	child.type_keys("q")
-	wait(50)
-	eq(child.lua_get("next(Mochi.views) == nil"), true)
-	eq(child.lua_get("timers()"), before)
+-- The design guide has no code, so an agent designs from its ideas, not from
+-- an example it copies.
+T["the design guide has no Lua code to copy"] = function()
+	eq(#blocks("docs/design.md"), 0)
+	eq(read("docs/design.md"):find("for reference only", 1, true) ~= nil, true)
+	eq(
+		read("scripts/skill.md"):find("All code in this skill is for reference only", 1, true)
+			~= nil,
+		true
+	)
 end
 
 T["every recipe is in the contents"] = function()

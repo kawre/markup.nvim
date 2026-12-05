@@ -145,11 +145,11 @@ view:render(m.block({
 ## Design it
 
 Before you design a screen, read `design.md`: how to make a UI functional and
-striking rather than pale. It starts every UI from `Mochi.util.theme()`, a
-palette mixed from the colorscheme (several background shades, one accent, a
+striking rather than pale. It starts every UI from the `Mochi*` groups,
+a palette mixed from the colorscheme (several background shades, one accent, a
 color per state), and covers the order of importance, layout, symbols,
-visible state and motion, with a whole dashboard to copy and a checklist to
-finish with. Groups such as `Title` and `Comment` alone give flat text on one
+visible state and motion, with a checklist to finish with. It has no code to
+copy, on purpose: design each screen for what the user asked for. Groups such as `Title` and `Comment` alone give flat text on one
 background.
 
 Look at what you built, not only at its text: `Mochi.devkit.screenshot`
@@ -159,7 +159,13 @@ to ask; `design.md` says when and how.
 
 ## Start from a recipe
 
-Do not assemble a UI from props one at a time. Find the pattern in
+**All code in this skill is for reference only:** `recipes.md`,
+`example.lua`, the examples here and in the reference show how the API works.
+They are not designs. Do not let their layout, colors, symbols or words decide
+how your UI looks; that comes from `design.md` and what the user asked for.
+
+Use the recipes for how to build a piece, not for how it looks. Do not
+assemble a mechanism from props one at a time: find the pattern in
 `recipes.md` and change it: full-screen app, card with a title, list moved with
 keys, buttons focused with keys, toast, live data from a timer, pages that
 slide, a line that ends in an ellipsis, a border that lights up, a popup over a
@@ -463,7 +469,7 @@ with its full signature. Read only the file for what you are working on;
 | File | What is in it |
 | --- | --- |
 | `recipes.md` | complete, tested patterns for the UIs asked for most |
-| `design.md` | how a UI should look and feel, with a palette, a dashboard and a checklist |
+| `design.md` | how a UI should look and feel: the palette, layout, motion and a checklist |
 | `example.lua` | a whole app in one file |
 | `reference/elements.md` | `require("mochi")`, element constructors, every prop and its type |
 | `reference/reactive.md` | signals, memos, effects, owners |

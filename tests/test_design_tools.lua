@@ -53,48 +53,94 @@ T["palette"]["a colorscheme without a background gets one by 'background'"] = fu
 	eq(child.lua_get("Mochi.util.palette().base"), "#eff1f5")
 end
 
-T["theme"] = new_set()
-
-T["theme"]["defines the groups, and those of its function, after the prefix"] = function()
-	child.lua([[
-		Mochi.util.theme(function(p)
-			return { Chip = { fg = p.text, bg = p.raised }, Muted = { fg = p.accent } }
-		end)
-	]])
-	local function get(name)
-		local hl = child.lua_get(("vim.api.nvim_get_hl(0, { name = %q })"):format(name))
-		return { fg = hl.fg, bg = hl.bg, bold = hl.bold }
-	end
-	eq(get("AppTitle"), { fg = 0x123456, bold = true })
-	eq(get("AppSelected"), { bg = 0x1f1f1f })
-	eq(get("AppKey"), { fg = 0x000000, bg = 0x123456, bold = true })
-	eq(get("AppOkBadge"), { fg = 0x000000, bg = 0x00ff00, bold = true })
-	eq(get("AppChip"), { fg = 0xffffff, bg = 0x1f1f1f })
-	-- A group of its own replaces the one of the same name.
-	eq(get("AppMuted"), { fg = 0x123456 })
+local function hl(name)
+	local def = child.lua_get(("vim.api.nvim_get_hl(0, { name = %q })"):format(name))
+	return { fg = def.fg, bg = def.bg, bold = def.bold }
 end
 
-T["theme"]["follows the colorscheme"] = function()
-	child.lua([[Mochi.util.theme(nil, { prefix = "Ui" })]])
-	child.lua([[
+local function colorscheme(normal_fg, normal_bg, accent)
+	child.lua(
+		[[
+		local fg, bg, accent = ...
 		vim.cmd("hi clear")
-		vim.api.nvim_set_hl(0, "Normal", { fg = "#000000", bg = "#ffffff" })
+		vim.api.nvim_set_hl(0, "Normal", { fg = fg, bg = bg })
 		vim.api.nvim_set_hl(0, "NormalFloat", { link = "Normal" })
+		vim.api.nvim_set_hl(0, "Function", { fg = accent })
+		vim.api.nvim_exec_autocmds("ColorScheme", {})
+	]],
+		{ normal_fg, normal_bg, accent }
+	)
+end
+
+T["shared groups"] = new_set()
+
+T["shared groups"]["are there once a window is, without a call"] = function()
+	child.lua([[Mochi.window({ width = 10, height = 2 })]])
+	colorscheme("#ffffff", "#000000", "#123456")
+	eq(hl("MochiTitle"), { fg = 0x123456, bold = true })
+	eq(hl("MochiSelected"), { bg = 0x1f1f1f })
+	eq(hl("MochiKey"), { fg = 0x000000, bg = 0x123456, bold = true })
+end
+
+T["shared groups"]["follow the colorscheme"] = function()
+	child.lua([[Mochi.window({ width = 10, height = 2 })]])
+	colorscheme("#000000", "#ffffff", "#ff0000")
+	eq(hl("MochiTitle").fg, 0xff0000)
+	eq(hl("MochiSurface").bg, 0xf0f0f0)
+end
+
+T["shared groups"]["leave one the user set, and keep following for the rest"] = function()
+	child.lua([[Mochi.window({ width = 10, height = 2 })]])
+	child.lua([[vim.api.nvim_set_hl(0, "MochiTitle", { fg = "#abcdef" })]])
+	-- A colorscheme that does not clear, so the user's group is still there.
+	child.lua([[
 		vim.api.nvim_set_hl(0, "Function", { fg = "#ff0000" })
 		vim.api.nvim_exec_autocmds("ColorScheme", {})
 	]])
-	eq(child.lua_get([[vim.api.nvim_get_hl(0, { name = "UiTitle" }).fg]]), 0xff0000)
-	eq(child.lua_get([[vim.api.nvim_get_hl(0, { name = "UiSurface" }).bg]]), 0xf0f0f0)
+	eq(hl("MochiTitle").fg, 0xabcdef)
+	eq(hl("MochiKey").bg, 0xff0000)
 end
 
-T["theme"]["called again with a prefix, replaces what the last call defined"] = function()
+T["theme"] = new_set()
+
+T["theme"]["defines the roles and its own groups after the app's name, with its accent"] = function()
 	child.lua([[
-		Mochi.util.theme(function() return { A = { fg = "#111111" } } end)
-		Mochi.util.theme(function() return { A = { fg = "#222222" } } end)
+		vim.api.nvim_set_hl(0, "Constant", { fg = "#ff00ff" })
+		Mochi.util.theme("Git", function(p)
+			return { Chip = { fg = p.text, bg = p.raised }, Muted = { fg = p.accent } }
+		end, { accent = "Constant" })
+	]])
+	eq(hl("GitTitle"), { fg = 0xff00ff, bold = true })
+	eq(hl("GitKey"), { fg = 0x000000, bg = 0xff00ff, bold = true })
+	eq(hl("GitChip"), { fg = 0xffffff, bg = 0x1f1f1f })
+	-- A group of its own replaces the role of the same name.
+	eq(hl("GitMuted"), { fg = 0xff00ff })
+end
+
+T["theme"]["needs the app's name"] = function()
+	eq(child.lua_get([[pcall(Mochi.util.theme)]]), false)
+	eq(child.lua_get([[pcall(Mochi.util.theme, function() end)]]), false)
+end
+
+T["theme"]["apps keep their own groups through a colorscheme change"] = function()
+	child.lua([[
+		Mochi.util.theme("One", function() return { Side = { fg = "#111111" } } end)
+		Mochi.util.theme("Two", function() return { Side = { fg = "#222222" } } end)
+	]])
+	colorscheme("#ffffff", "#000000", "#123456")
+	eq(hl("OneSide").fg, 0x111111)
+	eq(hl("TwoSide").fg, 0x222222)
+	eq(hl("OneTitle").fg, 0x123456)
+end
+
+T["theme"]["called again with a name, replaces what the last call defined"] = function()
+	child.lua([[
+		Mochi.util.theme("App", function() return { A = { fg = "#111111" } } end)
+		Mochi.util.theme("App", function() return { A = { fg = "#222222" } } end)
 	]])
 	eq(child.lua_get([[#vim.api.nvim_get_autocmds({ group = "mochi.theme.App" })]]), 1)
 	child.lua([[vim.api.nvim_exec_autocmds("ColorScheme", {})]])
-	eq(child.lua_get([[vim.api.nvim_get_hl(0, { name = "AppA" }).fg]]), 0x222222)
+	eq(hl("AppA").fg, 0x222222)
 end
 
 T["screenshot"] = new_set()
