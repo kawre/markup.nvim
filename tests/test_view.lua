@@ -655,17 +655,22 @@ T["css"]["a grid that fits its content takes what its tracks need"] = function()
 	eq(lines(), { "abcd|" })
 end
 
-T["css"]["a closing collapse in a grid is as short as a fresh one"] = function()
+T["css"]["a closed collapse in a grid lays out as a fresh one"] = function()
 	-- Found by tests/test_fuzz.lua once it compared boxes: closing kept the
 	-- collapse's height "auto", so the grid stretched it to its row.
 	run([[
 		Mochi.animate.enabled = false
 		open = m.signal(true)
-		view:render(m.block({ m.grid({ columns = 2, m.collapse(open, function() return m.block({}) end), "x" }) }))
+		function tree()
+			return m.block({ m.grid({ columns = 2, m.collapse(open, function() return m.block({}) end), "x" }) })
+		end
+		view:render(tree())
 		open(false)
 		reactive.flush()
 	]])
-	eq(boxes(), { { 0, 0, 60, 1 }, { 0, 0, 60, 1 }, { 0, 0, 30, 0 } })
+	local closed = boxes()
+	run([[view:render(tree()); reactive.flush()]])
+	eq(closed, boxes())
 end
 
 T["css"]["no longer wrapping paints a box where it is"] = function()

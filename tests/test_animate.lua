@@ -562,6 +562,307 @@ T["overflow"] = function()
 	eq(get("lines()"), { "a", "c" })
 end
 
+T["transition"] = new_set()
+
+--- How far "x" is indented, which is its `padding_left`.
+local function indent()
+	return #get("lines()[1]") - 1
+end
+
+local function padded(transition)
+	run(([[
+		pad = m.signal(0)
+		view:render(m.block({ padding_left = pad, transition = %s, "x" }))
+		reactive.flush()
+	]]):format(transition))
+end
+
+T["transition"]["moves a prop between two numbers"] = function()
+	padded("{ padding_left = 100 }")
+	run([[pad(10); reactive.flush(); animate.tick(30); reactive.flush()]])
+	local mid = indent()
+	eq(mid > 0 and mid < 10, true)
+	run([[animate.tick(200); reactive.flush()]])
+	eq(indent(), 10)
+	eq(get("animate.running()"), false)
+end
+
+T["transition"]["a number covers every prop"] = function()
+	padded("100")
+	run([[pad(10); reactive.flush(); animate.tick(30); reactive.flush()]])
+	local mid = indent()
+	eq(mid > 0 and mid < 10, true)
+end
+
+T["transition"]["a family covers its sides"] = function()
+	run([[
+		pad = m.signal(0)
+		view:render(m.block({ padding = pad, transition = { padding = 100 }, "x" }))
+		reactive.flush()
+		pad(6); reactive.flush(); animate.tick(30); reactive.flush()
+		mid = view.engine:describe(2).padding
+		animate.tick(200); reactive.flush()
+	]])
+	local mid = get("mid")
+	eq(mid[1] > 0 and mid[1] < 6 and mid[4] > 0 and mid[4] < 6, true)
+	eq(get("view.engine:describe(2).padding"), { 6, 6, 6, 6 })
+end
+
+T["transition"]["a prop without one changes at once"] = function()
+	padded("{ padding_top = 100 }")
+	run([[pad(10); reactive.flush()]])
+	eq(indent(), 10)
+	eq(get("animate.running()"), false)
+end
+
+T["transition"]["turns around midway"] = function()
+	padded("{ padding_left = 100 }")
+	run([[
+		pad(10); reactive.flush(); animate.tick(50); reactive.flush()
+		pad(0); reactive.flush(); animate.tick(20); reactive.flush()
+		mid = #lines()[1] - 1
+		animate.tick(300); reactive.flush()
+	]])
+	eq(get("mid") > 0, true)
+	eq(indent(), 0)
+	eq(get("animate.count()"), 0)
+end
+
+T["transition"]["takes a timing"] = function()
+	padded("{ padding_left = { duration = 100, delay = 50, easing = 'linear' } }")
+	run([[pad(10); reactive.flush(); animate.tick(40); reactive.flush()]])
+	eq(indent(), 0)
+	run([[animate.tick(60); reactive.flush()]])
+	eq(indent(), 5)
+end
+
+T["transition"]["jumps with reduced motion"] = function()
+	run("animate.enabled = false")
+	padded("{ padding_left = 100 }")
+	run([[pad(10); reactive.flush()]])
+	eq(indent(), 10)
+end
+
+local function tall()
+	run([[
+		height, ended = m.signal("auto"), {}
+		view:render(m.block({
+			m.block({
+				height = height,
+				overflow_y = "clip",
+				transition = { height = 100 },
+				on_transition_end = function(name) ended[#ended + 1] = name end,
+				m.block("a"), m.block("b"), m.block("c"), m.block("d"),
+			}),
+			m.block("end"),
+		}))
+		reactive.flush()
+	]])
+end
+
+T["transition"]["moves height to and from auto"] = function()
+	tall()
+	run([[height(0); reactive.flush(); animate.tick(30); reactive.flush(); mid = lines()]])
+	eq(#get("mid") > 1 and #get("mid") < 5, true)
+	run([[animate.tick(200); reactive.flush()]])
+	eq(get("lines()"), { "end" })
+
+	run(
+		[[height("auto"); reactive.flush(); reactive.flush(); animate.tick(30); reactive.flush(); mid = lines()]]
+	)
+	eq(#get("mid") > 1 and #get("mid") < 5, true)
+	run([[animate.tick(200); reactive.flush()]])
+	eq(get("lines()"), { "a", "b", "c", "d", "end" })
+end
+
+T["transition"]["auto follows the content once there"] = function()
+	tall()
+	run([[height(0); reactive.flush(); animate.tick(200); reactive.flush()]])
+	run([[height("auto"); reactive.flush(); reactive.flush(); animate.tick(200); reactive.flush()]])
+	-- The box holds `auto` again, so it wraps with the window.
+	run([[view.commands:resize(1); view:request_commit(); reactive.flush()]])
+	eq(get("view.engine:describe(2).content_height") > 4, true)
+end
+
+T["transition"]["says when a prop got there"] = function()
+	tall()
+	run([[height(0); reactive.flush(); animate.tick(200); reactive.flush()]])
+	eq(get("ended"), { "height" })
+end
+
+local function shown(extra)
+	run(([[
+		open, mounts, ended = m.signal(%s), 0, 0
+		view:render(m.block({
+			m.show(open, function()
+				mounts = mounts + 1
+				return m.block({
+					padding_left = 0,
+					transition = { padding_left = 100 },
+					starting = { padding_left = 10 },
+					leaving = { padding_left = 10 },
+					on_transition_end = function() ended = ended + 1 end,
+					"x",
+				})
+			end),
+			m.block("end"),
+		}))
+		reactive.flush()
+	]]):format(extra))
+end
+
+T["transition"]["starting applies to what show mounts later"] = function()
+	shown("true")
+	-- Not to what the first run mounts, as CSS draws a page without moving it.
+	eq(get("lines()"), { "x", "end" })
+	eq(get("animate.running()"), false)
+
+	shown("false")
+	run([[open(true); reactive.flush(); animate.tick(30); reactive.flush()]])
+	local mid = indent()
+	eq(mid > 0 and mid < 10, true)
+	run([[animate.tick(200); reactive.flush()]])
+	eq(get("lines()"), { "x", "end" })
+end
+
+T["transition"]["leaving keeps it mounted until it got there"] = function()
+	shown("true")
+	run([[
+		before = view.engine:node_count()
+		open(false); reactive.flush(); animate.tick(30); reactive.flush()
+		mid = lines()
+	]])
+	local mid = get("mid")
+	eq(#mid, 2)
+	eq(#mid[1] > 1 and #mid[1] < 11, true)
+	run([[animate.tick(200); reactive.flush()]])
+	eq(get("lines()"), { "end" })
+	eq(get("view.engine:node_count() < before"), true)
+	eq(get("animate.count()"), 0)
+end
+
+T["transition"]["coming back while leaving turns it around"] = function()
+	shown("true")
+	run([[
+		open(false); reactive.flush(); animate.tick(30); reactive.flush()
+		open(true); reactive.flush(); animate.tick(300); reactive.flush()
+	]])
+	eq(get("lines()"), { "x", "end" })
+	eq(get("mounts"), 1)
+end
+
+T["transition"]["leaving again while leaving unmounts the old one"] = function()
+	shown("true")
+	run([[
+		open(false); reactive.flush(); animate.tick(30); reactive.flush()
+		open(true); reactive.flush()
+		open(false); reactive.flush(); animate.tick(300); reactive.flush()
+	]])
+	eq(get("lines()"), { "end" })
+	eq(get("animate.count()"), 0)
+end
+
+T["transition"]["leaving discrete props change as it starts"] = function()
+	run([[
+		open = m.signal(true)
+		view:render(m.block({
+			m.show(open, function()
+				return m.block({
+					transition = { padding_left = 100 },
+					leaving = { padding_left = 4, style = "Search" },
+					"x",
+				})
+			end),
+		}))
+		reactive.flush()
+		open(false); reactive.flush(); animate.tick(30); reactive.flush()
+		marks = vim.tbl_filter(function(mark) return mark[4].hl_group == "Search" end, view:highlights())
+	]])
+	eq(#get("marks") > 0, true)
+end
+
+T["transition"]["starting and leaving may measure the box"] = function()
+	run([[
+		open, seen = m.signal(false), {}
+		view:render(m.block({
+			width = 20,
+			m.show(open, function()
+				return m.block({
+					width = 8,
+					height = 1,
+					position = "relative",
+					top = 0,
+					left = 0,
+					transition = { left = 100 },
+					starting = function(space) seen.space = space; return { left = space.width } end,
+					leaving = function(box) seen.box = box; return { left = -box.width } end,
+					"x",
+				})
+			end),
+		}))
+		reactive.flush()
+		open(true); reactive.flush(); animate.tick(200); reactive.flush()
+		open(false); reactive.flush(); animate.tick(200); reactive.flush()
+	]])
+	eq(get("seen.space.width"), 20)
+	eq(get("seen.box"), { width = 8, height = 1 })
+end
+
+T["transition"]["each moves rows in and out"] = function()
+	run([[
+		items = m.signal({ "a", "b" })
+		view:render(m.block({
+			m.each(items, function(item)
+				return m.block({
+					padding_left = 0,
+					transition = { padding_left = 100 },
+					starting = { padding_left = 10 },
+					leaving = { padding_left = 10 },
+					item(),
+				})
+			end),
+		}))
+		reactive.flush()
+	]])
+	eq(get("lines()"), { "a", "b" })
+	eq(get("animate.running()"), false)
+
+	run(
+		[[items({ "a", "c" }); reactive.flush(); animate.tick(30); reactive.flush(); mid = lines()]]
+	)
+	local mid = get("mid")
+	-- b is on its way out, c on its way in.
+	eq(#mid, 3)
+	eq(mid[1], "a")
+	eq(vim.trim(mid[2]), "b")
+	eq(mid[2] ~= "b" and mid[3] ~= "c", true)
+	run([[animate.tick(200); reactive.flush()]])
+	eq(get("lines()"), { "a", "c" })
+end
+
+T["transition"]["a row coming back while leaving turns around"] = function()
+	run([[
+		items, mounts = m.signal({ "a", "b" }), 0
+		view:render(m.block({
+			m.each(items, function(item)
+				mounts = mounts + 1
+				return m.block({ transition = { padding_left = 100 }, leaving = { padding_left = 10 }, item() })
+			end),
+		}))
+		reactive.flush()
+		items({ "a" }); reactive.flush(); animate.tick(30); reactive.flush()
+		items({ "a", "b" }); reactive.flush(); animate.tick(300); reactive.flush()
+	]])
+	eq(get("lines()"), { "a", "b" })
+	eq(get("mounts"), 2)
+end
+
+T["transition"]["unmounting stops what moves"] = function()
+	padded("{ padding_left = 100 }")
+	run([[pad(10); reactive.flush(); animate.tick(30); view:render(nil); reactive.flush()]])
+	eq(get("animate.count()"), 0)
+end
+
 T["collapse"] = new_set()
 
 local function collapse(initial)

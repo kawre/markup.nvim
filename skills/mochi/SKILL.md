@@ -252,9 +252,9 @@ view:render(m.block({
   of items that stay. The render callback receives item and one-based index
   accessors. Read them in dynamic children or props to follow updates.
 - `m.collapse(when, content, { duration? }?)` is like `show`, but the height
-  animates (`duration` in ms).
+  animates (`duration` in ms). A preset of `transition` (see Animation).
 - `m.slide(key, render, { duration?, forward? }?)` slides between pages as
-  `key()` changes (`forward` is a boolean or `fun(from, to): boolean`).
+  `key()` changes (`forward` is `fun(from, to): boolean`). Also a preset.
 - `m.use_view()` gives the view of the current component, and
   `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
 - `m.provide` / `m.inject` pass values down without props.
@@ -287,6 +287,32 @@ natively with `j`/`k`/`G`/`gg`, render it in its own `Mochi.window`. See
 
 ## Animation, loaders, canvas, images, picker
 
+Any element animates its props as CSS transitions do:
+
+```lua
+m.show(open, function()
+  return m.block({
+    height = "auto",
+    overflow_y = "clip",
+    transition = { height = 150 },  -- ms; or { duration, easing, delay }
+    starting = { height = 0 },      -- as CSS @starting-style: where it enters from
+    leaving = { height = 0 },       -- where it goes before show/each unmounts it
+    content,
+  })
+end)
+```
+
+- `transition` is ms for every prop, or a table by prop, by family (`margin`,
+  `padding`, `inset`, `gap`) or `all`. Props in whole cells move: sizes,
+  `top`/`right`/`bottom`/`left`, margins, paddings, gaps. `height = "auto"` and
+  `width = "fit"` move to the content's size. Other props change at once.
+- Changing a prop (a signal) moves it from where it is now, even midway.
+- `starting` and `leaving` only act under `m.show` and `m.each`, and
+  `starting` not on their first run. Coming back while leaving turns around.
+  Either may be `fun(box)`: `starting` gets the space it enters
+  (`{ width, height }`), `leaving` its own box, as in
+  `leaving = function(box) return { position = "absolute", left = -box.width } end`.
+- `on_transition_end = function(prop) ... end` runs when a prop arrives.
 - `m.animated(value, opts)` is a number that animates towards each value
   written to it. `m.frames(list, opts)` cycles through values. Create both
   inside `m.component` so they dispose automatically on `view:destroy()`.
@@ -392,9 +418,6 @@ For interactive debugging inside a live Neovim session, `:MochiInspect` (or
   Because `width` is `content-box`, `m.button({ width = "full", padding = { 0, 1 } })`
   bleeds onto a parent's right border. Use `m.block` with default `width = "auto"`
   for padded full-width rows.
-- **`m.slide` lays out pages at full window width (`view:columns()`).** Put
-  horizontal `padding` and `border` inside `m.slide`'s render callback rather
-  than on a parent box around it, or the right edge of every page is clipped.
 - **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
   them in `vim.schedule_wrap` before writing a signal.
 - **`snap = true` starts at `(1, 0)` until the first `CursorMoved`.** Call

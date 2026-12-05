@@ -1569,7 +1569,7 @@ T["concurrent"]["restores masked text when replacement paints the same row"] = f
 		view:render(m.show(visible, function()
 			return m.input({ value = "alpha", width = 5, mask = "*", auto_focus = true })
 		end, function()
-			return m.block("*****", { width = 5 })
+			return m.block({ width = 5, "*****" })
 		end))
 	]])
 	eq(lines(), { "*****" })

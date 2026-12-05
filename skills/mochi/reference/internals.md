@@ -255,6 +255,126 @@ function mochi.view.hl.sync_edge(group: string)
 
 Redraws the edge of a group whose colors just changed, such as an animated one.
 
+## mochi.view.motion
+
+Source: `lua/mochi/view/motion.lua`
+
+### mochi.view.motion:arrive()
+
+```lua
+mochi.view.motion:arrive(name: any)
+```
+
+Calls what waits for `name` to get where it was going.
+
+### mochi.view.motion:begin()
+
+```lua
+mochi.view.motion:begin()
+```
+
+Draws the props only `starting` gives a value, once the others are bound.
+
+### mochi.view.motion:bind()
+
+```lua
+mochi.view.motion:bind(name: any, value: any)
+```
+
+A value bound to `name` changed to `value`.
+
+### mochi.view.motion:enter()
+
+```lua
+mochi.view.motion:enter()
+```
+
+Moves every prop `starting` gave a value to its own.
+
+### mochi.view.motion:go()
+
+```lua
+mochi.view.motion:go(name: any, value: any, fresh?: boolean)
+```
+
+Moves `name` to `value`. `fresh` says the layout is that of the last
+commit, as it is right after one, so a keyword is measured at once.
+
+### mochi.view.motion:jump()
+
+```lua
+mochi.view.motion:jump(name: any, value: any)
+```
+
+Sends `value` for `name` at once.
+
+### mochi.view.motion:leave()
+
+```lua
+mochi.view.motion:leave(done: fun())
+```
+
+Moves to the values of `leaving`, calling `done` once every prop that moves
+got there, or at once when none does.
+
+### mochi.view.motion:move()
+
+```lua
+mochi.view.motion:move(name: any, to: any, final: any)
+```
+
+Moves `name` from the number it shows to `to`, or jumps there when the
+prop has no transition. `final` is what it holds once there, such as `auto`
+after moving to the height `auto` resolved to.
+
+### mochi.view.motion:own()
+
+```lua
+mochi.view.motion:own(name: any)
+  -> boolean|string|integer
+```
+
+The value a prop goes back to: the one bound to it, or CSS `initial`.
+
+### mochi.view.motion:settle()
+
+```lua
+mochi.view.motion:settle(name: any)
+```
+
+Drops the animated number of `name`, stopping it where it is. A prop at
+rest keeps no effect, as a fresh render of it would not.
+
+### mochi.view.motion:state()
+
+```lua
+mochi.view.motion:state(name: any)
+  -> mochi.view.motion.prop
+```
+
+### mochi.view.motion:stay()
+
+```lua
+mochi.view.motion:stay()
+```
+
+Comes back from leaving: every prop moves back to the value bound to it.
+
+## mochi.view.motion.prop
+
+Source: `lua/mochi/view/motion.lua`
+
+Fields:
+
+- `bound`: `boolean?` - whether anything bound it
+- `ends`: `function[]` - called when it gets where it is going
+- `moving`: `boolean?` - whether `value` drives what is sent
+- `pending`: `any` - a keyword waiting for the content to be measured
+- `scope`: `table?` - what owns `value` and the effect that sends it
+- `shown`: `any` - the value sent to the engine
+- `target`: `any` - the value bound to it
+- `value`: `function?` - the animated number, made for a move and gone after it
+
 ## mochi.view.mount
 
 Source: `lua/mochi/view/mount.lua`
@@ -284,6 +404,8 @@ function mochi.view.mount.collapse(when: fun():any, content: any, opts?: { durat
 ```
 
 Like `show`, but the height animates and hidden content unmounts afterwards.
+A preset of `transition`, `starting` and `leaving`: the content box moves
+between no rows and `auto`, clipping its rows on the way.
 
 ### mochi.view.mount.each()
 

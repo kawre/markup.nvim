@@ -27,6 +27,7 @@ local api = vim.api
 ---@field commands mochi.view.commands
 ---@field devtool? boolean a view of the devkit's own, which `find` passes over
 ---@field owner? mochi.reactive.owner what the last `render` mounted
+---@field committing? boolean whether the listeners after a commit are running
 ---@field images table<integer, mochi.view.image> by the id of their element
 ---@field input_ns integer
 ---@field inputs mochi.view.input.instance[]
@@ -840,9 +841,16 @@ function M:commit()
 
 	local next_commit = self.next_commit
 	self.next_commit = {}
+	-- What they write is drawn with the next commit, but what they read is laid out.
+	self.committing = true
 	for _, listener in ipairs(next_commit) do
-		listener()
+		local ok, err = pcall(listener)
+		if not ok then
+			self.committing = false
+			error(err, 0)
+		end
 	end
+	self.committing = false
 
 	api.nvim_exec_autocmds("User", { pattern = "MochiViewCommit" .. self.win.id })
 end

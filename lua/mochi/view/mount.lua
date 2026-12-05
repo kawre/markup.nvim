@@ -10,6 +10,7 @@ local protocol = require("mochi.view.protocol")
 local reactive = require("mochi.reactive")
 local hl = require("mochi.view.hl")
 local defaults = require("mochi.view.defaults")
+local motion = require("mochi.view.motion")
 
 local DISPLAY = protocol.display
 local api = vim.api
@@ -98,7 +99,12 @@ local shorthands = {
 }
 
 ---@param view mochi.view
-local function apply_style(view, id, name, value)
+---@param transitions? mochi.view.motion the element's, which then gets the value
+local function apply_style(view, id, name, value, transitions)
+	if transitions then
+		transitions:bind(name, value)
+		return
+	end
 	if name == "hl" then
 		value = hl.id(value)
 	end
@@ -107,22 +113,100 @@ local function apply_style(view, id, name, value)
 end
 
 --- Sends one style property, keeping it updated when it is a function.
-local function bind_style(view, id, name, value)
+---@param transitions? mochi.view.motion
+local function bind_style(view, id, name, value, transitions)
 	if type(value) == "function" then
 		effect(function()
-			apply_style(view, id, name, value())
+			apply_style(view, id, name, value(), transitions)
 		end)
 	else
-		apply_style(view, id, name, value)
+		apply_style(view, id, name, value, transitions)
 	end
 end
 
-local function apply_props(view, id, tag, props)
+--- `starting` and `leaving` with their shorthands spelled out, so
+--- `starting = { padding = 0 }` covers every side as `padding` does.
+local function expand_values(values)
+	local out = {}
+	for name, value in pairs(values) do
+		local expand = shorthands[name]
+		if expand then
+			for side, side_value in pairs(expand(value)) do
+				if values[side] == nil then
+					out[side] = side_value
+				end
+			end
+		elseif name == "style" then
+			out.hl = value
+		else
+			out[name] = value
+		end
+	end
+	return out
+end
+
+--- What `show` and `each` are mounting: whether what enters plays its
+--- `starting`, and the elements with a `leaving` to wait for before it goes.
+---@class mochi.view.presence
+---@field appear boolean
+---@field anchor integer the group it mounts in, laid out already, to size `starting` against
+---@field leaving mochi.view.motion[]
+
+local presence ---@type mochi.view.presence?
+
+--- Mounts with `presence` set, returning it.
+---@param appear boolean
+---@param fn fun()
+---@return mochi.view.presence
+local function present(appear, anchor, fn)
+	local outer = presence
+	local this = { appear = appear, anchor = anchor, leaving = {} }
+	presence = this
+	local ok, err = pcall(fn)
+	presence = outer
+	if not ok then
+		error(err, 0)
+	end
+	return this
+end
+
+--- Moves everything `entered` has to its `leaving` values, calling `done` once
+--- all of it got there, or at once when nothing has any.
+---@param entered mochi.view.presence
+---@param done fun()
+local function leave(entered, done)
+	local waiting = #entered.leaving
+	if waiting == 0 then
+		done()
+		return
+	end
+	local finished = false
+	for _, element in ipairs(entered.leaving) do
+		element:leave(function()
+			waiting = waiting - 1
+			if waiting == 0 and not finished then
+				finished = true
+				done()
+			end
+		end)
+	end
+end
+
+--- Takes back a `leave` under way.
+---@param entered mochi.view.presence
+local function stay(entered)
+	for _, element in ipairs(entered.leaving) do
+		element:stay()
+	end
+end
+
+---@param transitions? mochi.view.motion
+local function apply_props(view, id, tag, props, transitions)
 	local fixed = tag_props[tag]
 	if fixed then
 		for name, value in pairs(fixed) do
 			if props[name] == nil then
-				bind_style(view, id, name, value)
+				bind_style(view, id, name, value, transitions)
 			end
 		end
 	end
@@ -135,7 +219,7 @@ local function apply_props(view, id, tag, props)
 			effect(function()
 				for side, side_value in pairs(expand(value())) do
 					if props[side] == nil then
-						apply_style(view, id, side, side_value)
+						apply_style(view, id, side, side_value, transitions)
 					end
 				end
 			end)
@@ -152,7 +236,7 @@ local function apply_props(view, id, tag, props)
 				end
 				bind_style(view, id, "direction", type(value) == "function" and function()
 					return direction(value())
-				end or direction(value))
+				end or direction(value), transitions)
 			end
 		elseif name == "columns" or name == "rows" then
 			if type(value) == "function" then
@@ -164,14 +248,14 @@ local function apply_props(view, id, tag, props)
 				view.commands:set_tracks(id, name, value)
 			end
 		elseif STYLE[name] then
-			bind_style(view, id, name, value)
+			bind_style(view, id, name, value, transitions)
 		end
 	end
 
 	if expanded then
 		for name, value in pairs(expanded) do
 			if props[name] == nil then
-				bind_style(view, id, name, value)
+				bind_style(view, id, name, value, transitions)
 			end
 		end
 	end
@@ -193,7 +277,7 @@ local function apply_props(view, id, tag, props)
 			reactive.on_cleanup(unsubscribe)
 		end)
 	elseif style ~= nil then
-		bind_style(view, id, "hl", style)
+		bind_style(view, id, "hl", style, transitions)
 	end
 
 	local border_prop = props.border
@@ -373,7 +457,28 @@ local function mount_host(view, parent, before, element)
 	-- leaves what it made where the next clear of the parent frees it.
 	view.commands:insert(parent, id, before)
 
-	apply_props(view, id, tag, props)
+	local transitions
+	if motion.wanted(props) then
+		-- What mounts with it is not laid out yet: the space is that of the group.
+		transitions = motion.new(
+			view,
+			id,
+			presence and presence.anchor or parent,
+			props,
+			function(name, value)
+				apply_style(view, id, name, value)
+			end,
+			presence ~= nil and presence.appear,
+			expand_values
+		)
+		if props.leaving and presence then
+			table.insert(presence.leaving, transitions)
+		end
+	end
+	apply_props(view, id, tag, props, transitions)
+	if transitions then
+		transitions:begin()
+	end
 	if props.children ~= nil then
 		mount(view, props.children, id)
 	end
@@ -427,159 +532,117 @@ function Show.mount(view, parent, before, props)
 	view.commands:insert(parent, group, before)
 
 	local outer = reactive.current_owner()
-	local shown, inner
-	effect(function()
-		local visible = not not props.when()
-		if visible == shown then
+	-- What shows now, and what is still on its way out after a change.
+	local current ---@type { id: integer, owner: table, entered: mochi.view.presence, visible: boolean }?
+	local leaving ---@type { id: integer, owner: table, entered: mochi.view.presence, visible: boolean }?
+	local shown
+
+	local function unmount(entry)
+		-- A branch whose mount failed has no owner: its scope went with the error.
+		if entry.owner then
+			reactive.dispose(entry.owner)
+		end
+		view.commands:remove(entry.id)
+		view:request_commit()
+	end
+
+	--- Mounts the branch for `visible` as `current`. It is recorded before its
+	--- content mounts, so a mount that fails halfway still goes with it.
+	local function mount_branch(visible, appear)
+		local content = visible and props.children or props.fallback
+		if not content then
 			return
 		end
-		shown = visible
-
-		if inner then
-			reactive.dispose(inner)
-			inner = nil
-		end
-		view.commands:clear(group)
-
-		local content = visible and props.children or props.fallback
-		if content then
-			untrack(function()
-				local _, created = scope(function()
+		local id = view:next_id()
+		view.commands:create(id, DISPLAY.contents)
+		-- After one that is leaving, which stays where it was, as in CSS.
+		view.commands:insert(group, id)
+		local entry = { id = id, visible = visible, entered = { appear = appear, leaving = {} } }
+		current = entry
+		untrack(function()
+			local _, created = scope(function()
+				entry.entered = present(appear, group, function()
 					local value = content
 					if type(value) == "function" then
 						value = value()
 					end
-					mount(view, value, group)
-				end, outer)
-				inner = created
-			end)
-		end
-		view:request_commit()
-	end)
-end
-
-local Collapse = { typeof = "control" }
-
-local COLLAPSE_DURATION = 180
-
-function Collapse.mount(view, parent, before, props)
-	local animate = Mochi.animate
-	local outer_owner = reactive.current_owner()
-
-	-- The outer block is what animates, the inner one measures the content.
-	local outer = view:next_id()
-	view.commands:create(outer, DISPLAY.block)
-	-- Only the rows, as CSS `clip`: what is wider than the collapse stays readable.
-	view.commands:set_style(outer, "overflow_y", "clip")
-	view.commands:insert(parent, outer, before)
-
-	local inner, inner_owner
-	local height = animate.value(0, { duration = props.duration or COLLAPSE_DURATION, step = 1 })
-	local settled = false
-
-	local function mount_content()
-		if inner then
-			return
-		end
-		inner = view:next_id()
-		view.commands:create(inner, DISPLAY.block)
-		view.commands:insert(outer, inner)
-
-		local content = props.children
-		untrack(function()
-			local _, owner = scope(function()
-				local value = content
-				if type(value) == "function" then
-					value = value()
-				end
-				mount(view, value, inner)
-			end, outer_owner)
-			inner_owner = owner
+					mount(view, value, id)
+				end)
+			end, outer)
+			entry.owner = created
 		end)
 	end
 
-	local function unmount_content()
-		if inner then
-			reactive.dispose(inner_owner)
-			view.commands:remove(inner)
-			inner, inner_owner = nil, nil
-			view:request_commit()
-		end
-	end
-
-	local function set_height(value)
-		view.commands:set_style(outer, "height", value)
-		view:request_commit()
-	end
-
-	effect(function()
-		-- Read first: a settled block must still hear the next change.
-		local value = height()
-		if not settled then
-			set_height(math.floor(value + 0.5))
-		end
-	end)
-
-	local function natural_height()
-		local ok, node = pcall(view.engine.describe, view.engine, inner)
-		return ok and node.outer_height or 0
-	end
-
-	local shown
 	effect(function()
 		local visible = not not props.when()
 		if visible == shown then
 			return
 		end
-
 		local first = shown == nil
 		shown = visible
 
-		if visible then
-			mount_content()
-			if first then
-				settled = true
-				set_height("auto")
+		untrack(function()
+			-- Coming back to what is leaving: it turns around, as a CSS
+			-- transition does when its property changes back.
+			if leaving and leaving.visible == visible then
+				local back = leaving
+				leaving = nil
+				if current then
+					unmount(current)
+				end
+				stay(back.entered)
+				current = back
 				return
 			end
 
-			view:after_commit(function()
-				if not shown then
-					return
-				end
-				settled = false
-				height(natural_height(), {
-					done = function()
-						settled = true
-						set_height("auto")
-					end,
-				})
-			end)
-		elseif not first then
-			if settled then
-				settled = false
-				local natural = natural_height()
-				height(natural, { duration = 0 })
-				-- The signal may hold this already, and then nothing writes it
-				-- over "auto": empty content would stay as tall as its row.
-				set_height(natural)
+			if leaving then
+				unmount(leaving)
+				leaving = nil
 			end
-			height(0, { done = unmount_content })
-		else
-			set_height(0)
-		end
-
+			local going = current
+			current = nil
+			if going then
+				leaving = going
+				leave(going.entered, function()
+					if leaving == going then
+						leaving = nil
+						unmount(going)
+					end
+				end)
+			end
+			mount_branch(visible, not first)
+		end)
 		view:request_commit()
 	end)
 end
 
+local COLLAPSE_DURATION = 180
+
 --- Like `show`, but the height animates and hidden content unmounts afterwards.
+--- A preset of `transition`, `starting` and `leaving`: the content box moves
+--- between no rows and `auto`, clipping its rows on the way.
 ---@param when fun(): any
 ---@param content any element, or a function called on each mount
 ---@param opts? { duration?: number } ms the height takes to change
 ---@return mochi.element
 function M.collapse(when, content, opts)
-	return element(Collapse, { when = when, children = content, duration = opts and opts.duration })
+	local duration = opts and opts.duration or COLLAPSE_DURATION
+	local factory = require("mochi.factory.element")
+	return M.show(when, function()
+		local value = content
+		if type(value) == "function" then
+			value = value()
+		end
+		return factory.block({
+			-- Only the rows, as CSS `clip`: what is wider than the collapse stays readable.
+			overflow_y = "clip",
+			transition = { height = duration },
+			starting = { height = 0 },
+			leaving = { height = 0 },
+			-- The content in a box of its own, whose layout the height leaves alone.
+			factory.block(value),
+		})
+	end)
 end
 
 local Image = { typeof = "control" }
@@ -845,78 +908,23 @@ local Slide = { typeof = "control" }
 
 local SLIDE_DURATION = 320
 
+--- A container for an `each` of one page, which moves with `transition`,
+--- `starting` and `leaving` as any element can: the page leaving goes out of
+--- the flow and off one side, the new one comes in from the other.
 function Slide.mount(view, parent, before, props)
-	local animate = Mochi.animate
-	local outer_owner = reactive.current_owner()
+	local factory = require("mochi.factory.element")
 
-	-- The track holds the pages side by side, and moves behind the outer block.
 	local outer = view:next_id()
 	view.commands:create(outer, DISPLAY.block)
 	-- Only the columns, as CSS `clip`: a page taller than the slide still shows.
 	view.commands:set_style(outer, "overflow_x", "clip")
+	-- What the page leaving is placed against.
+	view.commands:set_style(outer, "position", "relative")
 	view.commands:insert(parent, outer, before)
 
-	local track = view:next_id()
-	view.commands:create(track, DISPLAY.flex)
-	view.commands:set_style(track, "position", "relative")
-	view.commands:set_style(track, "left", 0)
-	view.commands:insert(outer, track)
-
-	local offset = animate.value(0, {
-		duration = props.duration or SLIDE_DURATION,
-		easing = "in_out_cubic",
-		step = 1,
-	})
-
-	effect(function()
-		view.commands:set_style(track, "left", -math.floor(offset() + 0.5))
-		view:request_commit()
-	end)
-
-	local pages = {} ---@type table<integer, { owner: table }>
-
-	effect(function()
-		local width = view:columns()
-		for id in pairs(pages) do
-			view.commands:set_style(id, "width", width)
-		end
-		view:request_commit()
-	end)
-
-	local function mount_page(key, next_page)
-		local id = view:next_id()
-		view.commands:create(id, DISPLAY.block)
-		view.commands:set_style(id, "width", view.width_cells())
-		view.commands:set_style(id, "shrink", 0)
-		view.commands:insert(track, id, next_page)
-
-		untrack(function()
-			local _, owner = scope(function()
-				mount(view, props.render(key), id)
-			end, outer_owner)
-			pages[id] = { owner = owner }
-		end)
-		return id
-	end
-
-	local function unmount_page(id)
-		reactive.dispose(pages[id].owner)
-		pages[id] = nil
-		view.commands:remove(id)
-		view:request_commit()
-	end
-
 	local cursors = {} ---@type table<any, integer[]>
-	local current_key, current_page, leaving
-
-	--- Drops the page that moved away, leaving the other one at the start.
-	local function settle()
-		if leaving then
-			unmount_page(leaving)
-			leaving = nil
-			offset(0, { duration = 0 })
-		end
-	end
+	local current_key, forward, had_cursor
+	local page = reactive.signal({})
 
 	--- Whether the slide is the whole view, as pages of an app are, and so the
 	--- cursor is its to move: back to where it was on a page, or to the top of a
@@ -933,9 +941,11 @@ function Slide.mount(view, parent, before, props)
 		return node.y == 0 and node.y + node.outer_height >= api.nvim_buf_line_count(view.win.buf)
 	end
 
-	--- Back to where the cursor was on this page, or to the top of a new one.
+	--- Back to where the cursor was on this page, or to the top of a new one,
+	--- once the page is drawn where it stays: now, when it got there right after
+	--- a commit, as it does without motion.
 	local function restore_cursor(key)
-		view:after_commit(function()
+		local function restore()
 			if view.win:win_valid() then
 				local cursor = cursors[key] or { 1, 0 }
 				local last = api.nvim_buf_line_count(view.win.buf)
@@ -943,58 +953,62 @@ function Slide.mount(view, parent, before, props)
 				view.cursor = nil
 				view:snap_cursor()
 			end
-		end)
-	end
-
-	local function change(key)
-		if key == current_key then
-			return
 		end
-
-		if current_key == nil then
-			current_key, current_page = key, mount_page(key)
-			return
-		end
-
-		settle()
-
-		local had_cursor = holds_cursor()
-		if had_cursor then
-			cursors[current_key] = api.nvim_win_get_cursor(view.win.win)
-		end
-
-		local forward = not props.forward or props.forward(current_key, key)
-		local width = untrack(function()
-			return view:columns()
-		end)
-
-		leaving = current_page
-		current_key = key
-
-		local function arrive()
-			settle()
-			if had_cursor then
-				restore_cursor(key)
-			end
-		end
-
-		if forward then
-			current_page = mount_page(key)
-			offset(width, { done = arrive })
+		if view.committing then
+			restore()
 		else
-			current_page = mount_page(key, leaving)
-			offset(width, { duration = 0 })
-			offset(0, { done = arrive })
+			view:after_commit(restore)
 		end
 	end
 
-	-- Only the key may rerun this: a rerun stops the slide under way, so anything
-	-- else it reads, such as the width, must not be tracked.
+	local timing = { duration = props.duration or SLIDE_DURATION, easing = "in_out_cubic" }
+
+	local function render(item)
+		local key = item()
+		return factory.block({
+			width = "full",
+			position = "relative",
+			top = 0,
+			left = 0,
+			transition = { left = timing },
+			starting = function(space)
+				return { left = forward and space.width or -space.width }
+			end,
+			-- Out of the flow, so the new page takes its place as it moves off.
+			leaving = function(box)
+				return { position = "absolute", left = forward and -box.width or box.width }
+			end,
+			on_transition_end = function()
+				if key == current_key and had_cursor then
+					had_cursor = false
+					restore_cursor(key)
+				end
+			end,
+			props.render(key),
+		})
+	end
+
+	-- Only the key may rerun this: anything else it reads must not be tracked.
 	effect(function()
 		local key = props.key()
 		untrack(function()
-			change(key)
+			if key == current_key then
+				return
+			end
+			if current_key ~= nil then
+				had_cursor = holds_cursor()
+				if had_cursor then
+					cursors[current_key] = api.nvim_win_get_cursor(view.win.win)
+				end
+				forward = not props.forward or props.forward(current_key, key)
+			end
+			current_key = key
+			page({ key })
 		end)
+	end)
+
+	untrack(function()
+		mount(view, M.each(page, render), outer)
 	end)
 end
 
@@ -1072,18 +1086,37 @@ function Each.mount(view, parent, before, props)
 	view.commands:insert(parent, group, before)
 
 	local outer = reactive.current_owner()
-	local entries = {} ---@type table<any, { id: integer, owner: table, item: function, index: function }>
+	local entries = {} ---@type table<any, { id: integer, owner: table, item: function, index: function, entered: mochi.view.presence }>
+	-- Rows removed from the list that wait for their `leaving` to end.
+	local leaving = {} ---@type table<any, { id: integer, owner: table, item: function, index: function, entered: mochi.view.presence }>
 	local order = {} ---@type any[]
+	-- Rows of the first list do not play their `starting`.
+	local appear = false
 
 	local function create(item, index, next_id)
 		local id = view:next_id()
 		view.commands:create(id, DISPLAY.contents)
 		view.commands:insert(group, id, next_id)
 		local current_item, current_index = reactive.signal(item), reactive.signal(index)
+		local entered
 		local _, owner = scope(function()
-			mount(view, render(current_item, current_index), id)
+			entered = present(appear, group, function()
+				mount(view, render(current_item, current_index), id)
+			end)
 		end, outer)
-		return { id = id, owner = owner, item = current_item, index = current_index }
+		return {
+			id = id,
+			owner = owner,
+			item = current_item,
+			index = current_index,
+			entered = entered,
+		}
+	end
+
+	local function unmount(entry)
+		reactive.dispose(entry.owner)
+		view.commands:remove(entry.id)
+		view:request_commit()
 	end
 
 	effect(function()
@@ -1096,14 +1129,36 @@ function Each.mount(view, parent, before, props)
 		end
 
 		-- Whatever left the list goes first, so what remains can be compared.
+		-- A row coming back while it leaves turns around, as a CSS
+		-- transition does when its property changes back.
+		for key, entry in pairs(leaving) do
+			if wanted[key] then
+				leaving[key] = nil
+				entries[key] = entry
+				untrack(function()
+					stay(entry.entered)
+				end)
+			end
+		end
+
 		local remaining = {}
 		for _, key in ipairs(order) do
+			local entry = entries[key]
 			if wanted[key] then
-				remaining[#remaining + 1] = key
-			else
-				reactive.dispose(entries[key].owner)
-				view.commands:remove(entries[key].id)
+				if entry then
+					remaining[#remaining + 1] = key
+				end
+			elseif entry then
 				entries[key] = nil
+				leaving[key] = entry
+				untrack(function()
+					leave(entry.entered, function()
+						if leaving[key] == entry then
+							leaving[key] = nil
+							unmount(entry)
+						end
+					end)
+				end)
 			end
 		end
 
@@ -1149,6 +1204,7 @@ function Each.mount(view, parent, before, props)
 		end)
 
 		order = keys
+		appear = true
 		view:request_commit()
 	end)
 end

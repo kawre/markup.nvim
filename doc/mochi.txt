@@ -76,6 +76,9 @@ CONTENTS                                                      *mochi-contents*
     mochi.signal..............................................|mochi.signal|
     mochi.slide.opts......................................|mochi.slide.opts|
     mochi.track................................................|mochi.track|
+    mochi.transition......................................|mochi.transition|
+    mochi.transition.box..............................|mochi.transition.box|
+    mochi.transition.timing........................|mochi.transition.timing|
     mochi.util..................................................|mochi.util|
     mochi.view..................................................|mochi.view|
     mochi.view.border_preset......................|mochi.view.border_preset|
@@ -92,8 +95,11 @@ CONTENTS                                                      *mochi-contents*
     mochi.view.loader_def............................|mochi.view.loader_def|
     mochi.view.loader_name..........................|mochi.view.loader_name|
     mochi.view.loader_pick..........................|mochi.view.loader_pick|
+    mochi.view.motion....................................|mochi.view.motion|
+    mochi.view.motion.prop..........................|mochi.view.motion.prop|
     mochi.view.mount......................................|mochi.view.mount|
     mochi.view.opts........................................|mochi.view.opts|
+    mochi.view.presence................................|mochi.view.presence|
     mochi.view.progress................................|mochi.view.progress|
     mochi.view.protocol................................|mochi.view.protocol|
     mochi.view.stats......................................|mochi.view.stats|
@@ -583,6 +589,10 @@ mochi.canvas.props.justify_items            *mochi.canvas.props.justify_items*
 mochi.canvas.props.justify_self              *mochi.canvas.props.justify_self*
     ("auto"|fun():"auto"|mochi.align|mochi.align)?
 
+mochi.canvas.props.leaving                        *mochi.canvas.props.leaving*
+    (table|fun(box: mochi.transition.box):table)?
+    the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
+
 mochi.canvas.props.left                              *mochi.canvas.props.left*
     (integer|fun():integer)?
 
@@ -621,6 +631,10 @@ mochi.canvas.props.on_hover                      *mochi.canvas.props.on_hover*
 mochi.canvas.props.on_press                      *mochi.canvas.props.on_press*
     fun()?
     called on <CR>, or on a click, which makes the element a place the cursor can land
+
+mochi.canvas.props.on_transition_end    *mochi.canvas.props.on_transition_end*
+    fun(prop: string)?
+    called when a prop that moves gets there
 
 mochi.canvas.props.order                            *mochi.canvas.props.order*
     (integer|fun():integer)?
@@ -695,6 +709,10 @@ mochi.canvas.props.spacing                        *mochi.canvas.props.spacing*
     (integer|fun():integer)?
     the least gap between children
 
+mochi.canvas.props.starting                      *mochi.canvas.props.starting*
+    (table|fun(space: mochi.transition.box):table)?
+    the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
+
 mochi.canvas.props.style                            *mochi.canvas.props.style*
     (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
     highlight group, or attributes of one, or a function giving either
@@ -705,6 +723,10 @@ mochi.canvas.props.text_overflow            *mochi.canvas.props.text_overflow*
 
 mochi.canvas.props.top                                *mochi.canvas.props.top*
     (integer|fun():integer)?
+
+mochi.canvas.props.transition                  *mochi.canvas.props.transition*
+    (mochi.transition)?
+    how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 
 mochi.canvas.props.vertical                      *mochi.canvas.props.vertical*
     (boolean|fun():boolean)?
@@ -1677,6 +1699,10 @@ mochi.input.props.justify_items              *mochi.input.props.justify_items*
 mochi.input.props.justify_self                *mochi.input.props.justify_self*
     ("auto"|fun():"auto"|mochi.align|mochi.align)?
 
+mochi.input.props.leaving                          *mochi.input.props.leaving*
+    (table|fun(box: mochi.transition.box):table)?
+    the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
+
 mochi.input.props.left                                *mochi.input.props.left*
     (integer|fun():integer)?
 
@@ -1743,6 +1769,10 @@ mochi.input.props.on_press                        *mochi.input.props.on_press*
 mochi.input.props.on_submit                      *mochi.input.props.on_submit*
     fun(value: string)?
     called on `<CR>`, or on `<C-CR>` while typing in a wrapped input
+
+mochi.input.props.on_transition_end      *mochi.input.props.on_transition_end*
+    fun(prop: string)?
+    called when a prop that moves gets there
 
 mochi.input.props.order                              *mochi.input.props.order*
     (integer|fun():integer)?
@@ -1825,6 +1855,10 @@ mochi.input.props.spacing                          *mochi.input.props.spacing*
     (integer|fun():integer)?
     the least gap between children
 
+mochi.input.props.starting                        *mochi.input.props.starting*
+    (table|fun(space: mochi.transition.box):table)?
+    the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
+
 mochi.input.props.style                              *mochi.input.props.style*
     (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
     highlight group, or attributes of one, or a function giving either
@@ -1835,6 +1869,10 @@ mochi.input.props.text_overflow              *mochi.input.props.text_overflow*
 
 mochi.input.props.top                                  *mochi.input.props.top*
     (integer|fun():integer)?
+
+mochi.input.props.transition                    *mochi.input.props.transition*
+    (mochi.transition)?
+    how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 
 mochi.input.props.value                              *mochi.input.props.value*
     (string|fun():string|fun(value?: string):string)?
@@ -2504,6 +2542,10 @@ mochi.node.props.justify_items                *mochi.node.props.justify_items*
 mochi.node.props.justify_self                  *mochi.node.props.justify_self*
     ("auto"|fun():"auto"|mochi.align|mochi.align)?
 
+mochi.node.props.leaving                            *mochi.node.props.leaving*
+    (table|fun(box: mochi.transition.box):table)?
+    the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
+
 mochi.node.props.left                                  *mochi.node.props.left*
     (integer|fun():integer)?
 
@@ -2542,6 +2584,10 @@ mochi.node.props.on_hover                          *mochi.node.props.on_hover*
 mochi.node.props.on_press                          *mochi.node.props.on_press*
     fun()?
     called on <CR>, or on a click, which makes the element a place the cursor can land
+
+mochi.node.props.on_transition_end        *mochi.node.props.on_transition_end*
+    fun(prop: string)?
+    called when a prop that moves gets there
 
 mochi.node.props.order                                *mochi.node.props.order*
     (integer|fun():integer)?
@@ -2612,6 +2658,10 @@ mochi.node.props.spacing                            *mochi.node.props.spacing*
     (integer|fun():integer)?
     the least gap between children
 
+mochi.node.props.starting                          *mochi.node.props.starting*
+    (table|fun(space: mochi.transition.box):table)?
+    the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
+
 mochi.node.props.style                                *mochi.node.props.style*
     (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
     highlight group, or attributes of one, or a function giving either
@@ -2622,6 +2672,10 @@ mochi.node.props.text_overflow                *mochi.node.props.text_overflow*
 
 mochi.node.props.top                                    *mochi.node.props.top*
     (integer|fun():integer)?
+
+mochi.node.props.transition                      *mochi.node.props.transition*
+    (mochi.transition)?
+    how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 
 mochi.node.props.vertical                          *mochi.node.props.vertical*
     (boolean|fun():boolean)?
@@ -3362,6 +3416,50 @@ cells, as wide as the content, or a share such as `"1fr"`
 <
 
 ==============================================================================
+mochi.transition                                            *mochi.transition*
+
+    lua/mochi/view/motion.lua
+
+ms for every prop, or the timing of each prop by name, by family (`margin`, `padding`, `inset`, `gap`) or `all`
+
+>lua
+    mochi.transition = number|table<string, number|mochi.transition.timing|false>
+<
+
+==============================================================================
+mochi.transition.box                                    *mochi.transition.box*
+
+    lua/mochi/view/motion.lua
+
+The size of a box, and of the space it is laid out in, for `starting` and
+`leaving` given as functions.
+
+mochi.transition.box.height                      *mochi.transition.box.height*
+    integer
+    cells
+
+mochi.transition.box.width                        *mochi.transition.box.width*
+    integer
+    cells
+
+==============================================================================
+mochi.transition.timing                              *mochi.transition.timing*
+
+    lua/mochi/view/motion.lua
+
+mochi.transition.timing.delay                  *mochi.transition.timing.delay*
+    number?
+    ms before it starts
+
+mochi.transition.timing.duration            *mochi.transition.timing.duration*
+    number?
+    ms, 200 by default
+
+mochi.transition.timing.easing                *mochi.transition.timing.easing*
+    (string|mochi.easing)?
+    `out_cubic` by default
+
+==============================================================================
 mochi.util                                                        *mochi.util*
 
     lua/mochi/util.lua
@@ -3421,6 +3519,10 @@ mochi.view.RESIZE_MS                                    *mochi.view.RESIZE_MS*
     would show. Views then ask for the screen themselves.
     How often a window being resized, as when dragging its edge, is laid out
     again: at once, then at most once in this many ms, and once more at the end.
+
+mochi.view.committing                                  *mochi.view.committing*
+    boolean?
+    whether the listeners after a commit are running
 
 mochi.view.devtool                                        *mochi.view.devtool*
     boolean?
@@ -3747,6 +3849,10 @@ mochi.view.code.lang                                    *mochi.view.code.lang*
     string?
     tree-sitter language or filetype to color the code as, none for plain `code`
 
+mochi.view.code.leaving                              *mochi.view.code.leaving*
+    (table|fun(box: mochi.transition.box):table)?
+    the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
+
 mochi.view.code.left                                    *mochi.view.code.left*
     (integer|fun():integer)?
 
@@ -3785,6 +3891,10 @@ mochi.view.code.on_hover                            *mochi.view.code.on_hover*
 mochi.view.code.on_press                            *mochi.view.code.on_press*
     fun()?
     called on <CR>, or on a click, which makes the element a place the cursor can land
+
+mochi.view.code.on_transition_end          *mochi.view.code.on_transition_end*
+    fun(prop: string)?
+    called when a prop that moves gets there
 
 mochi.view.code.order                                  *mochi.view.code.order*
     (integer|fun():integer)?
@@ -3855,6 +3965,10 @@ mochi.view.code.spacing                              *mochi.view.code.spacing*
     (integer|fun():integer)?
     the least gap between children
 
+mochi.view.code.starting                            *mochi.view.code.starting*
+    (table|fun(space: mochi.transition.box):table)?
+    the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
+
 mochi.view.code.style                                  *mochi.view.code.style*
     (fun():(mochi.factory.element.style)?|mochi.factory.element.style)?
     highlight group, or attributes of one, or a function giving either
@@ -3865,6 +3979,10 @@ mochi.view.code.text_overflow                  *mochi.view.code.text_overflow*
 
 mochi.view.code.top                                      *mochi.view.code.top*
     (integer|fun():integer)?
+
+mochi.view.code.transition                        *mochi.view.code.transition*
+    (mochi.transition)?
+    how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
 
 mochi.view.code.vertical                            *mochi.view.code.vertical*
     (boolean|fun():boolean)?
@@ -4447,6 +4565,102 @@ mochi.view.loader_pick.width                    *mochi.view.loader_pick.width*
     only the loaders this many cells wide
 
 ==============================================================================
+mochi.view.motion                                          *mochi.view.motion*
+
+    lua/mochi/view/motion.lua
+
+mochi.view.motion:arrive()                        *mochi.view.motion:arrive()*
+    mochi.view.motion:arrive(name: any)
+    Calls what waits for `name` to get where it was going.
+
+mochi.view.motion:begin()                          *mochi.view.motion:begin()*
+    mochi.view.motion:begin()
+    Draws the props only `starting` gives a value, once the others are bound.
+
+mochi.view.motion:bind()                            *mochi.view.motion:bind()*
+    mochi.view.motion:bind(name: any, value: any)
+    A value bound to `name` changed to `value`.
+
+mochi.view.motion:enter()                          *mochi.view.motion:enter()*
+    mochi.view.motion:enter()
+    Moves every prop `starting` gave a value to its own.
+
+mochi.view.motion:go()                                *mochi.view.motion:go()*
+    mochi.view.motion:go(name: any, value: any, fresh?: boolean)
+    Moves `name` to `value`. `fresh` says the layout is that of the last
+    commit, as it is right after one, so a keyword is measured at once.
+
+mochi.view.motion:jump()                            *mochi.view.motion:jump()*
+    mochi.view.motion:jump(name: any, value: any)
+    Sends `value` for `name` at once.
+
+mochi.view.motion:leave()                          *mochi.view.motion:leave()*
+    mochi.view.motion:leave(done: fun())
+    Moves to the values of `leaving`, calling `done` once every prop that moves
+    got there, or at once when none does.
+
+mochi.view.motion:move()                            *mochi.view.motion:move()*
+    mochi.view.motion:move(name: any, to: any, final: any)
+    Moves `name` from the number it shows to `to`, or jumps there when the
+    prop has no transition. `final` is what it holds once there, such as `auto`
+    after moving to the height `auto` resolved to.
+
+mochi.view.motion:own()                              *mochi.view.motion:own()*
+    mochi.view.motion:own(name: any)
+      -> boolean|string|integer
+    The value a prop goes back to: the one bound to it, or CSS `initial`.
+
+mochi.view.motion:settle()                        *mochi.view.motion:settle()*
+    mochi.view.motion:settle(name: any)
+    Drops the animated number of `name`, stopping it where it is. A prop at
+    rest keeps no effect, as a fresh render of it would not.
+
+mochi.view.motion:state()                          *mochi.view.motion:state()*
+    mochi.view.motion:state(name: any)
+      -> mochi.view.motion.prop
+
+mochi.view.motion:stay()                            *mochi.view.motion:stay()*
+    mochi.view.motion:stay()
+    Comes back from leaving: every prop moves back to the value bound to it.
+
+==============================================================================
+mochi.view.motion.prop                                *mochi.view.motion.prop*
+
+    lua/mochi/view/motion.lua
+
+mochi.view.motion.prop.bound                    *mochi.view.motion.prop.bound*
+    boolean?
+    whether anything bound it
+
+mochi.view.motion.prop.ends                      *mochi.view.motion.prop.ends*
+    function[]
+    called when it gets where it is going
+
+mochi.view.motion.prop.moving                  *mochi.view.motion.prop.moving*
+    boolean?
+    whether `value` drives what is sent
+
+mochi.view.motion.prop.pending                *mochi.view.motion.prop.pending*
+    any
+    a keyword waiting for the content to be measured
+
+mochi.view.motion.prop.scope                    *mochi.view.motion.prop.scope*
+    table?
+    what owns `value` and the effect that sends it
+
+mochi.view.motion.prop.shown                    *mochi.view.motion.prop.shown*
+    any
+    the value sent to the engine
+
+mochi.view.motion.prop.target                  *mochi.view.motion.prop.target*
+    any
+    the value bound to it
+
+mochi.view.motion.prop.value                    *mochi.view.motion.prop.value*
+    function?
+    the animated number, made for a move and gone after it
+
+==============================================================================
 mochi.view.mount                                            *mochi.view.mount*
 
     lua/mochi/view/mount.lua
@@ -4468,6 +4682,8 @@ mochi.view.mount.collapse()                      *mochi.view.mount.collapse()*
     function mochi.view.mount.collapse(when: fun():any, content: any, opts?: { duration: number })
       -> mochi.element
     Like `show`, but the height animates and hidden content unmounts afterwards.
+    A preset of `transition`, `starting` and `leaving`: the content box moves
+    between no rows and `auto`, clipping its rows on the way.
 
 mochi.view.mount.each()                              *mochi.view.mount.each()*
     function mochi.view.mount.each(list: fun():<T>[], render: fun(item: fun():<T>, index: fun():integer):any, opts?: { key: fun(item: <T>):any })
@@ -4514,6 +4730,24 @@ mochi.view.opts.press_key                          *mochi.view.opts.press_key*
 mochi.view.opts.snap                                    *mochi.view.opts.snap*
     (boolean|"text")?
     keep the cursor on interactive nodes, like a menu,
+
+==============================================================================
+mochi.view.presence                                      *mochi.view.presence*
+
+    lua/mochi/view/mount.lua
+
+What `show` and `each` are mounting: whether what enters plays its
+`starting`, and the elements with a `leaving` to wait for before it goes.
+
+mochi.view.presence.anchor                        *mochi.view.presence.anchor*
+    integer
+    the group it mounts in, laid out already, to size `starting` against
+
+mochi.view.presence.appear                        *mochi.view.presence.appear*
+    boolean
+
+mochi.view.presence.leaving                      *mochi.view.presence.leaving*
+    mochi.view.motion[]
 
 ==============================================================================
 mochi.view.progress                                      *mochi.view.progress*

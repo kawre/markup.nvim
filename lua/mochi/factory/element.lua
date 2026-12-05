@@ -88,6 +88,11 @@ local Element = require("mochi.element")
 ---@field bottom? integer|fun(): integer
 ---@field left? integer|fun(): integer
 ---@field z? integer|fun(): integer
+--- Motion, as CSS transitions
+---@field transition? mochi.transition how props move to a new value instead of changing at once: ms for every prop, or by prop, family (`margin`, `padding`, `inset`, `gap`) or `all`, each ms or `{ duration, easing, delay }`. Props in whole cells move: sizes, insets, margins, paddings, gaps. `height = "auto"` and `width = "fit"` move to the size of the content. Anything else changes at once
+---@field starting? table|fun(space: mochi.transition.box): table the props it enters from when `show` or `each` mounts it after their first run, as CSS `@starting-style`; a function gets the size of the space it enters
+---@field leaving? table|fun(box: mochi.transition.box): table the props it moves to before `show` or `each` unmounts it, which waits for them; a function gets its own size. Coming back while it leaves turns it around
+---@field on_transition_end? fun(prop: string) called when a prop that moves gets there
 --- Interaction
 ---@field on_press? fun() called on <CR>, or on a click, which makes the element a place the cursor can land
 ---@field click? "single"|"double"|false which click of the mouse presses it, single by default

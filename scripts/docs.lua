@@ -318,6 +318,7 @@ local TOPICS = {
 			"^mochi%.core",
 			"^mochi%.view%.protocol",
 			"^mochi%.view%.mount",
+			"^mochi%.view%.motion",
 			"^mochi%.view%.commands",
 			"^mochi%.view%.stats",
 			"^mochi%.view%.hl",
