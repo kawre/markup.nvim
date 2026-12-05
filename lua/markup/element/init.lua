@@ -5,14 +5,11 @@ local _type = type
 ---| "class"
 ---| "fragment"
 ---| "element"
----| "root"
----| "context"
 
 ---@class markup.element
 ---@field type string basically a tag name or a function/class
 ---@field typeof markup.element.typeof more specific type of the element
 ---@field props markup.node.props
----@field package ref? any
 ---@field package key? any
 ---@field package _owner? any
 local M = {}
@@ -30,12 +27,6 @@ local function typeof_from_type(type)
 	elseif _type(type) == "string" then
 		if type == "fragment" then
 			return "fragment"
-		elseif type == "root" then
-			return "root"
-		elseif type == "context" then
-			return "context"
-		elseif type == "consumer" then
-			return "context"
 		else
 			return "element"
 		end
@@ -50,7 +41,6 @@ function M.new(type, props)
 	self.type = type
 	self.typeof = typeof_from_type(type)
 	self.props = props
-	self.ref = nil
 
 	if props and props.key then
 		self.key = props.key

@@ -43,4 +43,13 @@ T["inspect logs inspected values at the info level"] = function()
 	eq(child.lua_get("notes[1].msg"):find("a = 1", 1, true) ~= nil, true)
 end
 
+T["logging = false silences notifications"] = function()
+	child.lua([[
+		Markup.config.user.logging = false
+		Markup.log("silenced")
+		Markup.log.warn("also silenced")
+	]])
+	eq(child.lua_get("#notes"), 0)
+end
+
 return T

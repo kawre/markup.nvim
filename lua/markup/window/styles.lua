@@ -47,10 +47,6 @@ M.minimal = {
 	},
 }
 
-M.renderer = {
-	position = "right",
-}
-
 M.split = {
 	position = "bottom",
 	height = 0.4,

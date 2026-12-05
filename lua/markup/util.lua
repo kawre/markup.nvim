@@ -105,32 +105,6 @@ function M.throttle(fn, ms)
 	end, stop
 end
 
-function M.benchmark(fn)
-	local start_time = vim.uv.hrtime()
-	fn()
-	local end_time = vim.uv.hrtime()
-
-	local elapsed = end_time - start_time -- ns
-	return elapsed / 1e6 -- ms
-end
-
-function M.lookup(tbl, key, fn)
-	local v = tbl[key:upper()]
-	assert(v, ("lookup: key '%s' not found"):format(key))
-
-	if type(v) == "function" then
-		return v
-	else
-		return fn and fn(v) or require(v)
-	end
-end
-
----@param value any
----@param ...any function arguments
-function M.call(value, ...)
-	return vim.is_callable(value) and value(...) or value
-end
-
 ---@param str string
 function M.keycode(str)
 	return vim.api.nvim_replace_termcodes(str, true, true, true)
@@ -227,20 +201,6 @@ function M.blend(fg, bg, alpha)
 		return math.floor(math.min(math.max(0, ret), 255) + 0.5)
 	end
 	return string.format("#%02x%02x%02x", blend(1), blend(2), blend(3))
-end
-
----@alias markup.object.type
----| "element"
----| "fiber"
----| "node"
----| "box"
----| "list"
----| "stack"
-
----@param obj table
----@param type markup.object.type
-function M.typeof(obj, type)
-	return getmetatable(obj).__type == "markup." .. type
 end
 
 return M
