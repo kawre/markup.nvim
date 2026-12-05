@@ -491,8 +491,16 @@ T["every view method the skill names is public"] = function()
 	for _, path in ipairs(SKILL_TEXT) do
 		for name in read(path):gmatch("view:([%w_]+)%(") do
 			local head = source:match("\n([^\n]*\n[^\n]*\n[^\n]*)\nfunction M:" .. name .. "%(")
-			MiniTest.expect.no_equality(head, nil, ("%s names view:%s, which is not a method"):format(path, name))
-			eq(head:find("@package", 1, true), nil, ("%s names view:%s, which is internal"):format(path, name))
+			MiniTest.expect.no_equality(
+				head,
+				nil,
+				("%s names view:%s, which is not a method"):format(path, name)
+			)
+			eq(
+				head:find("@package", 1, true),
+				nil,
+				("%s names view:%s, which is internal"):format(path, name)
+			)
 		end
 	end
 end
@@ -501,7 +509,11 @@ T["every command the skill names exists"] = function()
 	local commands = require("mochi.cmd").commands
 	for _, path in ipairs(SKILL_TEXT) do
 		local text = read(path)
-		eq(text:match(":Mochi%a+"), nil, path .. " names a :Mochi... command; they are :Mochi <name>")
+		eq(
+			text:match(":Mochi%a+"),
+			nil,
+			path .. " names a :Mochi... command; they are :Mochi <name>"
+		)
 		for name in text:gmatch(":Mochi ([%w_]+)") do
 			MiniTest.expect.no_equality(commands[name], nil, path .. " names :Mochi " .. name)
 		end
