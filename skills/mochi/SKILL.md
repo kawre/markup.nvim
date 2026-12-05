@@ -172,6 +172,7 @@ slide, a line that ends in an ellipsis, a border that lights up, a popup over a
 dimmed screen, an animated bar, and a script that checks a UI without a
 screen. Each is complete and runs as it is. The ones with a trap are worth
 reading before you build something like them: a footer pinned to the bottom,
+a start screen centered in the window,
 fullscreen for one panel, a popup that changes its parent, a line cursor and a
 range of lines, a canvas animation inside a layout, live data from a command,
 entrances one after another, and colors from the colorscheme. `example.lua` is
@@ -443,8 +444,9 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   function child, or a row shows its first value after the item changes.
 - **`nowrap` text pushes the rest of its row out.** Give its box
   `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`. In a
-  nested flex layout (such as a card in a two-column row), give the outer flex
-  item `min_width = 0` (or `overflow_x = "hidden"`) too.
+  nested layout (such as a card in a two-column flex row or a `"1fr"` grid
+  column), give the card `min_width = 0` (or `overflow_x = "hidden"`) too:
+  without it, a long line widens its column and the columns come out unequal.
 - **Vertical margins collapse, as in CSS.** A first child's `margin_top`
   passes through a parent with no top padding or border, so in a root with
   `height = view:rows()` it pushes the whole root down: the buffer gets one
@@ -456,11 +458,12 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   for padded full-width rows.
 - **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
   them in `vim.schedule_wrap` before writing a signal.
-- **`snap = true` starts at `(1, 0)` until the first `CursorMoved`.** Call
-  `view:snap_cursor()` inside `view:after_commit(...)` when you want focus on
-  the first button on open; with `on_hover`, fire `CursorMoved` there instead
-  (`vim.api.nvim_exec_autocmds("CursorMoved", { buffer = win.buf })`), which
-  snaps and updates hover.
+- **`snap = true` moves by columns.** `j`/`k` keep to the card the cursor is
+  in, and `h`/`l` cross to the nearest button in the card beside it, so cards
+  side by side need no keys of your own. After every frame a cursor on no
+  button moves onto the nearest one in sight, hovered: on open, and when
+  buttons come in later (loaded rows, an entrance). Do not move it there
+  yourself.
 - **Not every reactive helper is on `m`.** `scope` and `dispose` live on
   `require("mochi.reactive")`; `m.scope(...)` is an error, as is any other
   name `m` does not have.

@@ -203,6 +203,21 @@ T["screenshot"]["writes the screen with its floats, borders and colors"] = funct
 	eq(r.page:find("<x>╭</x>", 1, true) ~= nil, true)
 end
 
+T["screenshot"]["draws in monospaced Nerd Fonts, the font given first"] = function()
+	local ui = script([[vim.api.nvim_buf_set_lines(0, 0, -1, false, { "x" })]])
+	local page = shoot({ script = ui }).page
+	local fonts = page:match("font:16px/1%.15 ([^}]*)}")
+	eq(fonts:find("^'JetBrainsMono Nerd Font Mono'") ~= nil, true)
+	eq(
+		fonts:find("'Symbols Nerd Font Mono'", 1, true) < fonts:find("'JetBrains Mono'", 1, true),
+		true
+	)
+	eq(fonts:find("monospace$") ~= nil, true)
+
+	page = shoot({ script = ui, font = "Iosevka Nerd Font Mono" }).page
+	eq(page:match("font:16px/1%.15 ([^,]*),"), "'Iosevka Nerd Font Mono'")
+end
+
 T["screenshot"]["types the keys and waits before it takes the screen"] = function()
 	local r = shoot({
 		script = script([[

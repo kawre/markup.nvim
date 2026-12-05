@@ -12,6 +12,7 @@ Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · toast · live data from a timer · pages that slide ·
 one line that ends in an ellipsis · border that lights up · popup over a
 dimmed screen · animated progress bar · footer pinned to the bottom ·
+a start screen centered in the window ·
 fullscreen for one panel · a popup that changes its parent ·
 a line cursor and a range of lines · a canvas animation inside a layout ·
 live data from a command · entrances one after another ·
@@ -55,7 +56,7 @@ end)
 ```
 
 Count the rows: content taller than the window is cut off at the bottom, so
-the last row, often a key bar, is the one that goes missing. A border adds two
+the last row is the one that goes missing. A border adds two
 rows and two columns.
 
 ## Card with a title
@@ -478,7 +479,8 @@ end)
 ## Footer pinned to the bottom
 
 A status bar that stays at the bottom of the window however short the content
-is. `position = "absolute"` with `bottom = 0` measures from the box it sits in,
+is. Keep it for a tool with many keys that are not obvious; a start screen or a
+dashboard puts its actions in the content instead, as the next recipe does. `position = "absolute"` with `bottom = 0` measures from the box it sits in,
 and a block is only as tall as its content, so give the root block the height
 of the window. `height = "full"` does not do this.
 
@@ -509,6 +511,122 @@ win:map("n", "q", function()
   win:close()
 end)
 ```
+
+## A start screen centered in the window
+
+A screen of a few rows (a dashboard, a start screen, a menu) is a column of its
+own width, centered both ways, rather than stretched across the window. Rows
+that open and actions are buttons, so `snap` keeps the cursor on them alone and
+`<CR>` presses the one under it; the selected row says what it does. Actions
+are rows of the screen with their key on them, and the keys everyone knows get
+one faint line, not a bar of chips.
+
+```lua
+local m = require("mochi")
+
+local recent = { "~/notes/todo.md", "~/projects/api/main.go", "~/.config/nvim/init.lua" }
+local actions = {
+  { key = "n", label = "New file", run = function() vim.cmd("enew") end },
+  { key = "f", label = "Find file", run = function() vim.notify("find a file") end },
+}
+
+local win = Mochi.window({
+  position = "float",
+  width = 0,
+  height = 0,
+  border = "none",
+  minimal = true,
+  enter = true,
+  backdrop = false,
+})
+-- `snap` keeps the cursor on buttons, the first one hovered on open: headings
+-- and hints are skipped, and `<CR>` presses the button under it.
+local view = Mochi.view(win, { hide_cursor = true, snap = true })
+
+-- A row that opens is a button. Hovered, it is raised and says what it does.
+local function Item(path)
+  local hovered = m.signal(false)
+  return m.button({
+    width = "full",
+    on_press = function()
+      vim.cmd.edit(vim.fn.expand(path))
+    end,
+    on_hover = hovered,
+    style = function()
+      return hovered() and "MochiSelected" or nil
+    end,
+    m.flex({
+      m.inline(function()
+        return hovered() and "▎" or " "
+      end, "MochiSelectedBar"),
+      m.block({ path, grow = 1, basis = 0 }),
+      m.inline(function()
+        return hovered() and "› open " or ""
+      end, "MochiMuted"),
+    }),
+  })
+end
+
+-- An action is a row of the screen, with its key on it.
+local function Action(a)
+  local hovered = m.signal(false)
+  win:map("n", a.key, a.run)
+  return m.button({
+    width = "full",
+    on_press = a.run,
+    on_hover = hovered,
+    style = function()
+      return hovered() and "MochiSelected" or nil
+    end,
+    m.flex({
+      justify = "between",
+      padding_left = 1,
+      m.inline("+ " .. a.label),
+      m.inline(" " .. a.key .. " ", "MochiKey"),
+    }),
+  })
+end
+
+local column = {
+  m.block({ "Welcome back", style = "MochiTitle", padding_bottom = 1 }),
+  m.block({ "Recent", style = "MochiMuted" }),
+}
+for _, path in ipairs(recent) do
+  column[#column + 1] = Item(path)
+end
+column[#column + 1] = m.block({ "Actions", style = "MochiMuted", padding_top = 1 })
+for _, a in ipairs(actions) do
+  column[#column + 1] = Action(a)
+end
+-- The keys everyone knows: one faint line, no chips.
+column[#column + 1] = m.block({ "q quit", style = "MochiFaint", padding_top = 1 })
+
+-- A few rows are a column of their own width, centered in the window both ways.
+view:render(m.flex({
+  direction = "column",
+  justify = "center",
+  align = "center",
+  height = function()
+    return view:rows()
+  end,
+  m.block({
+    width = function()
+      return math.min(56, view:width() - 4)
+    end,
+    column,
+  }),
+}))
+
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
+```
+
+`width = "full"` makes a button as wide as its column; give it no `padding`,
+which would add to that width, and pad what is inside instead. `align = "center"`
+centers the column only when it has a width of its own: an `auto` one fills
+the window.
 
 ## Fullscreen for one panel
 

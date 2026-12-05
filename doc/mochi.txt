@@ -953,6 +953,10 @@ mochi.devkit.screenshot.opts.columns    *mochi.devkit.screenshot.opts.columns*
     integer?
     width of the screen (100)
 
+mochi.devkit.screenshot.opts.font          *mochi.devkit.screenshot.opts.font*
+    string?
+    CSS font family put first on the page, such as the terminal's (`"Iosevka Nerd Font Mono"`); a monospaced Nerd Font is best, so icons keep to their cells
+
 mochi.devkit.screenshot.opts.font_size
                                       *mochi.devkit.screenshot.opts.font_size*
     integer?
