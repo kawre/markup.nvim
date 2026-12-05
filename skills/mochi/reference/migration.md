@@ -8,7 +8,3 @@ Releases without any are left out.
 ## 0.10.0 (2026-12-05)
 
 * rename markup.nvim to mochi.nvim ([#68](https://github.com/kawre/mochi.nvim/issues/68))
-
-## 0.5.0 (2026-11-21)
-
-* update keyed rows reactively and correct layout and cleanup ([#33](https://github.com/kawre/markup.nvim/issues/33))
