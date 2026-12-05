@@ -2,7 +2,7 @@
 
 # Configuration and utilities
 
-Setup and config, commands, logging and utilities.
+Setup and config, commands, logging, lists and utilities.
 
 ## mochi.canvas.context
 
@@ -364,6 +364,234 @@ Fields:
 - `width`: `(fun():mochi.length|mochi.length)?`
 - `wrap`: `(boolean|fun():boolean)?`
 - `z`: `(integer|fun():integer)?`
+
+## mochi.list
+
+Source: `lua/mochi/list.lua`
+
+A list with methods, for building children from data:
+`Mochi.list(items):map(function(item, i) return m.text(item) end)`.
+Every method that returns a list returns a new one, and leaves this one as
+it was. The functions of Lua's `table` library work on it as methods too:
+`list:insert(v)`, `list:concat(", ")`, `list:sort()`.
+
+### mochi.list.concat()
+
+```lua
+function table.concat(list: table, sep?: string, i?: integer, j?: integer)
+  -> string
+```
+
+Given a list where all elements are strings or numbers, returns the string `list[i]..sep..list[i+1] ··· sep..list[j]`.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.concat"])
+
+### mochi.list:contains()
+
+```lua
+mochi.list:contains(value: any)
+  -> boolean
+```
+
+Whether the list holds `value`.
+
+### mochi.list.create()
+
+```lua
+function table.create(nseq: integer, nrec?: integer)
+  -> table
+```
+
+Creates a new empty table, preallocating memory. This preallocation may help performance and save memory when you know in advance how many elements the table will have. Parameter `nseq` is a hint for how many elements the table will have as a sequence. Optional parameter `nrec` is a hint for how many other elements the table will have; its default is zero.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.create"])
+
+### mochi.list:every()
+
+```lua
+mochi.list:every(fn: fun(item: any, i: integer):boolean?)
+  -> boolean
+```
+
+Whether `fn` returns true for every item. True for an empty list.
+
+### mochi.list:extend()
+
+```lua
+mochi.list:extend(...table?)
+  -> mochi.list
+```
+
+A new list of these items, then the items of each list given. Arguments
+that are not tables are skipped.
+
+### mochi.list:filter()
+
+```lua
+mochi.list:filter(fn: fun(item: any, i: integer):boolean?)
+  -> mochi.list
+```
+
+A new list of the items `fn` returns true for, in order.
+
+### mochi.list:find()
+
+```lua
+mochi.list:find(fn: fun(item: any, i: integer):boolean?)
+  -> item: any
+  2. i: integer?
+```
+
+The first item `fn` returns true for, and its index.
+
+### mochi.list.foreach()
+
+```lua
+function table.foreach(list: any, callback: fun(key: string, value: any):<T>|nil)
+  -> <T>|nil
+```
+
+Executes the given f over all elements of table. For each element, f is called with the index and respective value as arguments. If f returns a non-nil value, then the loop is broken, and this value is returned as the final value of foreach.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreach"])
+
+### mochi.list.foreachi()
+
+```lua
+function table.foreachi(list: any, callback: fun(key: string, value: any):<T>|nil)
+  -> <T>|nil
+```
+
+Executes the given f over the numerical indices of table. For each index, f is called with the index and respective value as arguments. Indices are visited in sequential order, from 1 to n, where n is the size of the table. If f returns a non-nil value, then the loop is broken and this value is returned as the result of foreachi.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.foreachi"])
+
+### mochi.list.getn()
+
+```lua
+function table.getn(list: <T>[])
+  -> integer
+```
+
+Returns the number of elements in the table. This function is equivalent to `#list`.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.getn"])
+
+### mochi.list.insert()
+
+```lua
+function table.insert(list: table, pos: integer, value: any)
+```
+
+Inserts element `value` at position `pos` in `list`.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.insert"])
+
+### mochi.list.is()
+
+```lua
+function mochi.list.is(value: any)
+  -> boolean
+```
+
+Whether `value` is a list.
+
+### mochi.list:map()
+
+```lua
+mochi.list:map(fn: fun(item: any, i: integer):any)
+  -> mochi.list
+```
+
+A new list of what `fn` returns for each item. A `nil` it returns leaves a
+hole, which renders as nothing.
+
+### mochi.list.maxn()
+
+```lua
+function table.maxn(table: table)
+  -> integer
+```
+
+Returns the largest positive numerical index of the given table, or zero if the table has no positive numerical indices.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.maxn"])
+
+### mochi.list.move()
+
+```lua
+function table.move(a1: table, f: integer, e: integer, t: integer, a2?: table)
+  -> a2: table
+```
+
+Moves elements from table `a1` to table `a2`.
+```lua
+a2[t],··· =
+a1[f],···,a1[e]
+return a2
+```
+
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.move"])
+
+### mochi.list.new()
+
+```lua
+function mochi.list.new(tbl?: table)
+  -> mochi.list
+```
+
+Makes `tbl` a list, in place, or an empty list without one.
+
+### mochi.list.pack()
+
+```lua
+function table.pack(...any)
+  -> table
+```
+
+Returns a new table with all arguments stored into keys `1`, `2`, etc. and with a field `"n"` with the total number of arguments.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.pack"])
+
+### mochi.list.remove()
+
+```lua
+function table.remove(list: table, pos?: integer)
+  -> any
+```
+
+Removes from `list` the element at position `pos`, returning the value of the removed element.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.remove"])
+
+### mochi.list:some()
+
+```lua
+mochi.list:some(fn: fun(item: any, i: integer):boolean?)
+  -> boolean
+```
+
+Whether `fn` returns true for any item. False for an empty list.
+
+### mochi.list.sort()
+
+```lua
+function table.sort(list: <T>[], comp?: fun(a: <T>, b: <T>):boolean)
+```
+
+Sorts list elements in a given order, *in-place*, from `list[1]` to `list[#list]`.
+
+[View documents](command:extension.lua.doc?["en-us/54/manual.html/pdf-table.sort"])
+
+### mochi.list:unpack()
+
+```lua
+mochi.list:unpack(i?: integer, j?: integer)
+  -> ...any
+```
+
+The items from `i` to `j`, as values.
 
 ## mochi.logger
 

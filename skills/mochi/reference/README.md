@@ -21,8 +21,8 @@ signatures and types, from the LuaCATS annotations in `lua/`.
   Classes: `mochi.image`, `mochi.image.backend`, `mochi.image.frame`, `mochi.image.props`
 - [layout.md](layout.md): `Mochi.layout`: windows arranged in boxes.
   Classes: `mochi.layout`, `mochi.layout.box`, `mochi.layout.config`, `mochi.layout.widget`, `mochi.layout.window`
-- [misc.md](misc.md): Setup and config, commands, logging and utilities.
-  Classes: `mochi.canvas.context`, `mochi.canvas.props`, `mochi.cmd`, `mochi.config`, `mochi.highlight`, `mochi.input.cluster`, `mochi.input.handle`, `mochi.input.props`, `mochi.logger`, `mochi.overflow`, `mochi.signal`, `mochi.slide.opts`, `mochi.util`
+- [misc.md](misc.md): Setup and config, commands, logging, lists and utilities.
+  Classes: `mochi.canvas.context`, `mochi.canvas.props`, `mochi.cmd`, `mochi.config`, `mochi.highlight`, `mochi.input.cluster`, `mochi.input.handle`, `mochi.input.props`, `mochi.list`, `mochi.logger`, `mochi.overflow`, `mochi.signal`, `mochi.slide.opts`, `mochi.util`
 - [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
   Classes: `mochi.devkit`, `mochi.devkit.part`, `mochi.devkit.stress.timer`, `mochi.devkit.tree`, `mochi.devkit.tree.option`, `mochi.playground`, `mochi.playground.opts`
 - [internals.md](internals.md): What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.

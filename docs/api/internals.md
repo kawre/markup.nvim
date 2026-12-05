@@ -83,6 +83,7 @@ Fields:
 - `factory`: `mochi.factory`
 - `image`: `mochi.image`
 - `layout`: `mochi.layout`
+- `list`: `fun(tbl?: table):mochi.list|mochi.list` - call it to make a list with methods
 - `log`: `mochi.logger`
 - `object`: `mochi.object`
 - `picker`: `fun(opts: mochi.picker.opts):mochi.picker.instance|mochi.picker` - call it to open a picker in windows of its own
