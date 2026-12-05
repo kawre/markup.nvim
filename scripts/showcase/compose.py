@@ -147,6 +147,29 @@ def render_nvim(clip, t):
     return clip.cache[key], f[1]["bg"]
 
 
+# Claude Code in the mochi palette, as a terminal color scheme would give it:
+# its default colors, grays and slash commands move to the theme's, and its
+# orange stays.
+CLAUDE_COLORS = {
+    0x14161B: 0x211B1F,  # background: base
+    0xE0E2EA: 0xF3E7DC,  # text: cream
+    0x888888: 0x8F7F85,  # dim gray: overlay
+    0x999999: 0xBCABA8,  # gray: subtext
+    0xB1B9F9: 0xF29BB7,  # slash commands: sakura
+    0x000000: 0x211B1F,  # black behind the logo: base
+}
+
+
+def claude_theme(clip, defaults):
+    """The clip's highlights and default colors in the mochi palette."""
+    if not hasattr(clip, "themed_hl"):
+        clip.themed_hl = {
+            a: {k: CLAUDE_COLORS.get(v, v) if k in ("foreground", "background", "special") else v for k, v in attrs.items()}
+            for a, attrs in clip.hl.items()
+        }
+    return clip.themed_hl, {k: CLAUDE_COLORS.get(v, v) if k in ("fg", "bg") else v for k, v in defaults.items()}
+
+
 def render_claude(clip, t, typing_end):
     i, f = clip.frame(t)
     grid = [list(r) for r in f[2]]
@@ -154,7 +177,8 @@ def render_claude(clip, t, typing_end):
     for r, row in enumerate(grid):
         if "login expires" in "".join(c for c, _ in row):
             grid[r] = [(" ", 0)] * len(row)
-    img = gb.render(grid, clip.hl, f[1])
+    hl, defaults = claude_theme(clip, f[1])
+    img = gb.render(grid, hl, defaults)
     g = gb
     # the input line: the row between the two rules that holds the prompt marker
     d = ImageDraw.Draw(img)
@@ -170,7 +194,7 @@ def render_claude(clip, t, typing_end):
         if blink:
             x, y = last_c * g.CW, last_r * g.CH
             d.rectangle((x + 1, y + 3, x + g.CW - 1, y + g.CH - 3), fill=(243, 231, 220))
-    return img, f[1]["bg"]
+    return img, defaults["bg"]
 
 
 # ---------- text helpers ----------
