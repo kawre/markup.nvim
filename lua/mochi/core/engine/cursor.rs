@@ -72,7 +72,9 @@ impl Engine {
     /// with nothing ahead the nearest text wins, so that `gg` still gets there.
     ///
     /// Up and down keep to the column: a button in a box beside the one the
-    /// cursor is in, such as the next card of a grid, is reached sideways.
+    /// cursor is in, such as the next card of a grid, is reached sideways. A
+    /// move that leaves the button's columns too, such as `gg`, is a jump and
+    /// goes where it was aimed.
     pub fn snap(&self, from: (i32, i32), to: (i32, i32), text: bool) -> Option<(i32, i32)> {
         let mut found = Found::default();
         self.interactive_rects(self.root_index(), 0, 0, &mut found, &mut Vec::new());
@@ -156,8 +158,11 @@ impl Engine {
                 let (dy, dx) = gaps(rect);
                 dy * 2 + dx
             };
+            // A step up or down keeps to the column; a jump aimed out of it,
+            // such as `gg` to the first column, lands where it was aimed.
+            let stepping = own.is_some_and(|own| col >= own.x && col < own.x + own.width);
             let in_column = |rect: &&Rect| {
-                let (Some(own), true) = (own_index, row != from.0) else {
+                let (Some(own), true) = (own_index, row != from.0 && stepping) else {
                     return true;
                 };
                 let index = rects

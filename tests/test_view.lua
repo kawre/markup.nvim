@@ -2625,6 +2625,23 @@ T["snap"]["columns"]["l from a row with nothing beside it goes to the nearest on
 	eq(child.lua_get("hovered"), "right2")
 end
 
+T["snap"]["columns"]["a jump out of the column lands where it was aimed"] = function()
+	columns_view()
+	child.type_keys("l", "j")
+	eq(child.lua_get("hovered"), "right2")
+	-- `gg` keeps the column (`nostartofline`): the top of this card
+	child.type_keys("g", "g")
+	eq(child.lua_get("hovered"), "right1")
+
+	-- the first column of the first row is in the other card
+	child.type_keys("j")
+	child.lua([[
+		vim.api.nvim_win_set_cursor(0, { 1, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })
+	]])
+	eq(child.lua_get("hovered"), "left1")
+end
+
 T["snap"]["columns"]["j at the end of a column goes on to a row below the cards"] = function()
 	run([[
 		view = Mochi.view(win, { snap = true })

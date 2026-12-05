@@ -43,7 +43,9 @@ With `text`, text counts as well. The column then survives the jump, and
 with nothing ahead the nearest text wins, so that `gg` still gets there.
 
 Up and down keep to the column: a button in a box beside the one the
-cursor is in, such as the next card of a grid, is reached sideways.
+cursor is in, such as the next card of a grid, is reached sideways. A
+move that leaves the button's columns too, such as `gg`, is a jump and
+goes where it was aimed.
 0
 
 ## `engine/diff.rs`
