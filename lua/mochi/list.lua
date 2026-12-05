@@ -70,7 +70,9 @@ end
 ---@return mochi.list
 function M:extend(...)
 	local out = {}
-	for _, tbl in ipairs({ self, ... }) do
+	-- `select` rather than `ipairs`, which would stop at a `nil` argument
+	for n = 0, select("#", ...) do
+		local tbl = n == 0 and self or select(n, ...)
 		if type(tbl) == "table" then
 			for _, v in ipairs(tbl) do
 				out[#out + 1] = v
