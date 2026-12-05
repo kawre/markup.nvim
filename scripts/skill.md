@@ -1,7 +1,7 @@
 ---
 name: mochi
 user-invocable: false
-description: (mochi.nvim) Build reactive user interfaces inside Neovim with mochi.nvim - elements with CSS-like props (block, inline, button, flex, grid), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("mochi"), Mochi.view, Mochi.window, Mochi.picker or Mochi.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with mochi.nvim.
+description: (mochi.nvim) Build reactive user interfaces inside Neovim with mochi.nvim - elements with CSS-like props (block, inline, button, flex, grid, text inputs), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("mochi"), Mochi.view, Mochi.window, Mochi.picker or Mochi.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with mochi.nvim.
 metadata:
   version: "{{version}}" # x-release-please-version
 ---
@@ -194,8 +194,14 @@ holds the children and its keys are props. Shorthands: `m.inline("text")`,
 | `m.code` | Code, colored by tree-sitter when given `lang` (`display = "block"` for a block) |
 | `m.newl` | An empty line |
 | `m.fragment` | Children without a box of their own |
+| `m.input` | A text input, edited with Vim's own keys (see Text input below) |
+| `m.canvas` | Cells you draw yourself, each frame (see Animation, loaders, canvas, images, picker) |
+| `m.image` | An image, where the terminal can show one |
 
-These are all the tags: any other `m.` name, such as `m.vflex`, is an error.
+These are all the tags. Control flow and helpers (`m.each`, `m.show`,
+`m.component`, `m.loader`, `m.progress`, `m.animated`, `m.frames`, `m.use_key`,
+`m.use_view`) are below. Any other `m.` name, such as `m.vflex` or `m.text`, is
+an error.
 
 Children can be strings, numbers, elements, lists of them, or **functions**
 (including signals). A function child is re-read when the signals it reads
@@ -221,6 +227,42 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
   `style = function() return active() and "Visual" or nil end`.
 - Props whose type in `reference/elements.md` has no `fun():` form do not take a
   function: `display`, `click`, `overlay` and `position = "fixed"`.
+
+### Text input
+
+`m.input` is a box like any other, with the props of `m.block`, that turns
+into an editor when it is pressed (`<CR>` or a click). The user types with
+Vim's own keys: Insert mode, motions, registers, counts.
+
+```lua
+local name = m.signal("")
+
+m.block({
+  m.input({
+    value = name, -- a signal: it holds what is typed, and setting it changes the input
+    placeholder = "Your name",
+    border = "rounded",
+    width = 30,
+    focus_border_style = "MochiAccent",
+    on_submit = function(value) vim.notify("Hello, " .. value) end,
+  }),
+  m.block(function() return "Typed: " .. name() end),
+})
+```
+
+- `value` is a signal for an input you control, or a string to start from;
+  `default_value` starts it without one. `on_change(value)` follows each edit.
+- `on_submit(value)` runs on `<CR>`, `on_cancel(value)` on `<Esc>` or
+  `<C-c>`. `esc = "blur"` makes one `<Esc>` leave the input. By default it
+  goes to Normal mode inside it first.
+- `placeholder`, `mask = true` for a password, `max_length`, `disabled`, and
+  `white_space = "pre-wrap"` for several lines (`<C-CR>` submits there).
+- `focus_style`, `focus_border_style`, `placeholder_style`, `disabled_style`
+  and `cursor_style` style its states.
+- `auto_focus = true` focuses it when it mounts. `ref = function(handle) end`
+  gives a handle with `focus()`, `blur()`, `value()` and `set_cursor()`.
+
+Every prop is in `reference/elements.md` under `mochi.input.props`.
 
 ## Styles and layout
 
@@ -284,6 +326,10 @@ view:render(m.block({
 - `m.use_view()` gives the view of the current component, and
   `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
 - `m.provide` / `m.inject` pass values down without props.
+- `Mochi.list(items)` wraps a plain table with list methods:
+  `Mochi.list(names):map(function(name) return m.block(name) end)` builds
+  children once. For a list that changes, use `m.each`, which keeps the rows
+  that stay.
 
 ## Windows
 

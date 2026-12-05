@@ -363,6 +363,8 @@ local TOPICS = {
 			"^mochi%.factory%.element%.",
 			"^mochi%.node",
 			"^mochi%.element",
+			"^mochi%.input%.",
+			"^mochi%.canvas%.",
 			"^mochi%.align$",
 			"^mochi%.border$",
 			"^mochi%.edges$",
@@ -426,6 +428,8 @@ local TOPICS = {
 			"^mochi%.view%.commands",
 			"^mochi%.view%.stats",
 			"^mochi%.view%.hl",
+			-- What an `m.input` does once mounted; its props are in elements.
+			"^mochi%.view%.input",
 			"^mochi%.object",
 			"^mochi%.singleton",
 			"^mochi%.global$",

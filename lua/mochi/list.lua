@@ -1,5 +1,5 @@
 --- A list with methods, for building children from data:
---- `Mochi.list(items):map(function(item, i) return m.text(item) end)`.
+--- `Mochi.list(items):map(function(item, i) return m.block(item) end)`.
 --- Every method that returns a list returns a new one, and leaves this one as
 --- it was. The functions of Lua's `table` library work on it as methods too:
 --- `list:insert(v)`, `list:concat(", ")`, `list:sort()`.

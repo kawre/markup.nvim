@@ -96,4 +96,29 @@ T["generated docs show mochi.each's key as optional"] = function()
 	end
 end
 
+-- An agent believes the skill's list of tags: a tag it leaves out, as
+-- `m.input` was, reads as one that does not exist.
+T["the skill names every function of require('mochi')"] = function()
+	local skill = read("skills/mochi/SKILL.md")
+	local missing = {}
+	for name in read("skills/mochi/reference/elements.md"):gmatch("\n### mochi%.([%w_]+)%(%)") do
+		if
+			not skill:find("`m." .. name .. "`", 1, true)
+			and not skill:find("m." .. name .. "(", 1, true)
+		then
+			missing[#missing + 1] = name
+		end
+	end
+	eq(missing, {})
+end
+
+T["the props of m.input and m.canvas are with the elements"] = function()
+	local elements = read("skills/mochi/reference/elements.md")
+	for _, class in ipairs({ "mochi.input.props", "mochi.input.handle", "mochi.canvas.props" }) do
+		eq({ class, elements:find("\n## " .. class .. "\n", 1, true) ~= nil }, { class, true })
+	end
+	-- What an input does once mounted is not for plugins built on mochi.
+	eq(read("skills/mochi/reference/view.md"):find("mochi.view.input.instance", 1, true), nil)
+end
+
 return T
