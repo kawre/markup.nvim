@@ -7,14 +7,15 @@ use super::tree::Index;
 
 impl Engine {
     /// Interactive nodes, each with the row a cursor lands on when entering it:
-    /// its first row of content, rather than a border or padding above it.
+    /// its first row of content, rather than a border or padding above it, and
+    /// the boxes of the nodes it is in, from the root down.
     fn interactive_rects(
         &self,
         index: Index,
         x: i32,
         y: i32,
-        rects: &mut Vec<Rect>,
-        lands: &mut Vec<i32>,
+        found: &mut Found,
+        path: &mut Vec<(Index, Rect)>,
     ) {
         let tree = self.tree();
         let node = tree.node(index);
@@ -25,7 +26,7 @@ impl Engine {
 
         if node.display == Display::Contents {
             for &child in &node.children {
-                self.interactive_rects(child, x, y, rects, lands);
+                self.interactive_rects(child, x, y, found, path);
             }
             return;
         }
@@ -37,23 +38,28 @@ impl Engine {
             (x + node.geometry.x + shift_x, y + node.geometry.y + shift_y)
         };
 
+        let rect = Rect {
+            x: x + node.style.margin.left,
+            y: y + node.style.margin.top,
+            width: node.geometry.content.width + node.style.inner().horizontal(),
+            height: node.geometry.content.height + node.style.inner().vertical(),
+        };
         if node.style.interactive {
-            let rect = Rect {
-                x: x + node.style.margin.left,
-                y: y + node.style.margin.top,
-                width: node.geometry.content.width + node.style.inner().horizontal(),
-                height: node.geometry.content.height + node.style.inner().vertical(),
-            };
-            lands.push((rect.y + node.style.inner().top).min(rect.y + rect.height - 1));
-            rects.push(rect);
+            found
+                .lands
+                .push((rect.y + node.style.inner().top).min(rect.y + rect.height - 1));
+            found.rects.push(rect);
+            found.paths.push(path.clone());
             return;
         }
 
         let content_x = x + node.style.margin.left + node.style.inner().left;
         let content_y = y + node.style.margin.top + node.style.inner().top;
+        path.push((index, rect));
         for &child in &node.children {
-            self.interactive_rects(child, content_x, content_y, rects, lands);
+            self.interactive_rects(child, content_x, content_y, found, path);
         }
+        path.pop();
     }
 
     /// Where a cursor that moved from `from` to `to` should land. Stays inside
@@ -64,10 +70,17 @@ impl Engine {
     ///
     /// With `text`, text counts as well. The column then survives the jump, and
     /// with nothing ahead the nearest text wins, so that `gg` still gets there.
+    ///
+    /// Up and down keep to the column: a button in a box beside the one the
+    /// cursor is in, such as the next card of a grid, is reached sideways.
     pub fn snap(&self, from: (i32, i32), to: (i32, i32), text: bool) -> Option<(i32, i32)> {
-        let mut rects = Vec::new();
-        let mut lands = Vec::new();
-        self.interactive_rects(self.root_index(), 0, 0, &mut rects, &mut lands);
+        let mut found = Found::default();
+        self.interactive_rects(self.root_index(), 0, 0, &mut found, &mut Vec::new());
+        let Found {
+            mut rects,
+            mut lands,
+            paths,
+        } = found;
         if text {
             self.text_rects(&mut rects, &mut lands);
         }
@@ -94,6 +107,7 @@ impl Engine {
         } else {
             rects.iter().find(holds_from)
         };
+        let own_index = own.and_then(|own| rects.iter().position(|other| std::ptr::eq(other, own)));
         let moved = to != from;
 
         if let Some(rect) = rects.iter().find(|rect| contains(rect)) {
@@ -142,7 +156,21 @@ impl Engine {
                 let (dy, dx) = gaps(rect);
                 dy * 2 + dx
             };
-            rects.iter().filter(ahead).min_by_key(distance)
+            let in_column = |rect: &&Rect| {
+                let (Some(own), true) = (own_index, row != from.0) else {
+                    return true;
+                };
+                let index = rects
+                    .iter()
+                    .position(|other| std::ptr::eq(other, *rect))
+                    .unwrap_or(0);
+                !beside(&paths[own], &paths[index])
+            };
+            rects
+                .iter()
+                .filter(ahead)
+                .filter(in_column)
+                .min_by_key(distance)
         };
 
         Some(target.map_or(from, |rect| {
@@ -173,6 +201,32 @@ impl Engine {
             }
         }
     }
+}
+
+/// The interactive nodes of a frame: their boxes, the rows a cursor lands on,
+/// and the boxes of the nodes each one is in.
+#[derive(Default)]
+struct Found {
+    rects: Vec<Rect>,
+    lands: Vec<i32>,
+    paths: Vec<Vec<(Index, Rect)>>,
+}
+
+/// Whether two buttons sit in boxes side by side: where their paths part, the
+/// two boxes share rows but no columns, as cards in a grid do. Rows of a list
+/// are stacked, and two buttons in one row are not in boxes of their own.
+fn beside(a: &[(Index, Rect)], b: &[(Index, Rect)]) -> bool {
+    let shared = a
+        .iter()
+        .zip(b)
+        .take_while(|((left, _), (right, _))| left == right)
+        .count();
+    let (Some((_, a)), Some((_, b))) = (a.get(shared), b.get(shared)) else {
+        return false;
+    };
+    let rows = a.y < b.y + b.height && b.y < a.y + a.height;
+    let columns = a.x < b.x + b.width && b.x < a.x + a.width;
+    rows && !columns
 }
 
 #[cfg(test)]

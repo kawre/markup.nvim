@@ -52,6 +52,7 @@ Fields:
 - `args`: `string[]?` - arguments for the child after `--embed`: none loads the user's config; `{ "-u", "NONE", "--cmd", "set rtp+=." }` loads a plugin repository alone
 - `browser`: `string?` - the browser that takes the PNG, a name on PATH or a path: Firefox when its file name says so, Chromium's arguments otherwise. `$CHROME_BIN` when not given, then the first of chromium, chromium-browser, google-chrome, google-chrome-stable and firefox on PATH
 - `columns`: `integer?` - width of the screen (100)
+- `font`: `string?` - CSS font family put first on the page, such as the terminal's (`"Iosevka Nerd Font Mono"`); a monospaced Nerd Font is best, so icons keep to their cells
 - `font_size`: `integer?` - px, for the page (16)
 - `keys`: `string?` - keys to type after the script, as `nvim_input` takes them
 - `lines`: `integer?` - height of the screen (30)

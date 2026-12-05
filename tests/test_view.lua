@@ -2564,6 +2564,175 @@ T["snap"]["what is inert is neither hovered nor pressed"] = function()
 	eq(child.lua_get("pressed"), false)
 end
 
+-- Two bordered cards side by side, each a column of full-width buttons, as on a
+-- dashboard. The right card's buttons share buffer lines with the left's.
+local function columns_view()
+	run([[
+		view = Mochi.view(win, { snap = true })
+		hovered = nil
+		local function item(name)
+			return m.block({
+				name,
+				on_press = function() end,
+				on_hover = function(on) if on then hovered = name end end,
+			})
+		end
+		local function card(prefix, count)
+			local rows = { m.block(prefix .. " card") }
+			for i = 1, count do rows[#rows + 1] = item(prefix .. i) end
+			return m.block({ border = "rounded", min_width = 0, rows })
+		end
+		view:render(m.grid({
+			columns = { "1fr", "1fr" },
+			gap = { 0, 2 },
+			card("left", 3),
+			card("right", 2),
+		}))
+		reactive.flush()
+		vim.api.nvim_win_set_cursor(0, { 1, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })
+	]])
+end
+
+T["snap"]["columns"] = new_set()
+
+T["snap"]["columns"]["j and k stay in the column"] = function()
+	columns_view()
+	eq(child.lua_get("hovered"), "left1")
+	child.type_keys("j", "j")
+	eq(child.lua_get("hovered"), "left3")
+	child.type_keys("j")
+	eq(child.lua_get("hovered"), "left3")
+	child.type_keys("k")
+	eq(child.lua_get("hovered"), "left2")
+end
+
+T["snap"]["columns"]["l and h cross to the nearest button in the next column"] = function()
+	columns_view()
+	child.type_keys("j", "l")
+	eq(child.lua_get("hovered"), "right2")
+	child.type_keys("k")
+	eq(child.lua_get("hovered"), "right1")
+	child.type_keys("j", "j")
+	eq(child.lua_get("hovered"), "right2")
+	child.type_keys("h")
+	eq(child.lua_get("hovered"), "left2")
+end
+
+T["snap"]["columns"]["l from a row with nothing beside it goes to the nearest one"] = function()
+	columns_view()
+	child.type_keys("j", "j", "l")
+	eq(child.lua_get("hovered"), "right2")
+end
+
+T["snap"]["columns"]["j at the end of a column goes on to a row below the cards"] = function()
+	run([[
+		view = Mochi.view(win, { snap = true })
+		hovered = nil
+		local function item(name)
+			return m.block({
+				name,
+				on_press = function() end,
+				on_hover = function(on) if on then hovered = name end end,
+			})
+		end
+		view:render(m.block({
+			m.grid({
+				columns = { "1fr", "1fr" },
+				gap = { 0, 2 },
+				m.block({ item("left1"), item("left2"), item("left3") }),
+				m.block({ item("right1") }),
+			}),
+			m.block(""),
+			m.flex({ gap = 2, item("new"), item("find") }),
+		}))
+		reactive.flush()
+		vim.api.nvim_win_set_cursor(0, { 1, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })
+	]])
+	child.type_keys("l")
+	eq(child.lua_get("hovered"), "right1")
+	-- below the right card, the nearest of the row is the one on the right
+	child.type_keys("j")
+	eq(child.lua_get("hovered"), "find")
+	child.type_keys("k")
+	eq(child.lua_get("hovered"), "left3")
+end
+
+T["snap"]["rebuilt"] = new_set()
+
+T["snap"]["rebuilt"]["buttons that come in later take the cursor, hovered"] = function()
+	run([[
+		view = Mochi.view(win, { snap = true })
+		hovered = nil
+		loaded = m.signal(false)
+		local function item(name)
+			return m.block({
+				name,
+				on_press = function() end,
+				on_hover = function(on) if on then hovered = name end end,
+			})
+		end
+		view:render(m.block({
+			m.block("title"),
+			m.block(""),
+			m.show(loaded, m.block({ item("one"), item("two") })),
+		}))
+		reactive.flush()
+	]])
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(0)[1]"), 1)
+	run("loaded(true); reactive.flush()")
+	child.lua("vim.wait(50, function() return false end)")
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(0)[1]"), 3)
+	eq(child.lua_get("hovered"), "one")
+	child.type_keys("j")
+	eq(child.lua_get("hovered"), "two")
+end
+
+T["snap"]["rebuilt"]["the first button is hovered on open, without a key"] = function()
+	run([[
+		view = Mochi.view(win, { snap = true })
+		hovered = nil
+		view:render(m.block({
+			m.block("title"),
+			m.block({ "one", on_press = function() end, on_hover = function(on) if on then hovered = "one" end end }),
+		}))
+		reactive.flush()
+	]])
+	child.lua("vim.wait(50, function() return false end)")
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(0)[1]"), 2)
+	eq(child.lua_get("hovered"), "one")
+end
+
+T["snap"]["rebuilt"]["a button removed under the cursor hands it to the nearest"] = function()
+	run([[
+		view = Mochi.view(win, { snap = true })
+		hovered = nil
+		items = m.signal({ "one", "two", "three" })
+		view:render(m.block({
+			function()
+				local rows = {}
+				for _, name in ipairs(items()) do
+					rows[#rows + 1] = m.block({
+						name,
+						on_press = function() end,
+						on_hover = function(on) if on then hovered = name end end,
+					})
+				end
+				rows[#rows + 1] = m.block("footer")
+				return m.block(rows)
+			end,
+		}))
+		reactive.flush()
+	]])
+	child.type_keys("j", "j")
+	eq(child.lua_get("hovered"), "three")
+	run([[items({ "one", "two" }); reactive.flush()]])
+	child.lua("vim.wait(50, function() return false end)")
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(0)[1]"), 2)
+	eq(child.lua_get("hovered"), "two")
+end
+
 T["hold_cursor"] = new_set()
 
 local function moving_view()

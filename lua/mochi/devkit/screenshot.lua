@@ -15,6 +15,7 @@ local uv = vim.uv or vim.loop
 ---@field wait? integer ms to wait after the script and the keys, for timers and animations (300)
 ---@field args? string[] arguments for the child after `--embed`: none loads the user's config; `{ "-u", "NONE", "--cmd", "set rtp+=." }` loads a plugin repository alone
 ---@field font_size? integer px, for the page (16)
+---@field font? string CSS font family put first on the page, such as the terminal's (`"Iosevka Nerd Font Mono"`); a monospaced Nerd Font is best, so icons keep to their cells
 ---@field browser? string the browser that takes the PNG, a name on PATH or a path: Firefox when its file name says so, Chromium's arguments otherwise. `$CHROME_BIN` when not given, then the first of chromium, chromium-browser, google-chrome, google-chrome-stable and firefox on PATH
 
 ---@class mochi.devkit.screenshot.result
@@ -80,7 +81,24 @@ local function css(attr, defaults)
 	return table.concat(out, ";")
 end
 
-local function page(grid, hl, defaults, font_size)
+--- The fonts of the page, first that is installed wins for each character.
+--- Monospaced Nerd Fonts come first, so an icon is drawn one cell wide from the
+--- same kind of font as the text; `Symbols Nerd Font Mono` has icons alone, and
+--- the text falls through it to the next.
+local FONTS = table.concat({
+	"'JetBrainsMono Nerd Font Mono'",
+	"'CaskaydiaCove Nerd Font Mono'",
+	"'FiraCode Nerd Font Mono'",
+	"'MesloLGS Nerd Font Mono'",
+	"'Symbols Nerd Font Mono'",
+	"'JetBrains Mono'",
+	"'DejaVu Sans Mono'",
+	"Menlo",
+	"Consolas",
+	"monospace",
+}, ",")
+
+local function page(grid, hl, defaults, font_size, font)
 	local rows = {}
 	for _, row in ipairs(grid) do
 		local spans, run, id = {}, {}, nil
@@ -110,8 +128,9 @@ local function page(grid, hl, defaults, font_size)
 		"<!DOCTYPE html>",
 		"<html><head><meta charset=\"utf-8\"><style>",
 		("html,body{margin:0;background:%s}"):format(hex(defaults.bg)),
-		("main{display:inline-block;padding:8px;font:%dpx/1.15 'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,'Symbols Nerd Font Mono',monospace}"):format(
-			font_size
+		("main{display:inline-block;padding:8px;font:%dpx/1.15 %s}"):format(
+			font_size,
+			font and ("'%s',%s"):format(font:gsub("['\"<>{};]", ""), FONTS) or FONTS
 		),
 		"div{white-space:pre;height:1.15em}",
 		"span{display:inline-block;height:1.15em;vertical-align:top}",
@@ -336,7 +355,7 @@ local function screenshot(opts)
 
 	local font_size = opts.font_size or 16
 	vim.fn.mkdir(vim.fn.fnamemodify(out, ":h"), "p")
-	vim.fn.writefile(vim.split(page(grid, hl, defaults, font_size), "\n"), out)
+	vim.fn.writefile(vim.split(page(grid, hl, defaults, font_size, opts.font), "\n"), out)
 
 	local result = { html = out, errors = errors, text = {} } ---@type mochi.devkit.screenshot.result
 	for r, row in ipairs(grid) do

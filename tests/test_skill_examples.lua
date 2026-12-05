@@ -49,6 +49,7 @@ local SHOWS = {
 	["Popup over a dimmed screen"] = "Restart",
 	["Animated progress bar"] = "%",
 	["Footer pinned to the bottom"] = "q quit",
+	["A start screen centered in the window"] = "Welcome back",
 	["Fullscreen for one panel"] = "Files",
 	["A popup that changes its parent"] = "api is running",
 	["A line cursor and a range of lines"] = "local function take",
@@ -196,6 +197,38 @@ T["the list moves its selection with j and k"] = function()
 	eq(child.lua_get([[marked("Visual")]]), { "Git" })
 	child.type_keys("k", "k")
 	eq(child.lua_get([[marked("Visual")]]), { "Docker" })
+end
+
+T["the start screen is centered, and the cursor keeps to the rows that do something"] = function()
+	child.o.lines, child.o.columns = 30, 100
+	run(recipe("A start screen centered in the window"))
+	wait(50)
+	local lines = child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")
+	local first, last
+	for i, line in ipairs(lines) do
+		if line:find("%S") then
+			first = first or i
+			last = i
+		end
+	end
+	-- as many empty rows above as below, and as many columns left as right
+	eq(math.abs((first - 1) - (#lines - last)) <= 1, true)
+	local title = lines[first]
+	local left = #title:match("^ *")
+	eq(left, math.floor((100 - 56) / 2))
+	-- the first row that opens is selected and says so; the others do not
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(0)[1]"), first + 3)
+	eq(lines[first + 3]:find("› open", 1, true) ~= nil, true)
+	eq(lines[first + 4]:find("› open", 1, true), nil)
+	-- the cursor on a heading moves to the next button
+	child.lua(("vim.api.nvim_win_set_cursor(0, { %d, 0 })"):format(first + 7))
+	child.lua([[vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })]])
+	wait(30)
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(0)[1]"), first + 8)
+	-- an action runs from its key
+	child.lua("_G.found = nil; vim.notify = function(msg) _G.found = msg end")
+	child.type_keys("f")
+	eq(child.lua_get("_G.found"), "find a file")
 end
 
 T["a key focuses its button, and <CR> presses the focused one"] = function()

@@ -145,7 +145,9 @@ end
 ---@class mochi.view.opts
 ---@field snap? boolean|"text" keep the cursor on interactive nodes, like a menu,
 --- or with `"text"` on those and on text, like a document. Text under an element
---- with `snap = false` is passed over.
+--- with `snap = false` is passed over. Up and down keep to the column, and
+--- sideways crosses to the box beside it, such as the next card of a grid; a
+--- cursor on no node moves onto the nearest one in sight after every frame.
 ---@field hide_cursor? boolean hide the cursor in normal mode while in this window,
 --- for views that show where it is by themselves
 ---@field press_key? string|string[]|false the keys that press what is under the
@@ -361,6 +363,14 @@ function M:snap_cursor()
 	local cursor = api.nvim_win_get_cursor(self.win.win)
 	local row, col = cursor[1] - 1, vim.fn.virtcol(".") - 1
 	local from = self.cursor or { row, col }
+	-- `j` and `k` onto a shorter line stop at its end, which can be inside a
+	-- button of another column. The column the cursor wants is where it aims.
+	if row ~= from[1] then
+		local want = vim.fn.winsaveview().curswant
+		if want < 1e6 then
+			col = math.max(col, want)
+		end
+	end
 
 	local target_row, target_col = self.engine:snap(from[1], from[2], row, col, self.snap_text)
 	-- The engine can be a frame ahead of the buffer, with rows the buffer does
@@ -636,6 +646,31 @@ function M:update_scroll()
 	end
 end
 
+--- After a frame, a cursor that snaps and is on no button moves onto the
+--- nearest one in sight: buttons that came in later, such as rows of loaded
+--- data or an entrance, take it without a key press, and so does the first
+--- frame. A cursor scrolled past every button, or held, stays.
+---@package
+function M:keep_on_node()
+	if self.snap ~= true or self.held or self.focused_input then
+		return
+	end
+	if not self.win:valid() or api.nvim_get_current_win() ~= self.win.win then
+		return
+	end
+	if self:node_at_cursor() then
+		return
+	end
+	local cursor = api.nvim_win_get_cursor(self.win.win)
+	local row, col = cursor[1] - 1, vim.fn.virtcol(".") - 1
+	local target = self.engine:snap(row, col, row, col, false)
+	if not target or target < vim.fn.line("w0") - 1 or target > vim.fn.line("w$") - 1 then
+		return
+	end
+	self.cursor = { row, col }
+	self:snap_cursor()
+end
+
 --- Tells nodes with `on_hover` that the cursor came or went.
 ---@package
 function M:update_hover()
@@ -846,6 +881,7 @@ function M:commit()
 	end
 
 	self:place_held()
+	self:keep_on_node()
 
 	if #self.commit_listeners > 0 then
 		for _, listener in ipairs(vim.list_slice(self.commit_listeners, 1)) do
