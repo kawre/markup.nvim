@@ -11,6 +11,7 @@ Source: `lua/markup/core/init.lua`
 Fields:
 
 - `create_engine`: `fun(width: integer):markup.core.engine`
+- `grapheme_ends`: `fun(text: string):integer[]?`
 
 ## markup.core.children
 
@@ -317,6 +318,19 @@ function markup.view.mount.image(props: markup.image.props)
 
 An image, as a box in the layout that it is drawn over.
 
+### markup.view.mount.input()
+
+```lua
+function markup.view.mount.input(props?: markup.input.props, style?: markup.factory.element.style)
+  -> markup.element
+```
+
+A text input with native Neovim modal editing. With `white_space = "pre-wrap"`,
+text wraps inside the content box and line breaks stay in the value. The
+default height then fits the text. Set `height` to keep the box a fixed size.
+In a wrapped input, Insert-mode Enter adds a newline. Normal-mode Enter or
+Insert-mode Ctrl-Enter submits.
+
 ### markup.view.mount.show()
 
 ```lua
@@ -365,6 +379,13 @@ Forgets measured characters after `setcellwidths()`, which has no event.
 ```lua
 function markup.view.protocol.commands()
   -> markup.view.commands
+```
+
+### markup.view.protocol.expand_tabs()
+
+```lua
+function markup.view.protocol.expand_tabs(text: any)
+  -> unknown
 ```
 
 ## markup.view.stats

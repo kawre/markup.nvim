@@ -68,6 +68,15 @@ function markup.reactive.inject(key: any, fallback: any)
 
 Reads the nearest value set with `provide`.
 
+### markup.reactive.is_signal()
+
+```lua
+function markup.reactive.is_signal(value: any)
+  -> boolean
+```
+
+Whether `value` is a signal created by `signal()`.
+
 ### markup.reactive.memo()
 
 ```lua

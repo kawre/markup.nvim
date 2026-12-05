@@ -42,6 +42,9 @@ CONTENTS                                                     *markup-contents*
     markup.image.backend..............................|markup.image.backend|
     markup.image.frame..................................|markup.image.frame|
     markup.image.props..................................|markup.image.props|
+    markup.input.cluster..............................|markup.input.cluster|
+    markup.input.handle................................|markup.input.handle|
+    markup.input.props..................................|markup.input.props|
     markup.justify..........................................|markup.justify|
     markup.layout............................................|markup.layout|
     markup.layout.box....................................|markup.layout.box|
@@ -84,6 +87,8 @@ CONTENTS                                                     *markup-contents*
     markup.view.fixed....................................|markup.view.fixed|
     markup.view.hl..........................................|markup.view.hl|
     markup.view.image....................................|markup.view.image|
+    markup.view.input....................................|markup.view.input|
+    markup.view.input.instance..................|markup.view.input.instance|
     markup.view.loader..................................|markup.view.loader|
     markup.view.loader_def..........................|markup.view.loader_def|
     markup.view.loader_name........................|markup.view.loader_name|
@@ -184,6 +189,12 @@ markup.inblock()                                            *markup.inblock()*
 markup.inline()                                              *markup.inline()*
     function markup.factory.element.inline(props: markup.factory.element.props, style: fun():(markup.factory.element.style)?|markup.factory.element.style)
       -> markup.element
+
+markup.input()                                                *markup.input()*
+    function markup.input(props?: markup.input.props, style?: markup.factory.element.style)
+      -> markup.element
+    A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
+    See: `markup.view.mount.input`
 
 markup.loader()                                              *markup.loader()*
     function markup.loader(props?: markup.view.loader)
@@ -761,6 +772,9 @@ markup.core                                                      *markup.core*
 
 markup.core.create_engine                          *markup.core.create_engine*
     fun(width: integer):markup.core.engine
+
+markup.core.grapheme_ends                          *markup.core.grapheme_ends*
+    fun(text: string):integer[]?
 
 ==============================================================================
 markup.core.children                                    *markup.core.children*
@@ -1483,6 +1497,367 @@ markup.image.props.height                          *markup.image.props.height*
 markup.image.props.width                            *markup.image.props.width*
     (integer|fun():integer)?
     cells
+
+==============================================================================
+markup.input.cluster                                    *markup.input.cluster*
+
+    lua/markup/view/input.lua
+
+markup.input.cluster.byte_end                  *markup.input.cluster.byte_end*
+    integer
+    0-indexed exclusive
+
+markup.input.cluster.byte_start              *markup.input.cluster.byte_start*
+    integer
+    0-indexed inclusive
+
+markup.input.cluster.text                          *markup.input.cluster.text*
+    string
+
+markup.input.cluster.width                        *markup.input.cluster.width*
+    integer
+    display cells (>= 1)
+
+==============================================================================
+markup.input.handle                                      *markup.input.handle*
+
+    lua/markup/view/input.lua
+
+markup.input.handle.blur                            *markup.input.handle.blur*
+    fun()
+    blur this input
+
+markup.input.handle.cursor                        *markup.input.handle.cursor*
+    fun():integer
+    0-indexed character/grapheme offset of the caret
+
+markup.input.handle.focus                          *markup.input.handle.focus*
+    fun(opts?: { insert: boolean, cursor: integer })
+    focus this input
+
+markup.input.handle.is_focused                *markup.input.handle.is_focused*
+    fun():boolean
+    whether this input currently has focus
+
+markup.input.handle.set_cursor                *markup.input.handle.set_cursor*
+    fun(pos: integer)
+    move the caret to a 0-indexed grapheme offset
+
+markup.input.handle.value                          *markup.input.handle.value*
+    fun(next?: string):string
+    read or programmatically set the value
+
+==============================================================================
+markup.input.props                                        *markup.input.props*
+
+    lua/markup/view/input.lua
+
+markup.input.props.align                            *markup.input.props.align*
+    (fun():markup.align|markup.align)?
+
+markup.input.props.align_content            *markup.input.props.align_content*
+    (fun():markup.justify|markup.justify)?
+
+markup.input.props.align_self                  *markup.input.props.align_self*
+    ("auto"|fun():"auto"|markup.align|markup.align)?
+
+markup.input.props.auto_flow                    *markup.input.props.auto_flow*
+    ("column"|"row"|fun():"column"|"row")?
+
+markup.input.props.auto_focus                  *markup.input.props.auto_focus*
+    boolean?
+    focus the input automatically when it mounts
+
+markup.input.props.basis                            *markup.input.props.basis*
+    (fun():markup.length|markup.length)?
+
+markup.input.props.border                          *markup.input.props.border*
+    (fun():markup.border|false|markup.border|false)?
+    drawn inside the box, around the padding
+
+markup.input.props.border_sides              *markup.input.props.border_sides*
+    (("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?
+    the sides to draw, all by default
+
+markup.input.props.border_style              *markup.input.props.border_style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    highlight of the border
+
+markup.input.props.bottom                          *markup.input.props.bottom*
+    (integer|fun():integer)?
+
+markup.input.props.children                      *markup.input.props.children*
+    (markup.factory.element.children)?
+    What an element shows: text, a number, an element, a list of them, or a
+    function giving any of those, read again whenever a signal it reads changes.
+    Elements and lists are a plain `table` here, so that completion inside the
+    props of an element offers only props.
+
+markup.input.props.click                            *markup.input.props.click*
+    ("double"|"single"|false)?
+    which click of the mouse presses it, single by default
+
+markup.input.props.column                          *markup.input.props.column*
+    (integer|fun():integer)?
+    grid column to start in
+
+markup.input.props.column_gap                  *markup.input.props.column_gap*
+    (integer|fun():integer)?
+
+markup.input.props.column_span                *markup.input.props.column_span*
+    (integer|fun():integer)?
+
+markup.input.props.columns                        *markup.input.props.columns*
+    (integer|fun():integer|markup.track[]|markup.track[])?
+    grid columns, or how many equal ones
+
+markup.input.props.cursor_style              *markup.input.props.cursor_style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    optional highlight applied at the caret cell while focused
+
+markup.input.props.default_value            *markup.input.props.default_value*
+    string?
+    initial value for uncontrolled inputs
+
+markup.input.props.direction                    *markup.input.props.direction*
+    ("column"|"row"|fun():"column"|"row")?
+    Flex and grid
+
+markup.input.props.disabled                      *markup.input.props.disabled*
+    (boolean|fun():boolean)?
+    prevents focusing/editing and applies `disabled_style`
+
+markup.input.props.disabled_style          *markup.input.props.disabled_style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    style when disabled (default `"MarkupInputDisabled"`)
+
+markup.input.props.display                        *markup.input.props.display*
+    ("block"|"flex"|"grid"|"inline")?
+    overrides the tag's layout mode when the element mounts
+
+markup.input.props.esc                                *markup.input.props.esc*
+    ("blur"|"normal")?
+    what `<Esc>` does in Insert mode: `"normal"` (default) enters Normal mode inside the input so Vim motions/operators work (a second `<Esc>` blurs); `"blur"` blurs immediately
+
+markup.input.props.focus_border_style  *markup.input.props.focus_border_style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    border highlight applied while focused
+
+markup.input.props.focus_style                *markup.input.props.focus_style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    style applied to the input while focused
+
+markup.input.props.gap                                *markup.input.props.gap*
+    (integer|fun():integer|integer[]|integer[])?
+    between children, or `{ rows, columns }`
+
+markup.input.props.grow                              *markup.input.props.grow*
+    (number|fun():number)?
+
+markup.input.props.height                          *markup.input.props.height*
+    (fun():markup.length|markup.length)?
+    as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
+
+markup.input.props.inert                            *markup.input.props.inert*
+    (boolean|fun():boolean)?
+    the element and all in it take no cursor: no snapping onto them, no hover, no press
+
+markup.input.props.inset                            *markup.input.props.inset*
+    (fun():markup.edges|markup.edges)?
+    shorthand for `top`, `right`, `bottom` and `left`
+
+markup.input.props.interactive                *markup.input.props.interactive*
+    (boolean|fun():boolean)?
+    a place the cursor can land, without `on_press`
+
+markup.input.props.justify                        *markup.input.props.justify*
+    (fun():markup.justify|markup.justify)?
+
+markup.input.props.justify_items            *markup.input.props.justify_items*
+    (fun():markup.align|markup.align)?
+
+markup.input.props.justify_self              *markup.input.props.justify_self*
+    ("auto"|fun():"auto"|markup.align|markup.align)?
+
+markup.input.props.left                              *markup.input.props.left*
+    (integer|fun():integer)?
+
+markup.input.props.margin                          *markup.input.props.margin*
+    (fun():markup.edges|markup.edges)?
+    vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
+
+markup.input.props.margin_bottom            *markup.input.props.margin_bottom*
+    (integer|fun():integer)?
+
+markup.input.props.margin_left                *markup.input.props.margin_left*
+    (integer|fun():integer)?
+
+markup.input.props.margin_right              *markup.input.props.margin_right*
+    (integer|fun():integer)?
+
+markup.input.props.margin_top                  *markup.input.props.margin_top*
+    (integer|fun():integer)?
+
+markup.input.props.mask                              *markup.input.props.mask*
+    (boolean|string|fun():boolean|string)?
+    `true` masks with `"•"`, or a custom single-character mask string
+
+markup.input.props.max_height                  *markup.input.props.max_height*
+    (fun():markup.length|markup.length)?
+
+markup.input.props.max_length                  *markup.input.props.max_length*
+    (integer|fun():integer?)?
+    maximum number of characters/graphemes allowed
+
+markup.input.props.max_width                    *markup.input.props.max_width*
+    (fun():markup.length|markup.length)?
+
+markup.input.props.min_height                  *markup.input.props.min_height*
+    (fun():markup.length|markup.length)?
+
+markup.input.props.min_width                    *markup.input.props.min_width*
+    (fun():markup.length|markup.length)?
+
+markup.input.props.on_blur                        *markup.input.props.on_blur*
+    fun()?
+    called when the input loses focus
+
+markup.input.props.on_cancel                    *markup.input.props.on_cancel*
+    fun(value: string)?
+    called when blurred via `<Esc>` or `<C-c>`
+
+markup.input.props.on_change                    *markup.input.props.on_change*
+    fun(value: string)?
+    called whenever user edits change the value
+
+markup.input.props.on_focus                      *markup.input.props.on_focus*
+    fun()?
+    called when the input gains focus
+
+markup.input.props.on_hover                      *markup.input.props.on_hover*
+    fun(hovered: boolean)?
+    called as the cursor comes onto the element and leaves it
+
+markup.input.props.on_press                      *markup.input.props.on_press*
+    fun()?
+    called on <CR>, or on a click, which makes the element a place the cursor can land
+
+markup.input.props.on_submit                    *markup.input.props.on_submit*
+    fun(value: string)?
+    called on `<CR>`, or on `<C-CR>` while typing in a wrapped input
+
+markup.input.props.order                            *markup.input.props.order*
+    (integer|fun():integer)?
+
+markup.input.props.overflow                      *markup.input.props.overflow*
+    (fun():markup.overflow|markup.overflow)?
+    sets `overflow_x` and `overflow_y`, as in CSS
+
+markup.input.props.overflow_x                  *markup.input.props.overflow_x*
+    (fun():markup.overflow|markup.overflow)?
+    cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
+
+markup.input.props.overflow_y                  *markup.input.props.overflow_y*
+    (fun():markup.overflow|markup.overflow)?
+    cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
+
+markup.input.props.overlay                        *markup.input.props.overlay*
+    boolean?
+    with `fixed`, float over the content rather than pushing it down
+
+markup.input.props.padding                        *markup.input.props.padding*
+    (fun():markup.edges|markup.edges)?
+
+markup.input.props.padding_bottom          *markup.input.props.padding_bottom*
+    (integer|fun():integer)?
+
+markup.input.props.padding_left              *markup.input.props.padding_left*
+    (integer|fun():integer)?
+
+markup.input.props.padding_right            *markup.input.props.padding_right*
+    (integer|fun():integer)?
+
+markup.input.props.padding_top                *markup.input.props.padding_top*
+    (integer|fun():integer)?
+
+markup.input.props.placeholder                *markup.input.props.placeholder*
+    (string|fun():string)?
+    shown when the input is empty
+
+markup.input.props.placeholder_style    *markup.input.props.placeholder_style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    style for placeholder text (default `"MarkupInputPlaceholder"`)
+
+markup.input.props.position                      *markup.input.props.position*
+    ("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?
+    `fixed` pins the element above the view, in a float of its own
+
+markup.input.props.ref                                *markup.input.props.ref*
+    fun(handle: markup.input.handle)?
+    receives an imperative handle on mount
+
+markup.input.props.reverse                        *markup.input.props.reverse*
+    (boolean|fun():boolean)?
+
+markup.input.props.right                            *markup.input.props.right*
+    (integer|fun():integer)?
+
+markup.input.props.row                                *markup.input.props.row*
+    (integer|fun():integer)?
+    grid row to start in
+
+markup.input.props.row_gap                        *markup.input.props.row_gap*
+    (integer|fun():integer)?
+
+markup.input.props.row_span                      *markup.input.props.row_span*
+    (integer|fun():integer)?
+
+markup.input.props.rows                              *markup.input.props.rows*
+    (integer|fun():integer|markup.track[]|markup.track[])?
+    grid rows, or how many equal ones
+
+markup.input.props.shrink                          *markup.input.props.shrink*
+    (number|fun():number)?
+
+markup.input.props.snap                              *markup.input.props.snap*
+    (boolean|fun():boolean)?
+    with `false`, a view with `snap = "text"` moves the cursor
+
+markup.input.props.spacing                        *markup.input.props.spacing*
+    (integer|fun():integer)?
+    the least gap between children
+
+markup.input.props.style                            *markup.input.props.style*
+    (fun():(markup.factory.element.style)?|markup.factory.element.style)?
+    highlight group, or attributes of one, or a function giving either
+
+markup.input.props.text_overflow            *markup.input.props.text_overflow*
+    (string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?
+    as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
+
+markup.input.props.top                                *markup.input.props.top*
+    (integer|fun():integer)?
+
+markup.input.props.value                            *markup.input.props.value*
+    (string|fun():string|fun(value?: string):string)?
+    controlled signal, controlled getter, or initial string value
+
+markup.input.props.vertical                      *markup.input.props.vertical*
+    (boolean|fun():boolean)?
+    shorthand for `direction = "column"`
+
+markup.input.props.white_space                *markup.input.props.white_space*
+    ("normal"|"nowrap"|"pre-wrap"|fun():"normal"|"nowrap")?
+    use "pre-wrap" for word wrapping and preserved line breaks
+
+markup.input.props.width                            *markup.input.props.width*
+    (fun():markup.length|markup.length)?
+
+markup.input.props.wrap                              *markup.input.props.wrap*
+    (boolean|fun():boolean)?
+
+markup.input.props.z                                    *markup.input.props.z*
+    (integer|fun():integer)?
 
 ==============================================================================
 markup.justify                                                *markup.justify*
@@ -2848,6 +3223,11 @@ markup.reactive.inject()                            *markup.reactive.inject()*
       -> unknown
     Reads the nearest value set with `provide`.
 
+markup.reactive.is_signal()                      *markup.reactive.is_signal()*
+    function markup.reactive.is_signal(value: any)
+      -> boolean
+    Whether `value` is a signal created by `signal()`.
+
 markup.reactive.memo()                                *markup.reactive.memo()*
     function markup.reactive.memo(fn: fun():<T>)
       -> fun():<T>
@@ -3198,6 +3578,9 @@ markup.view:render()                                    *markup.view:render()*
 
 markup.view:request_commit()                    *markup.view:request_commit()*
     markup.view:request_commit()
+
+markup.view:restore_modifiable()            *markup.view:restore_modifiable()*
+    markup.view:restore_modifiable()
 
 markup.view:rows()                                        *markup.view:rows()*
     markup.view:rows()
@@ -3757,6 +4140,260 @@ markup.view.image.width                              *markup.view.image.width*
     cells
 
 ==============================================================================
+markup.view.input                                          *markup.view.input*
+
+    lua/markup/view/input.lua
+
+markup.view.input.mount()                          *markup.view.input.mount()*
+    function markup.view.input.mount(view: markup.view, parent: integer, before?: integer, props: markup.input.props)
+    Mounts an `m.input` control node into `view`.
+
+==============================================================================
+markup.view.input.instance                        *markup.view.input.instance*
+
+    lua/markup/view/input.lua
+
+markup.view.input.instance.content_height
+                                   *markup.view.input.instance.content_height*
+    integer
+    content height in rows
+
+markup.view.input.instance.content_width
+                                    *markup.view.input.instance.content_width*
+    integer
+    content width in cells
+
+markup.view.input.instance.content_x    *markup.view.input.instance.content_x*
+    integer
+    0-indexed content start column
+
+markup.view.input.instance.engine_line
+                                      *markup.view.input.instance.engine_line*
+    string
+    latest full engine-painted line for `row`
+
+markup.view.input.instance.engine_marks
+                                     *markup.view.input.instance.engine_marks*
+    string?
+    latest packed highlights for `row`
+
+markup.view.input.instance.row                *markup.view.input.instance.row*
+    integer?
+    0-indexed buffer row of content
+
+markup.view.input.instance.scroll_idx  *markup.view.input.instance.scroll_idx*
+    integer
+    0-indexed cluster scroll offset
+
+markup.view.input.instance:active_hl()
+                                      *markup.view.input.instance:active_hl()*
+    markup.view.input.instance:active_hl()
+      -> string?
+    Computes the active highlight group name for the input box when focused.
+
+markup.view.input.instance:apply_external_value()
+                           *markup.view.input.instance:apply_external_value()*
+    markup.view.input.instance:apply_external_value(new_val: string)
+    Updates the live buffer line when a controlled value changes externally.
+
+markup.view.input.instance:attach_focus_handlers()
+                          *markup.view.input.instance:attach_focus_handlers()*
+    markup.view.input.instance:attach_focus_handlers()
+    Installs focus-scoped buffer autocmds and minimal keymaps.
+
+markup.view.input.instance:blur()          *markup.view.input.instance:blur()*
+    markup.view.input.instance:blur(opts?: { cancel: boolean, unmounting: boolean, switching: boolean, transfer: boolean })
+    Blurs this input, restoring the row to normal rendered view text.
+
+markup.view.input.instance:col_to_cluster()
+                                 *markup.view.input.instance:col_to_cluster()*
+    markup.view.input.instance:col_to_cluster(clusters: markup.input.cluster[], widths: integer[], rel_col: integer)
+      -> integer
+    Maps a 0-indexed cell column relative to `content_x` to a 0-indexed cluster index.
+
+markup.view.input.instance:cycle_focus()
+                                    *markup.view.input.instance:cycle_focus()*
+    markup.view.input.instance:cycle_focus(delta: integer)
+    Moves focus to the next (`delta = 1`) or previous (`delta = -1`) enabled
+    input in the same view.
+
+markup.view.input.instance:editor_config()
+                                  *markup.view.input.instance:editor_config()*
+    markup.view.input.instance:editor_config()
+      -> table|nil
+    Positions the editor over the visible part of the content box.
+
+markup.view.input.instance:editor_cursor()
+                                  *markup.view.input.instance:editor_cursor()*
+    markup.view.input.instance:editor_cursor()
+      -> integer
+
+markup.view.input.instance:editor_position_at()
+                             *markup.view.input.instance:editor_position_at()*
+    markup.view.input.instance:editor_position_at(row: any, col: any)
+      -> integer
+
+markup.view.input.instance:editor_value()
+                                   *markup.view.input.instance:editor_value()*
+    markup.view.input.instance:editor_value()
+      -> string
+
+markup.view.input.instance:enforce_line_invariant()
+                         *markup.view.input.instance:enforce_line_invariant()*
+    markup.view.input.instance:enforce_line_invariant()
+      -> recovered_value: string?
+    Restores surrounding view lines after an edit crosses the input row.
+
+markup.view.input.instance:focus()        *markup.view.input.instance:focus()*
+    markup.view.input.instance:focus(opts?: { row: integer, col: integer, cursor: integer, insert: boolean })
+    Focuses this input, entering real Neovim editing directly on its row.
+
+markup.view.input.instance:focus_editor()
+                                   *markup.view.input.instance:focus_editor()*
+    markup.view.input.instance:focus_editor(opts: any, transfer: any)
+
+markup.view.input.instance:is_disabled()
+                                    *markup.view.input.instance:is_disabled()*
+    markup.view.input.instance:is_disabled()
+      -> boolean
+
+markup.view.input.instance:limit_edit()
+                                     *markup.view.input.instance:limit_edit()*
+    markup.view.input.instance:limit_edit(text: any)
+      -> string|unknown
+      2. boolean
+      3. integer|nil
+    Enforces the limit on user edits while letting an existing value shrink.
+
+markup.view.input.instance:mask_char()
+                                      *markup.view.input.instance:mask_char()*
+    markup.view.input.instance:mask_char()
+      -> string?
+
+markup.view.input.instance:max_length()
+                                     *markup.view.input.instance:max_length()*
+    markup.view.input.instance:max_length()
+      -> integer?
+
+markup.view.input.instance:measure_editor()
+                                 *markup.view.input.instance:measure_editor()*
+    markup.view.input.instance:measure_editor()
+      -> boolean
+    Gives the auto-height layout room for Neovim's actual wrap.
+
+markup.view.input.instance:move_editor_cursor()
+                             *markup.view.input.instance:move_editor_cursor()*
+    markup.view.input.instance:move_editor_cursor(opts: any)
+
+markup.view.input.instance:move_editor_vertical()
+                           *markup.view.input.instance:move_editor_vertical()*
+    markup.view.input.instance:move_editor_vertical(delta: any)
+    Moves through display rows, then continues into the surrounding view.
+
+markup.view.input.instance:needs_editor()
+                                   *markup.view.input.instance:needs_editor()*
+    markup.view.input.instance:needs_editor(text: any)
+      -> boolean
+    Legacy redraw wraps concealed columns along with the visible input row.
+
+markup.view.input.instance:normalize()
+                                      *markup.view.input.instance:normalize()*
+    markup.view.input.instance:normalize(text: any)
+      -> string|unknown
+
+markup.view.input.instance:on_cursor_moved()
+                                *markup.view.input.instance:on_cursor_moved()*
+    markup.view.input.instance:on_cursor_moved()
+      -> stayed: boolean
+    Called by `Markup.view` on `CursorMoved` while this input is focused.
+    Returns `true` if the cursor stayed on the input row (suppressing view snap),
+    or blurs and returns `false` if the user moved onto another row in Normal mode.
+
+markup.view.input.instance:on_cursor_moved_insert()
+                         *markup.view.input.instance:on_cursor_moved_insert()*
+    markup.view.input.instance:on_cursor_moved_insert()
+    Keeps Insert mode cursor pinned to `self.row` and updates horizontal scroll.
+
+markup.view.input.instance:place_cursor_at_col()
+                            *markup.view.input.instance:place_cursor_at_col()*
+    markup.view.input.instance:place_cursor_at_col(col: integer, enter_insert?: boolean)
+    Positions the caret at a 0-indexed buffer column `col` (e.g. from mouse click).
+
+markup.view.input.instance:place_editor()
+                                   *markup.view.input.instance:place_editor()*
+    markup.view.input.instance:place_editor()
+
+markup.view.input.instance:read_value()
+                                     *markup.view.input.instance:read_value()*
+    markup.view.input.instance:read_value()
+      -> string
+    Reads the current value (tracking reactive dependencies when inside an effect).
+
+markup.view.input.instance:read_value_untracked()
+                           *markup.view.input.instance:read_value_untracked()*
+    markup.view.input.instance:read_value_untracked()
+      -> string
+    Reads the current value without subscribing to reactive signals.
+
+markup.view.input.instance:refresh_rect()
+                                   *markup.view.input.instance:refresh_rect()*
+    markup.view.input.instance:refresh_rect()
+      -> ok: boolean
+    Refreshes the content box from the engine's latest layout.
+
+markup.view.input.instance:render_decorations()
+                             *markup.view.input.instance:render_decorations()*
+    markup.view.input.instance:render_decorations()
+    Draws prefix/suffix inline virt_text, horizontal-scroll/mask conceal extmarks,
+    placeholder, and optional caret highlight for the focused input row.
+
+markup.view.input.instance:render_editor()
+                                  *markup.view.input.instance:render_editor()*
+    markup.view.input.instance:render_editor()
+
+markup.view.input.instance:replace_editor_value()
+                           *markup.view.input.instance:replace_editor_value()*
+    markup.view.input.instance:replace_editor_value(text: any, pos: any)
+
+markup.view.input.instance:schedule_overflow_editor()
+                       *markup.view.input.instance:schedule_overflow_editor()*
+    markup.view.input.instance:schedule_overflow_editor()
+
+markup.view.input.instance:set_editor_cursor()
+                              *markup.view.input.instance:set_editor_cursor()*
+    markup.view.input.instance:set_editor_cursor(pos: any)
+
+markup.view.input.instance:submit()      *markup.view.input.instance:submit()*
+    markup.view.input.instance:submit()
+    Fires `on_submit` with the latest value (flushing any queued keystrokes).
+
+markup.view.input.instance:sync_editor()
+                                    *markup.view.input.instance:sync_editor()*
+    markup.view.input.instance:sync_editor()
+
+markup.view.input.instance:sync_from_buffer()
+                               *markup.view.input.instance:sync_from_buffer()*
+    markup.view.input.instance:sync_from_buffer()
+    Reads the live buffer line for this focused input, enforces invariants and
+    `max_length`, updates the backing signal / `on_change`, and refreshes extmarks.
+
+markup.view.input.instance:track_buffer_changes()
+                           *markup.view.input.instance:track_buffer_changes()*
+    markup.view.input.instance:track_buffer_changes(buf: any)
+    Tracks physical rows touched by native editing while the view buffer is live.
+
+markup.view.input.instance:update_editor()
+                                  *markup.view.input.instance:update_editor()*
+    markup.view.input.instance:update_editor()
+
+markup.view.input.instance:write_value()
+                                    *markup.view.input.instance:write_value()*
+    markup.view.input.instance:write_value(next_text: string)
+      -> string
+    Updates the backing signal (if writable) and fires `on_change`, returning the
+    settled value afterwards.
+
+==============================================================================
 markup.view.loader                                        *markup.view.loader*
 
     lua/markup/view/components.lua
@@ -3872,6 +4509,15 @@ markup.view.mount.image()                          *markup.view.mount.image()*
       -> markup.element
     An image, as a box in the layout that it is drawn over.
 
+markup.view.mount.input()                          *markup.view.mount.input()*
+    function markup.view.mount.input(props?: markup.input.props, style?: markup.factory.element.style)
+      -> markup.element
+    A text input with native Neovim modal editing. With `white_space = "pre-wrap"`,
+    text wraps inside the content box and line breaks stay in the value. The
+    default height then fits the text. Set `height` to keep the box a fixed size.
+    In a wrapped input, Insert-mode Enter adds a newline. Normal-mode Enter or
+    Insert-mode Ctrl-Enter submits.
+
 markup.view.mount.show()                            *markup.view.mount.show()*
     function markup.view.mount.show(when: fun():any, content: any, fallback?: any)
       -> markup.element
@@ -3949,6 +4595,10 @@ markup.view.protocol.check_cell_widths()
 markup.view.protocol.commands()              *markup.view.protocol.commands()*
     function markup.view.protocol.commands()
       -> markup.view.commands
+
+markup.view.protocol.expand_tabs()        *markup.view.protocol.expand_tabs()*
+    function markup.view.protocol.expand_tabs(text: any)
+      -> unknown
 
 ==============================================================================
 markup.view.stats                                          *markup.view.stats*

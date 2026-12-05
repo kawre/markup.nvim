@@ -224,6 +224,12 @@ until the next call or until `unmount`.
 markup.view:request_commit()
 ```
 
+### markup.view:restore_modifiable()
+
+```lua
+markup.view:restore_modifiable()
+```
+
 ### markup.view:rows()
 
 ```lua
@@ -591,6 +597,347 @@ Fields:
 - `height`: `integer` - cells
 - `placed`: `integer?` - the backend's id for it while it shows
 - `width`: `integer` - cells
+
+## markup.view.input
+
+Source: `lua/markup/view/input.lua`
+
+### markup.view.input.mount()
+
+```lua
+function markup.view.input.mount(view: markup.view, parent: integer, before?: integer, props: markup.input.props)
+```
+
+Mounts an `m.input` control node into `view`.
+
+## markup.view.input.instance
+
+Source: `lua/markup/view/input.lua`
+
+Fields:
+
+- `content_height`: `integer` - content height in rows
+- `content_width`: `integer` - content width in cells
+- `content_x`: `integer` - 0-indexed content start column
+- `engine_line`: `string` - latest full engine-painted line for `row`
+- `engine_marks`: `string?` - latest packed highlights for `row`
+- `row`: `integer?` - 0-indexed buffer row of content
+- `scroll_idx`: `integer` - 0-indexed cluster scroll offset
+
+### markup.view.input.instance:active_hl()
+
+```lua
+markup.view.input.instance:active_hl()
+  -> string?
+```
+
+Computes the active highlight group name for the input box when focused.
+
+### markup.view.input.instance:apply_external_value()
+
+```lua
+markup.view.input.instance:apply_external_value(new_val: string)
+```
+
+Updates the live buffer line when a controlled value changes externally.
+
+### markup.view.input.instance:attach_focus_handlers()
+
+```lua
+markup.view.input.instance:attach_focus_handlers()
+```
+
+Installs focus-scoped buffer autocmds and minimal keymaps.
+
+### markup.view.input.instance:blur()
+
+```lua
+markup.view.input.instance:blur(opts?: { cancel: boolean, unmounting: boolean, switching: boolean, transfer: boolean })
+```
+
+Blurs this input, restoring the row to normal rendered view text.
+
+### markup.view.input.instance:col_to_cluster()
+
+```lua
+markup.view.input.instance:col_to_cluster(clusters: markup.input.cluster[], widths: integer[], rel_col: integer)
+  -> integer
+```
+
+Maps a 0-indexed cell column relative to `content_x` to a 0-indexed cluster index.
+
+### markup.view.input.instance:cycle_focus()
+
+```lua
+markup.view.input.instance:cycle_focus(delta: integer)
+```
+
+Moves focus to the next (`delta = 1`) or previous (`delta = -1`) enabled
+input in the same view.
+
+### markup.view.input.instance:editor_config()
+
+```lua
+markup.view.input.instance:editor_config()
+  -> table|nil
+```
+
+Positions the editor over the visible part of the content box.
+
+### markup.view.input.instance:editor_cursor()
+
+```lua
+markup.view.input.instance:editor_cursor()
+  -> integer
+```
+
+### markup.view.input.instance:editor_position_at()
+
+```lua
+markup.view.input.instance:editor_position_at(row: any, col: any)
+  -> integer
+```
+
+### markup.view.input.instance:editor_value()
+
+```lua
+markup.view.input.instance:editor_value()
+  -> string
+```
+
+### markup.view.input.instance:enforce_line_invariant()
+
+```lua
+markup.view.input.instance:enforce_line_invariant()
+  -> recovered_value: string?
+```
+
+Restores surrounding view lines after an edit crosses the input row.
+
+### markup.view.input.instance:focus()
+
+```lua
+markup.view.input.instance:focus(opts?: { row: integer, col: integer, cursor: integer, insert: boolean })
+```
+
+Focuses this input, entering real Neovim editing directly on its row.
+
+### markup.view.input.instance:focus_editor()
+
+```lua
+markup.view.input.instance:focus_editor(opts: any, transfer: any)
+```
+
+### markup.view.input.instance:is_disabled()
+
+```lua
+markup.view.input.instance:is_disabled()
+  -> boolean
+```
+
+### markup.view.input.instance:limit_edit()
+
+```lua
+markup.view.input.instance:limit_edit(text: any)
+  -> string|unknown
+  2. boolean
+  3. integer|nil
+```
+
+Enforces the limit on user edits while letting an existing value shrink.
+
+### markup.view.input.instance:mask_char()
+
+```lua
+markup.view.input.instance:mask_char()
+  -> string?
+```
+
+### markup.view.input.instance:max_length()
+
+```lua
+markup.view.input.instance:max_length()
+  -> integer?
+```
+
+### markup.view.input.instance:measure_editor()
+
+```lua
+markup.view.input.instance:measure_editor()
+  -> boolean
+```
+
+Gives the auto-height layout room for Neovim's actual wrap.
+
+### markup.view.input.instance:move_editor_cursor()
+
+```lua
+markup.view.input.instance:move_editor_cursor(opts: any)
+```
+
+### markup.view.input.instance:move_editor_vertical()
+
+```lua
+markup.view.input.instance:move_editor_vertical(delta: any)
+```
+
+Moves through display rows, then continues into the surrounding view.
+
+### markup.view.input.instance:needs_editor()
+
+```lua
+markup.view.input.instance:needs_editor(text: any)
+  -> boolean
+```
+
+Legacy redraw wraps concealed columns along with the visible input row.
+
+### markup.view.input.instance:normalize()
+
+```lua
+markup.view.input.instance:normalize(text: any)
+  -> string|unknown
+```
+
+### markup.view.input.instance:on_cursor_moved()
+
+```lua
+markup.view.input.instance:on_cursor_moved()
+  -> stayed: boolean
+```
+
+Called by `Markup.view` on `CursorMoved` while this input is focused.
+Returns `true` if the cursor stayed on the input row (suppressing view snap),
+or blurs and returns `false` if the user moved onto another row in Normal mode.
+
+### markup.view.input.instance:on_cursor_moved_insert()
+
+```lua
+markup.view.input.instance:on_cursor_moved_insert()
+```
+
+Keeps Insert mode cursor pinned to `self.row` and updates horizontal scroll.
+
+### markup.view.input.instance:place_cursor_at_col()
+
+```lua
+markup.view.input.instance:place_cursor_at_col(col: integer, enter_insert?: boolean)
+```
+
+Positions the caret at a 0-indexed buffer column `col` (e.g. from mouse click).
+
+### markup.view.input.instance:place_editor()
+
+```lua
+markup.view.input.instance:place_editor()
+```
+
+### markup.view.input.instance:read_value()
+
+```lua
+markup.view.input.instance:read_value()
+  -> string
+```
+
+Reads the current value (tracking reactive dependencies when inside an effect).
+
+### markup.view.input.instance:read_value_untracked()
+
+```lua
+markup.view.input.instance:read_value_untracked()
+  -> string
+```
+
+Reads the current value without subscribing to reactive signals.
+
+### markup.view.input.instance:refresh_rect()
+
+```lua
+markup.view.input.instance:refresh_rect()
+  -> ok: boolean
+```
+
+Refreshes the content box from the engine's latest layout.
+
+### markup.view.input.instance:render_decorations()
+
+```lua
+markup.view.input.instance:render_decorations()
+```
+
+Draws prefix/suffix inline virt_text, horizontal-scroll/mask conceal extmarks,
+placeholder, and optional caret highlight for the focused input row.
+
+### markup.view.input.instance:render_editor()
+
+```lua
+markup.view.input.instance:render_editor()
+```
+
+### markup.view.input.instance:replace_editor_value()
+
+```lua
+markup.view.input.instance:replace_editor_value(text: any, pos: any)
+```
+
+### markup.view.input.instance:schedule_overflow_editor()
+
+```lua
+markup.view.input.instance:schedule_overflow_editor()
+```
+
+### markup.view.input.instance:set_editor_cursor()
+
+```lua
+markup.view.input.instance:set_editor_cursor(pos: any)
+```
+
+### markup.view.input.instance:submit()
+
+```lua
+markup.view.input.instance:submit()
+```
+
+Fires `on_submit` with the latest value (flushing any queued keystrokes).
+
+### markup.view.input.instance:sync_editor()
+
+```lua
+markup.view.input.instance:sync_editor()
+```
+
+### markup.view.input.instance:sync_from_buffer()
+
+```lua
+markup.view.input.instance:sync_from_buffer()
+```
+
+Reads the live buffer line for this focused input, enforces invariants and
+`max_length`, updates the backing signal / `on_change`, and refreshes extmarks.
+
+### markup.view.input.instance:track_buffer_changes()
+
+```lua
+markup.view.input.instance:track_buffer_changes(buf: any)
+```
+
+Tracks physical rows touched by native editing while the view buffer is live.
+
+### markup.view.input.instance:update_editor()
+
+```lua
+markup.view.input.instance:update_editor()
+```
+
+### markup.view.input.instance:write_value()
+
+```lua
+markup.view.input.instance:write_value(next_text: string)
+  -> string
+```
+
+Updates the backing signal (if writable) and fires `on_change`, returning the
+settled value afterwards.
 
 ## markup.view.loader
 

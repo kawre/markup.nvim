@@ -137,6 +137,16 @@ function markup.factory.element.inline(props: markup.factory.element.props, styl
   -> markup.element
 ```
 
+### markup.input()
+
+```lua
+function markup.input(props?: markup.input.props, style?: markup.factory.element.style)
+  -> markup.element
+```
+
+A text input inside the view. Use `white_space = "pre-wrap"` for wrapping.
+See: `markup.view.mount.input`
+
 ### markup.loader()
 
 ```lua

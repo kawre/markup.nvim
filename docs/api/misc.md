@@ -249,6 +249,122 @@ Fields:
 - `background`: `(string|integer)?` - as `bg`
 - `color`: `(string|integer)?` - as `fg`
 
+## markup.input.cluster
+
+Source: `lua/markup/view/input.lua`
+
+Fields:
+
+- `byte_end`: `integer` - 0-indexed exclusive
+- `byte_start`: `integer` - 0-indexed inclusive
+- `text`: `string`
+- `width`: `integer` - display cells (>= 1)
+
+## markup.input.handle
+
+Source: `lua/markup/view/input.lua`
+
+Fields:
+
+- `blur`: `fun()` - blur this input
+- `cursor`: `fun():integer` - 0-indexed character/grapheme offset of the caret
+- `focus`: `fun(opts?: { insert: boolean, cursor: integer })` - focus this input
+- `is_focused`: `fun():boolean` - whether this input currently has focus
+- `set_cursor`: `fun(pos: integer)` - move the caret to a 0-indexed grapheme offset
+- `value`: `fun(next?: string):string` - read or programmatically set the value
+
+## markup.input.props
+
+Source: `lua/markup/view/input.lua`
+
+Fields:
+
+- `align`: `(fun():markup.align|markup.align)?`
+- `align_content`: `(fun():markup.justify|markup.justify)?`
+- `align_self`: `("auto"|fun():"auto"|markup.align|markup.align)?`
+- `auto_flow`: `("column"|"row"|fun():"column"|"row")?`
+- `auto_focus`: `boolean?` - focus the input automatically when it mounts
+- `basis`: `(fun():markup.length|markup.length)?`
+- `border`: `(fun():markup.border|false|markup.border|false)?` - drawn inside the box, around the padding
+- `border_sides`: `(("bottom"|"left"|"right"|"top")[]|fun():"bottom"|"left"|"right"|"top"[])?` - the sides to draw, all by default
+- `border_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight of the border
+- `bottom`: `(integer|fun():integer)?`
+- `children`: `(markup.factory.element.children)?` - What an element shows: text, a number, an element, a list of them, or a function giving any of those, read again whenever a signal it reads changes. Elements and lists are a plain `table` here, so that completion inside the props of an element offers only props.
+- `click`: `("double"|"single"|false)?` - which click of the mouse presses it, single by default
+- `column`: `(integer|fun():integer)?` - grid column to start in
+- `column_gap`: `(integer|fun():integer)?`
+- `column_span`: `(integer|fun():integer)?`
+- `columns`: `(integer|fun():integer|markup.track[]|markup.track[])?` - grid columns, or how many equal ones
+- `cursor_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - optional highlight applied at the caret cell while focused
+- `default_value`: `string?` - initial value for uncontrolled inputs
+- `direction`: `("column"|"row"|fun():"column"|"row")?` - Flex and grid
+- `disabled`: `(boolean|fun():boolean)?` - prevents focusing/editing and applies `disabled_style`
+- `disabled_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - style when disabled (default `"MarkupInputDisabled"`)
+- `display`: `("block"|"flex"|"grid"|"inline")?` - overrides the tag's layout mode when the element mounts
+- `esc`: `("blur"|"normal")?` - what `<Esc>` does in Insert mode: `"normal"` (default) enters Normal mode inside the input so Vim motions/operators work (a second `<Esc>` blurs); `"blur"` blurs immediately
+- `focus_border_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - border highlight applied while focused
+- `focus_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - style applied to the input while focused
+- `gap`: `(integer|fun():integer|integer[]|integer[])?` - between children, or `{ rows, columns }`
+- `grow`: `(number|fun():number)?`
+- `height`: `(fun():markup.length|markup.length)?` - as in CSS, the box keeps it, and what is taller shows below it; `min_height` grows with the content
+- `inert`: `(boolean|fun():boolean)?` - the element and all in it take no cursor: no snapping onto them, no hover, no press
+- `inset`: `(fun():markup.edges|markup.edges)?` - shorthand for `top`, `right`, `bottom` and `left`
+- `interactive`: `(boolean|fun():boolean)?` - a place the cursor can land, without `on_press`
+- `justify`: `(fun():markup.justify|markup.justify)?`
+- `justify_items`: `(fun():markup.align|markup.align)?`
+- `justify_self`: `("auto"|fun():"auto"|markup.align|markup.align)?`
+- `left`: `(integer|fun():integer)?`
+- `margin`: `(fun():markup.edges|markup.edges)?` - vertical margins between blocks collapse, as in CSS: siblings share the larger, and a first or last child's passes through a parent with no padding or border there
+- `margin_bottom`: `(integer|fun():integer)?`
+- `margin_left`: `(integer|fun():integer)?`
+- `margin_right`: `(integer|fun():integer)?`
+- `margin_top`: `(integer|fun():integer)?`
+- `mask`: `(boolean|string|fun():boolean|string)?` - `true` masks with `"•"`, or a custom single-character mask string
+- `max_height`: `(fun():markup.length|markup.length)?`
+- `max_length`: `(integer|fun():integer?)?` - maximum number of characters/graphemes allowed
+- `max_width`: `(fun():markup.length|markup.length)?`
+- `min_height`: `(fun():markup.length|markup.length)?`
+- `min_width`: `(fun():markup.length|markup.length)?`
+- `on_blur`: `fun()?` - called when the input loses focus
+- `on_cancel`: `fun(value: string)?` - called when blurred via `<Esc>` or `<C-c>`
+- `on_change`: `fun(value: string)?` - called whenever user edits change the value
+- `on_focus`: `fun()?` - called when the input gains focus
+- `on_hover`: `fun(hovered: boolean)?` - called as the cursor comes onto the element and leaves it
+- `on_press`: `fun()?` - called on <CR>, or on a click, which makes the element a place the cursor can land
+- `on_submit`: `fun(value: string)?` - called on `<CR>`, or on `<C-CR>` while typing in a wrapped input
+- `order`: `(integer|fun():integer)?`
+- `overflow`: `(fun():markup.overflow|markup.overflow)?` - sets `overflow_x` and `overflow_y`, as in CSS
+- `overflow_x`: `(fun():markup.overflow|markup.overflow)?` - cuts off what is too wide. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_y` is `hidden`
+- `overflow_y`: `(fun():markup.overflow|markup.overflow)?` - cuts off what is too tall. As in CSS, `hidden` on either axis cuts off both, whatever the other one says, and makes the box a scroll container: as a flex or grid item, it may shrink below its content. `clip` cuts off only this axis, unless `overflow_x` is `hidden`
+- `overlay`: `boolean?` - with `fixed`, float over the content rather than pushing it down
+- `padding`: `(fun():markup.edges|markup.edges)?`
+- `padding_bottom`: `(integer|fun():integer)?`
+- `padding_left`: `(integer|fun():integer)?`
+- `padding_right`: `(integer|fun():integer)?`
+- `padding_top`: `(integer|fun():integer)?`
+- `placeholder`: `(string|fun():string)?` - shown when the input is empty
+- `placeholder_style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - style for placeholder text (default `"MarkupInputPlaceholder"`)
+- `position`: `("absolute"|"fixed"|"relative"|"static"|fun():"absolute"|"relative"|"static")?` - `fixed` pins the element above the view, in a float of its own
+- `ref`: `fun(handle: markup.input.handle)?` - receives an imperative handle on mount
+- `reverse`: `(boolean|fun():boolean)?`
+- `right`: `(integer|fun():integer)?`
+- `row`: `(integer|fun():integer)?` - grid row to start in
+- `row_gap`: `(integer|fun():integer)?`
+- `row_span`: `(integer|fun():integer)?`
+- `rows`: `(integer|fun():integer|markup.track[]|markup.track[])?` - grid rows, or how many equal ones
+- `shrink`: `(number|fun():number)?`
+- `snap`: `(boolean|fun():boolean)?` - with `false`, a view with `snap = "text"` moves the cursor
+- `spacing`: `(integer|fun():integer)?` - the least gap between children
+- `style`: `(fun():(markup.factory.element.style)?|markup.factory.element.style)?` - highlight group, or attributes of one, or a function giving either
+- `text_overflow`: `(string|"clip"|"ellipsis"|fun():string|"clip"|"ellipsis")?` - as CSS `text-overflow`, what single-line text ends in where its width is cut off, by `overflow_x` or by `hidden` on either axis: "clip" (default) or "" cuts it, "ellipsis" ends it in …, and any other string ends it in that string. Needs `white_space = "nowrap"`, or text wraps and nothing is cut. The marker takes the style of this element
+- `top`: `(integer|fun():integer)?`
+- `value`: `(string|fun():string|fun(value?: string):string)?` - controlled signal, controlled getter, or initial string value
+- `vertical`: `(boolean|fun():boolean)?` - shorthand for `direction = "column"`
+- `white_space`: `("normal"|"nowrap"|"pre-wrap"|fun():"normal"|"nowrap")?` - use "pre-wrap" for word wrapping and preserved line breaks
+- `width`: `(fun():markup.length|markup.length)?`
+- `wrap`: `(boolean|fun():boolean)?`
+- `z`: `(integer|fun():integer)?`
+
 ## markup.list
 
 Source: `lua/markup/collection/list.lua`
