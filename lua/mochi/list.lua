@@ -3,6 +3,10 @@
 --- Every method that returns a list returns a new one, and leaves this one as
 --- it was. The functions of Lua's `table` library work on it as methods too:
 --- `list:insert(v)`, `list:concat(", ")`, `list:sort()`.
+--- `:map` builds the children once. Inside a function child that reruns, every
+--- change rebuilds all of them, and rows lose their state. For a list that
+--- changes, use `m.each(get_items, render, { key = ... })`, which mounts each key
+--- once and only adds, removes or moves the rows that changed.
 ---@class mochi.list: tablelib
 ---@overload fun(tbl?: table): mochi.list
 local M = {}
